@@ -1303,10 +1303,19 @@ function openReader(b,isNiu){
       <audio id="mainAudio" preload="none" src="${esc(eps[0][1])}"></audio>`;
   } else if(frame){
     // ===== 无内嵌资源：iframe 预览页 =====
-    body=`
-      <div class="embed-tip">↓ 下方是原书页面，可直接点里面的题目/播放按钮 <span class="embed-open" id="embedOpen">全屏打开 ↗</span></div>
-      <div class="embed-wrap"><iframe id="bookFrame" src="${esc(frame)}" allow="autoplay; fullscreen" referrerpolicy="no-referrer"></iframe></div>
-      <div class="embed-note">已启用预览模式；若个别功能受限，点「全屏打开」用浏览器打开。</div>`;
+    // https 页面无法内嵌 http（混合内容会被浏览器拦截导致空白），此时改用新窗口打开
+    const mixed=location.protocol==='https:'&&/^http:\/\//i.test(frame);
+    if(mixed){
+      body=`
+        <div class="reader-placeholder">${icon(b.emoji||niuEmoji(b.cat))}</div>
+        <div class="reader-hint"><b>${esc(b.title)}</b><br>此专项训练需要在新窗口打开（当前安全环境不支持内嵌）。</div>
+        <button class="btn-quiz speak" id="embedOpen" style="margin:12px auto">全屏打开训练 ↗</button>`;
+    }else{
+      body=`
+        <div class="embed-tip">↓ 下方是原书页面，可直接点里面的题目/播放按钮 <span class="embed-open" id="embedOpen">全屏打开 ↗</span></div>
+        <div class="embed-wrap"><iframe id="bookFrame" src="${esc(frame)}" allow="autoplay; fullscreen" referrerpolicy="no-referrer"></iframe></div>
+        <div class="embed-note">已启用预览模式；若个别功能受限，点「全屏打开」用浏览器打开。</div>`;
+    }
   } else {
     // ===== 兜底：封面 + 打开原书 =====
     const covHtml=cover?`<div class="reader-cover"><img src="${esc(cover)}" alt="" onerror="this.style.display='none'"></div>`:'';
