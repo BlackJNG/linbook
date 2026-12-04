@@ -1,0 +1,794 @@
+
+
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>空间想象力挑战</title>
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #2c1e14 0%, #4a332a 100%);
+            --text-gold: #ffd700;
+            --text-white: #ffffff;
+            --panel-bg: rgba(255, 255, 255, 0.1);
+            --grid-gap: 8px;
+            --cell-base: #333;
+            --anchor-marker: #3498db;
+            --anchor-secondary: #7f8c8d;
+            --ui-font: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            background: var(--bg-gradient);
+            font-family: var(--ui-font);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--text-white);
+        }
+
+        /* 浮雕背景文字 */
+        .bg-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 15vw;
+            font-weight: 900;
+            color: rgba(0, 0, 0, 0.15);
+            pointer-events: none;
+            z-index: 0;
+            white-space: nowrap;
+            text-shadow: 2px 2px 5px rgba(255,255,255,0.05);
+        }
+
+        /* 顶部信息栏 */
+        header {
+            width: 100%;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            z-index: 10;
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(5px);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+            
+        }
+
+        /* 响应式适配 */
+        @media (max-width: 480px) {
+            header {
+                padding: 10px;
+            }
+            
+            .round-display {
+                font-size: 1rem;
+            }
+            
+            .score-display {
+                font-size: 0.9rem;
+            }
+            
+            .score-val {
+                font-size: 1.1rem;
+            }
+            
+            .hearts-container {
+                font-size: 1rem;
+                gap: 1px;
+            }
+            
+            .info-box {
+                min-width: 0px;
+            }
+            
+            .info-box:nth-child(3) div:last-child {
+                font-size: 0.6rem;
+            }
+        }
+
+        @media (max-width: 360px) {
+            header {
+                padding: 8px;
+            }
+            
+            .round-display {
+                font-size: 0.9rem;
+            }
+            
+            .score-display {
+                font-size: 0.8rem;
+            }
+            
+            .score-val {
+                font-size: 1rem;
+            }
+            
+            .hearts-container {
+                font-size: 0.9rem;
+            }
+        }
+
+        .info-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            
+        }
+
+        .round-display {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--text-gold);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-right: 10px;
+        }
+
+        .score-display {
+            font-size: 1rem;
+            text-align: right;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .score-val {
+            font-size: 1.3rem;
+            color: var(--text-gold);
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .hearts-container {
+            display: flex;
+            gap: 1px;
+            font-size: 1.0rem;
+            width: auto;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-right: 6px;
+        }
+
+        .heart {
+            color: #e74c3c;
+            opacity: 1;
+            transition: opacity 0.3s, transform 0.3s;
+        }
+        .heart.lost {
+            opacity: 0.2;
+            transform: scale(0.8);
+            filter: grayscale(1);
+        }
+
+        /* 游戏主区域 */
+        main {
+            flex: 1;
+            width: 100%;
+            max-width: 600px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            z-index: 5;
+            padding: 20px;
+        }
+
+        /* 目标区域 */
+        .target-area {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 215, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+        .target-label {
+            font-size: 0.7rem;
+            color: #ccc;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .target-grid {
+            display: grid;
+            gap: 2px;
+            width: 80px;
+            height: 80px;
+            /* 目标图形始终不旋转，作为参考基准 */
+        }
+
+        /* 操作区域 */
+        .play-area-container {
+            position: relative;
+            margin-top: 60px; /* 为左上角目标留空 */
+            width: 85vmin;
+            height: 85vmin;
+            max-width: 400px;
+            max-height: 400px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .play-grid {
+            display: grid;
+            gap: var(--grid-gap);
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.2);
+            padding: 10px;
+            border-radius: 12px;
+            transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+            /* 旋转和镜像将通过 JS 施加在此元素上 */
+        }
+
+        /* 方块样式 */
+        .cell {
+            background-color: var(--cell-base);
+            border-radius: 4px;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            transition: background-color 0.2s, transform 0.1s, box-shadow 0.2s;
+            box-shadow: inset 2px 2px 5px rgba(255,255,255,0.05), inset -2px -2px 5px rgba(0,0,0,0.5);
+        }
+
+        .cell:active {
+            transform: scale(0.95);
+        }
+
+        .cell.selected {
+            box-shadow: 0 0 10px currentColor, inset 0 0 10px rgba(255,255,255,0.5);
+            border: 1px solid rgba(255,255,255,0.6);
+        }
+
+        /* 锚点样式：左上角对角线分割 */
+        .cell.anchor {
+            cursor: not-allowed;
+            background: linear-gradient(135deg, var(--anchor-marker) 50%, var(--anchor-secondary) 50%) !important;
+            box-shadow: none !important;
+        }
+        /* 锚点在目标视图中 */
+        .target-grid .cell.anchor {
+            background: linear-gradient(135deg, var(--anchor-marker) 50%, var(--anchor-secondary) 50%);
+        }
+        
+        /* 目标视图中的普通选中块 */
+        .target-grid .cell.active {
+            /* 颜色由 JS 动态注入 */
+        }
+
+        /* 动画与反馈类 */
+        .shake {
+            animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-2px, 0, 0) rotate(var(--current-rot)); }
+            20%, 80% { transform: translate3d(4px, 0, 0) rotate(var(--current-rot)); }
+            30%, 50%, 70% { transform: translate3d(-6px, 0, 0) rotate(var(--current-rot)); }
+            40%, 60% { transform: translate3d(6px, 0, 0) rotate(var(--current-rot)); }
+        }
+        /* 需要一个专门针对镜像模式的 shake，因为 scaleX(-1) 会影响 */
+        .shake-mirror {
+            animation: shakeMirror 0.4s cubic-bezier(.36,.07,.19,.97) both;
+        }
+        @keyframes shakeMirror {
+            10%, 90% { transform: translate3d(-2px, 0, 0) rotate(var(--current-rot)) scaleX(-1); }
+            20%, 80% { transform: translate3d(4px, 0, 0) rotate(var(--current-rot)) scaleX(-1); }
+            30%, 50%, 70% { transform: translate3d(-6px, 0, 0) rotate(var(--current-rot)) scaleX(-1); }
+            40%, 60% { transform: translate3d(6px, 0, 0) rotate(var(--current-rot)) scaleX(-1); }
+        }
+
+        .error-flash {
+            border: 2px solid #e74c3c !important;
+            animation: flash 0.5s ease-out;
+        }
+
+        @keyframes flash {
+            0% { border-color: #e74c3c; box-shadow: 0 0 20px #e74c3c; }
+            100% { border-color: transparent; box-shadow: none; }
+        }
+
+        /* 成功动画覆盖层 */
+        .success-overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s;
+            z-index: 20;
+        }
+        .success-overlay.show {
+            opacity: 1;
+        }
+        .checkmark {
+            font-size: 150px;
+            color: #2ecc71;
+            -webkit-text-fill-color: #2ecc71;
+            -webkit-text-stroke: 0;
+            text-shadow: 0 0 20px #000;
+            transform: scale(0);
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            /* 确保emoji正确渲染 */
+            font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji', sans-serif;
+            font-synthesis: none;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            display: inline-block;
+            vertical-align: middle;
+        }
+        .success-overlay.show .checkmark {
+            transform: scale(1);
+        }
+
+        /* 游戏结束弹窗 */
+        .modal {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+        .modal.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .modal-content {
+            background: #2c1e14;
+            padding: 30px;
+            border-radius: 15px;
+            border: 2px solid var(--text-gold);
+            text-align: center;
+            width: 80%;
+            max-width: 400px;
+        }
+        .modal h2 { color: var(--text-gold); margin-top: 0; }
+        .btn {
+            background: linear-gradient(to bottom, #f1c40f, #f39c12);
+            border: none;
+            padding: 10px 30px;
+            color: #2c1e14;
+            font-weight: bold;
+            font-size: 1.2rem;
+            border-radius: 25px;
+            cursor: pointer;
+            margin-top: 20px;
+            box-shadow: 0 4px 0 #d35400;
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+        .btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 #d35400;
+        }
+
+        /* 倒计时/提示条 */
+        .toast {
+            position: absolute;
+            bottom: 20px;
+            background: rgba(0,0,0,0.7);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            opacity: 0.8;
+            pointer-events: none;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="bg-text">空间想像力</div>
+
+    <header>
+        <div class="info-box" style="align-items: flex-start;">
+            <div class="round-display" id="roundDisplay">第 1 轮</div>
+        </div>
+        
+        <div class="info-box">
+            <div class="hearts-container" id="heartsContainer">
+                <!-- ❤️ 由 JS 生成 -->
+            </div>
+        </div>
+
+        <div class="info-box" style="align-items: flex-end;">
+            <div class="score-display">
+                <div>得分</div>
+                <div class="score-val" id="scoreDisplay">0</div>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- 目标小图 -->
+        <div class="target-area">
+            <div class="target-label">目标</div>
+            <div class="target-grid" id="targetGrid"></div>
+        </div>
+
+        <!-- 游戏主区域 -->
+        <div class="play-area-container">
+            <div class="play-grid" id="playGrid">
+                <!-- 动态生成格子 -->
+            </div>
+            <div class="success-overlay" id="successOverlay">
+            <div class="checkmark"><span style="color: #4CAF50; font-weight: bold; font-size: 1.2em;">✓</span></div>
+        </div>
+        </div>
+        
+        <div class="toast" id="msgToast">观察目标，还原图形</div>
+    </main>
+
+    <!-- 游戏结束弹窗 -->
+    <div class="modal" id="gameOverModal">
+        <div class="modal-content">
+            <h2>挑战失败</h2>
+            <p>最终得分</p>
+            <div class="score-val" style="font-size: 2.5rem; margin: 10px 0;" id="finalScore">0</div>
+            <p>空间思维需要不断磨练！</p>
+            <button class="btn" onclick="game.init()">重新开始</button>
+        </div>
+    </div>
+
+    <script>
+        // 音效管理 (Base64 WAV)
+        const AudioMgr = {
+            // 极短的音效 Base64
+            sndClick: "data:audio/wav;base64,UklGRl9vT19XQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YU", // Placeholder, will use AudioContext for better quality/size ratio
+            
+            ctx: null,
+
+            init: function() {
+                window.AudioContext = window.AudioContext || window.webkitAudioContext;
+                this.ctx = new AudioContext();
+            },
+
+            playTone: function(freq, type, duration) {
+                if (!this.ctx) this.init();
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                gain.gain.setValueAtTime(0.1, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + duration);
+            },
+
+            playClick: function() {
+                // 短促的高频音
+                this.playTone(800, 'sine', 0.1);
+            },
+
+            playError: function() {
+                // 错误音效: 不和谐的低音
+                if (!this.ctx) this.init();
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150, this.ctx.currentTime);
+                osc.frequency.linearRampToValueAtTime(100, this.ctx.currentTime + 0.3);
+                gain.gain.setValueAtTime(0.2, this.ctx.currentTime);
+                gain.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 0.3);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.3);
+            },
+
+            playSuccess: function() {
+                // 成功音效: 上行琶音
+                setTimeout(() => this.playTone(600, 'sine', 0.1), 0);
+                setTimeout(() => this.playTone(800, 'sine', 0.1), 100);
+                setTimeout(() => this.playTone(1200, 'sine', 0.2), 200);
+            }
+        };
+
+        // 游戏逻辑
+        const game = {
+            round: 1,
+            score: 0,
+            lives: 10,
+            highScore: localStorage.getItem('spatial_high_score') || 0,
+            gridSize: 2,
+            targetPattern: [], // Set of indices
+            currentSelection: new Set(),
+            isProcessing: false,
+            colors: ['#e74c3c', '#3498db', '#f1c40f', '#9b59b6', '#2ecc71', '#e67e22', '#1abc9c', '#e91e63'],
+            currentColor: '',
+            
+            // 当前关卡变换参数
+            rotation: 0, 
+            isMirrored: false,
+
+            init: function() {
+                this.round = 1;
+                this.score = 0;
+                this.lives = 10;
+                this.updateUI();
+                document.getElementById('gameOverModal').classList.remove('visible');
+                this.startLevel();
+            },
+
+            updateUI: function() {
+                document.getElementById('roundDisplay').innerText = `第 ${this.round} 轮`;
+                document.getElementById('scoreDisplay').innerText = this.score;
+                
+                // 渲染红心
+                const heartsContainer = document.getElementById('heartsContainer');
+                heartsContainer.innerHTML = '';
+                for (let i = 0; i < 10; i++) {
+                    const heart = document.createElement('span');
+                    heart.className = `heart ${i < this.lives ? '' : 'lost'}`;
+                    heart.innerText = '❤️';
+                    heartsContainer.appendChild(heart);
+                }
+            },
+
+            getDifficulty: function() {
+                // 难度曲线逻辑
+                if (this.round <= 4) return { size: 2, rotate: false, mirror: false, pts: 1 };
+                if (this.round <= 7) return { size: 3, rotate: true, mirror: false, pts: 2 };
+                if (this.round <= 9) return { size: 4, rotate: true, mirror: false, pts: 3 };
+                return { size: 5, rotate: true, mirror: true, pts: 4 }; // 10+ 轮
+            },
+
+            startLevel: function() {
+                this.isProcessing = false;
+                this.currentSelection.clear();
+                const config = this.getDifficulty();
+                this.gridSize = config.size;
+                
+                // 随机颜色
+                this.currentColor = this.colors[(this.round - 1) % this.colors.length];
+
+                // 设定变换
+                // 目标图形始终是"正"的 (逻辑上)。玩家的操作面板旋转。
+                // 玩家需要将在"正"的视图中看到的图案，映射到"旋转/镜像"的面板上。
+                
+                // 随机旋转角度 (0, 90, 180, 270)
+                this.rotation = config.rotate ? Math.floor(Math.random() * 4) * 90 : 0;
+                // 随机镜像 (左右翻转)
+                this.isMirrored = config.mirror ? Math.random() > 0.5 : false;
+
+                // 生成目标图案
+                // 规则：锚点(0)必须存在，除此之外随机选几个点
+                const totalCells = this.gridSize * this.gridSize;
+                const numTargets = Math.floor(Math.random() * (totalCells / 2)) + 1; // 至少1个额外点
+                const pattern = new Set([0]); // 0总是锚点
+                
+                while (pattern.size < numTargets + 1) { // +1 是因为锚点
+                    pattern.add(Math.floor(Math.random() * totalCells));
+                }
+                this.targetPattern = Array.from(pattern);
+
+                this.render();
+                this.updateToast();
+            },
+
+            updateToast: function() {
+                const msg = document.getElementById('msgToast');
+                if(this.round >= 10) msg.innerText = "警告：镜像反转模式！";
+                else if(this.round >= 5) msg.innerText = "注意：视角已旋转";
+                else msg.innerText = "观察左上角目标，还原图形";
+            },
+
+            render: function() {
+                const targetGrid = document.getElementById('targetGrid');
+                const playGrid = document.getElementById('playGrid');
+                
+                // 重置样式
+                playGrid.style.transition = 'none'; // 瞬间重置位置，避免动画乱飞
+                playGrid.classList.remove('shake', 'shake-mirror');
+                document.getElementById('successOverlay').classList.remove('show');
+
+                // 设置 Grid 布局
+                const templateStyle = `repeat(${this.gridSize}, 1fr)`;
+                targetGrid.style.gridTemplateColumns = templateStyle;
+                targetGrid.style.gridTemplateRows = templateStyle;
+                playGrid.style.gridTemplateColumns = templateStyle;
+                playGrid.style.gridTemplateRows = templateStyle;
+
+                // 渲染目标网格 (始终 0 旋转，无镜像，作为基准)
+                targetGrid.innerHTML = '';
+                for (let i = 0; i < this.gridSize * this.gridSize; i++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    if (i === 0) cell.classList.add('anchor');
+                    else if (this.targetPattern.includes(i)) {
+                        cell.style.backgroundColor = this.currentColor;
+                        cell.classList.add('active'); // 标记为有色
+                    }
+                    targetGrid.appendChild(cell);
+                }
+
+                // 渲染操作网格
+                playGrid.innerHTML = '';
+                // 应用旋转和镜像到 Grid 容器
+                // CSS 变量传递旋转角度用于 Shake 动画保持方向
+                playGrid.style.setProperty('--current-rot', `${this.rotation}deg`);
+                
+                // 为了让动画生效，先强制回流再设置 transform
+                setTimeout(() => {
+                    playGrid.style.transition = 'transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1)';
+                    let transformStr = `rotate(${this.rotation}deg)`;
+                    if (this.isMirrored) transformStr += ` scaleX(-1)`;
+                    playGrid.style.transform = transformStr;
+                }, 10);
+
+                for (let i = 0; i < this.gridSize * this.gridSize; i++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.dataset.index = i; // 逻辑索引
+                    
+                    if (i === 0) {
+                        cell.classList.add('anchor');
+                    } else {
+                        // 绑定点击事件
+                        cell.onclick = (e) => this.handleCellClick(i, cell);
+                    }
+                    playGrid.appendChild(cell);
+                }
+            },
+
+            handleCellClick: function(index, cellElement) {
+                if (this.isProcessing) return;
+
+                // 逻辑核心：
+                // 这里的 index 是逻辑索引（无论视觉怎么转，DOM顺序不变）。
+                // 目标图案也是基于逻辑索引。
+                // 只要 index 存在于 targetPattern 中，就是正确的。
+
+                if (this.currentSelection.has(index)) {
+                    // 已选中 -> 取消选中
+                    this.currentSelection.delete(index);
+                    cellElement.classList.remove('selected');
+                    cellElement.style.backgroundColor = '';
+                    AudioMgr.playClick();
+                } else {
+                    // 未选中 -> 检查是否是目标之一
+                    // 规则：这是一种"扫雷"式的严厉判定。
+                    // 只要点错了（点了不在目标里的块），就扣血。
+                    // 只有点了正确的，才变色。
+                    
+                    if (this.targetPattern.includes(index)) {
+                        // 正确
+                        this.currentSelection.add(index);
+                        cellElement.classList.add('selected');
+                        cellElement.style.backgroundColor = this.currentColor;
+                        cellElement.style.boxShadow = `0 0 15px ${this.currentColor}`;
+                        AudioMgr.playClick();
+                        this.checkWin();
+                    } else {
+                        // 错误！
+                        this.handleError(cellElement);
+                    }
+                }
+            },
+
+            handleError: function(cellElement) {
+                // 扣血
+                this.lives--;
+                this.updateUI();
+                AudioMgr.playError();
+
+                // 视觉反馈
+                cellElement.classList.add('error-flash');
+                const playGrid = document.getElementById('playGrid');
+                
+                // 移除旧动画类以重接触发
+                playGrid.classList.remove('shake', 'shake-mirror');
+                void playGrid.offsetWidth; // 触发回流
+                
+                if (this.isMirrored) {
+                    playGrid.classList.add('shake-mirror');
+                } else {
+                    playGrid.classList.add('shake');
+                }
+
+                setTimeout(() => {
+                    cellElement.classList.remove('error-flash');
+                }, 500);
+
+                if (this.lives <= 0) {
+                    this.gameOver();
+                }
+            },
+
+            checkWin: function() {
+                // 检查是否所有目标都已选中
+                // 目标中包含0(锚点)，锚点不需要手动选中，所以我们只检查玩家需要选的部分
+                // 玩家需要选的数量 = targetPattern.length - 1
+                
+                // 另一种逻辑：直接对比集合。锚点默认算"选中"吗？
+                // 简单点：currentSelection 存储玩家点击的。
+                // targetPattern 包含锚点。
+                // 只要 (currentSelection.size === targetPattern.length - 1) 且没有错的(handleError保证了这一点)
+                
+                if (this.currentSelection.size === this.targetPattern.length - 1) {
+                    this.handleSuccess();
+                }
+            },
+
+            handleSuccess: function() {
+                this.isProcessing = true;
+                AudioMgr.playSuccess();
+                
+                // 显示 √ 动画
+                document.getElementById('successOverlay').classList.add('show');
+                
+                // 计算得分
+                const difficulty = this.getDifficulty();
+                this.score += difficulty.pts;
+                if (this.score > this.highScore) {
+                    this.highScore = this.score;
+                    localStorage.setItem('spatial_high_score', this.highScore);
+                }
+                this.updateUI();
+
+                // 延迟进入下一轮
+                setTimeout(() => {
+                    this.round++;
+                    this.startLevel();
+                }, 1200);
+            },
+
+            gameOver: function() {
+                this.isProcessing = true;
+                document.getElementById('finalScore').innerText = this.score;
+                document.getElementById('gameOverModal').classList.add('visible');
+            }
+        };
+
+        // 初始化
+        window.onload = function() {
+            // 解锁 AudioContext (移动端需要用户交互)
+            document.body.addEventListener('touchstart', function() {
+                if (AudioMgr.ctx && AudioMgr.ctx.state === 'suspended') {
+                    AudioMgr.ctx.resume();
+                }
+            }, { once: true });
+            document.body.addEventListener('click', function() {
+                if (!AudioMgr.ctx) AudioMgr.init();
+            }, { once: true });
+
+            game.init();
+        };
+
+    </script>
+</body>
+</html>

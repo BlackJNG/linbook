@@ -1,0 +1,2765 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>寻鲸之旅 · 逻辑小鲸鱼</title>
+  <style>
+:root {
+  --bg-1: #f7faff;
+  --bg-2: #fffdf7;
+  --text-1: #2f3a4a;
+  --text-2: #5b6678;
+  --card: #ffffff;
+  --primary: #4a90e2;
+  --danger: #ff7f96;
+  --ok: #5cc489;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: linear-gradient(160deg, var(--bg-1), var(--bg-2));
+  color: var(--text-1);
+}
+
+.page {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 12px 12px 18px;
+}
+
+.top-card,
+.status-row,
+.rule-row,
+.board-shell,
+.toolbar {
+  background: var(--card);
+  border-radius: 20px;
+  box-shadow: 0 10px 24px rgba(101, 132, 173, 0.14);
+}
+
+.top-card {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  padding: 10px;
+  margin-bottom: 10px;
+}
+
+.icon-btn {
+  border: none;
+  background: #f2f6ff;
+  border-radius: 14px;
+  height: 40px;
+  font-size: 20px;
+}
+
+.title-wrap { text-align: center; }
+.title-wrap h1 { margin: 0; font-size: 22px; }
+.title-wrap p { margin: 2px 0 0; color: var(--text-2); font-size: 14px; }
+
+.status-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  padding: 10px;
+  margin-bottom: 10px;
+}
+
+.pill {
+  background: #f6f9ff;
+  border-radius: 14px;
+  padding: 8px;
+  text-align: center;
+}
+.pill span { display: block; font-size: 12px; color: var(--text-2); }
+.pill strong { font-size: 18px; }
+
+.rule-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 10px;
+  margin-bottom: 10px;
+}
+
+.rule-item {
+  border-radius: 12px;
+  background: #fbfdff;
+  border: 1px solid #e8eefc;
+  text-align: center;
+  padding: 8px 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.board-shell {
+  padding: 10px;
+  position: relative;
+  margin-bottom: 12px;
+}
+
+#boardCanvas {
+  width: 100%;
+  max-width: 100%;
+  display: block;
+  border-radius: 16px;
+  background: #f5f8ff;
+}
+
+.board-shell.shake {
+  animation: shake .25s linear;
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+
+.toolbar {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  padding: 10px;
+}
+
+.jelly-btn {
+  border: none;
+  border-radius: 16px;
+  padding: 12px 8px;
+  background: linear-gradient(180deg, #59b0ff, #2783ff);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  box-shadow: 0 8px 16px rgba(39, 131, 255, .3);
+  transition: transform .1s ease, box-shadow .2s ease;
+}
+.jelly-btn:active {
+  transform: scale(0.94);
+  box-shadow: 0 4px 10px rgba(39, 131, 255, .2);
+}
+
+.toast {
+  position: absolute;
+  left: 50%;
+  top: 12px;
+  transform: translateX(-50%);
+  background: rgba(47, 58, 74, .85);
+  color: #fff;
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-size: 13px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s ease;
+}
+.toast.show { opacity: 1; }
+
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, .35);
+  display: grid;
+  place-items: center;
+}
+.modal.hidden { display: none; }
+
+.modal-card {
+  background: #fff;
+  border-radius: 20px;
+  padding: 20px;
+  width: min(90vw, 360px);
+  text-align: center;
+}
+
+@media (max-width: 420px) {
+  .title-wrap h1 { font-size: 18px; }
+  .rule-item { font-size: 12px; }
+}
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="top-card">
+      <button class="icon-btn" aria-label="设置">⚙️</button>
+      <div class="title-wrap">
+        <h1>🔥 每日挑战 · 逻辑小鲸鱼 🔥</h1>
+        <p id="levelText">第 1 关</p>
+      </div>
+      <button class="icon-btn" aria-label="更多">⋯</button>
+    </header>
+
+    <section class="status-row">
+      <article class="pill">
+        <span>🐳 剩余鲸鱼</span>
+        <strong id="leftWhale">0</strong>
+      </article>
+      <article class="pill">
+        <span>❤️ 错误机会</span>
+        <strong id="errorText">❤❤❤</strong>
+      </article>
+      <article class="pill">
+        <span>⏱️ 用时</span>
+        <strong id="timeText">00:00</strong>
+      </article>
+    </section>
+
+    <section class="rule-row">
+      <div class="rule-item">每种颜色1只鲸鱼</div>
+      <div class="rule-item">每行每列均有且只有1只鲸鱼</div>
+      <div class="rule-item">鲸鱼不能相邻</div>
+      <div class="rule-item">单击标记无鲸鱼，双击翻牌</div>
+    </section>
+
+    <section class="board-shell" id="boardShell">
+      <canvas id="boardCanvas" width="360" height="360"></canvas>
+      <div class="toast" id="toast"></div>
+    </section>
+
+    <footer class="toolbar">
+      <button id="resetBtn" class="jelly-btn">清除本关</button>
+      <button id="hintBtn" class="jelly-btn">规则提示</button>
+    </footer>
+  </main>
+
+  <div class="modal hidden" id="winModal">
+    <div class="modal-card">
+      <h2>🎉 太棒了！</h2>
+      <p id="winText">你完成了本关。</p>
+      <button id="winNextBtn" class="jelly-btn">继续下一关</button>
+    </div>
+  </div>
+
+  <script id="levelsData" type="application/json">
+{
+  "levels": [
+    {
+      "id": 1,
+      "gridSize": 4,
+      "allowedErrors": 3,
+      "solution": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          2
+        ]
+      ],
+      "regions": [
+        {
+          "id": 1,
+          "color": "#A994F7",
+          "cells": [
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        {
+          "id": 2,
+          "color": "#F5B0D8",
+          "cells": [
+            [
+              0,
+              2
+            ],
+            [
+              0,
+              3
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              3
+            ]
+          ]
+        },
+        {
+          "id": 3,
+          "color": "#7CC6B6",
+          "cells": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              3,
+              0
+            ]
+          ]
+        },
+        {
+          "id": 4,
+          "color": "#F6C453",
+          "cells": [
+            [
+              2,
+              2
+            ],
+            [
+              3,
+              1
+            ],
+            [
+              3,
+              2
+            ],
+            [
+              3,
+              3
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "gridSize": 5,
+      "allowedErrors": 3,
+      "solution": [
+        [
+          0,
+          4
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          0
+        ],
+        [
+          4,
+          2
+        ]
+      ],
+      "regions": [
+        {
+          "id": 1,
+          "color": "#26A69A",
+          "cells": [
+            [
+              0,
+              3
+            ],
+            [
+              0,
+              4
+            ],
+            [
+              1,
+              4
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              4,
+              4
+            ]
+          ]
+        },
+        {
+          "id": 2,
+          "color": "#4D96FF",
+          "cells": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              2,
+              2
+            ]
+          ]
+        },
+        {
+          "id": 3,
+          "color": "#00C853",
+          "cells": [
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              3
+            ]
+          ]
+        },
+        {
+          "id": 4,
+          "color": "#FFD93D",
+          "cells": [
+            [
+              3,
+              0
+            ],
+            [
+              3,
+              1
+            ],
+            [
+              3,
+              2
+            ],
+            [
+              4,
+              0
+            ],
+            [
+              4,
+              1
+            ]
+          ]
+        },
+        {
+          "id": 5,
+          "color": "#9B5DE5",
+          "cells": [
+            [
+              3,
+              3
+            ],
+            [
+              4,
+              2
+            ],
+            [
+              4,
+              3
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "gridSize": 5,
+      "allowedErrors": 3,
+      "solution": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          2
+        ]
+      ],
+      "regions": [
+        {
+          "id": 1,
+          "color": "#26A69A",
+          "cells": [
+            [
+              0,
+              1
+            ]
+          ]
+        },
+        {
+          "id": 2,
+          "color": "#4D96FF",
+          "cells": [
+            [
+              0,
+              2
+            ],
+            [
+              0,
+              3
+            ],
+            [
+              0,
+              4
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              1,
+              4
+            ],
+            [
+              2,
+              3
+            ]
+          ]
+        },
+        {
+          "id": 3,
+          "color": "#00C853",
+          "cells": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              3,
+              0
+            ],
+            [
+              3,
+              1
+            ],
+            [
+              3,
+              2
+            ],
+            [
+              4,
+              0
+            ],
+            [
+              4,
+              1
+            ]
+          ]
+        },
+        {
+          "id": 4,
+          "color": "#FFD93D",
+          "cells": [
+            [
+              2,
+              4
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              4,
+              4
+            ]
+          ]
+        },
+        {
+          "id": 5,
+          "color": "#9B5DE5",
+          "cells": [
+            [
+              4,
+              2
+            ],
+            [
+              4,
+              3
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "gridSize": 5,
+      "allowedErrors": 3,
+      "solution": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          4,
+          4
+        ]
+      ],
+      "regions": [
+        {
+          "id": 1,
+          "color": "#26A69A",
+          "cells": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        {
+          "id": 2,
+          "color": "#4D96FF",
+          "cells": [
+            [
+              0,
+              3
+            ],
+            [
+              0,
+              4
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              1,
+              4
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              3,
+              4
+            ]
+          ]
+        },
+        {
+          "id": 3,
+          "color": "#00C853",
+          "cells": [
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              3,
+              0
+            ],
+            [
+              3,
+              1
+            ],
+            [
+              4,
+              0
+            ],
+            [
+              4,
+              1
+            ]
+          ]
+        },
+        {
+          "id": 4,
+          "color": "#FFD93D",
+          "cells": [
+            [
+              2,
+              2
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              3,
+              2
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              4,
+              2
+            ],
+            [
+              4,
+              3
+            ]
+          ]
+        },
+        {
+          "id": 5,
+          "color": "#9B5DE5",
+          "cells": [
+            [
+              4,
+              4
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "gridSize": 6,
+      "allowedErrors": 4,
+      "solution": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          0
+        ],
+        [
+          4,
+          3
+        ],
+        [
+          5,
+          5
+        ]
+      ],
+      "regions": [
+        {
+          "id": 1,
+          "color": "#26A69A",
+          "cells": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              0,
+              3
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              1
+            ]
+          ]
+        },
+        {
+          "id": 2,
+          "color": "#4D96FF",
+          "cells": [
+            [
+              0,
+              4
+            ],
+            [
+              0,
+              5
+            ],
+            [
+              1,
+              4
+            ],
+            [
+              1,
+              5
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              2,
+              5
+            ]
+          ]
+        },
+        {
+          "id": 3,
+          "color": "#00C853",
+          "cells": [
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              3,
+              1
+            ],
+            [
+              3,
+              2
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              4,
+              2
+            ]
+          ]
+        },
+        {
+          "id": 4,
+          "color": "#FFD93D",
+          "cells": [
+            [
+              2,
+              0
+            ],
+            [
+              3,
+              0
+            ],
+            [
+              4,
+              0
+            ],
+            [
+              4,
+              1
+            ],
+            [
+              5,
+              0
+            ],
+            [
+              5,
+              1
+            ],
+            [
+              5,
+              2
+            ]
+          ]
+        },
+        {
+          "id": 5,
+          "color": "#9B5DE5",
+          "cells": [
+            [
+              3,
+              4
+            ],
+            [
+              3,
+              5
+            ],
+            [
+              4,
+              3
+            ],
+            [
+              4,
+              4
+            ],
+            [
+              4,
+              5
+            ],
+            [
+              5,
+              3
+            ],
+            [
+              5,
+              4
+            ]
+          ]
+        },
+        {
+          "id": 6,
+          "color": "#FF8A00",
+          "cells": [
+            [
+              5,
+              5
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "gridSize": 6,
+      "allowedErrors": 4,
+      "solution": [
+        [
+          0,
+          5
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          3,
+          0
+        ],
+        [
+          4,
+          3
+        ],
+        [
+          5,
+          1
+        ]
+      ],
+      "regions": [
+        {
+          "id": 1,
+          "color": "#26A69A",
+          "cells": [
+            [
+              0,
+              5
+            ],
+            [
+              1,
+              5
+            ]
+          ]
+        },
+        {
+          "id": 2,
+          "color": "#4D96FF",
+          "cells": [
+            [
+              0,
+              2
+            ],
+            [
+              0,
+              3
+            ],
+            [
+              0,
+              4
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              1,
+              4
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              2,
+              3
+            ]
+          ]
+        },
+        {
+          "id": 3,
+          "color": "#00C853",
+          "cells": [
+            [
+              2,
+              1
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              2,
+              5
+            ],
+            [
+              3,
+              1
+            ],
+            [
+              3,
+              2
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              3,
+              5
+            ],
+            [
+              4,
+              4
+            ],
+            [
+              4,
+              5
+            ],
+            [
+              5,
+              4
+            ],
+            [
+              5,
+              5
+            ]
+          ]
+        },
+        {
+          "id": 4,
+          "color": "#FFD93D",
+          "cells": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              3,
+              0
+            ],
+            [
+              4,
+              0
+            ]
+          ]
+        },
+        {
+          "id": 5,
+          "color": "#9B5DE5",
+          "cells": [
+            [
+              4,
+              2
+            ],
+            [
+              4,
+              3
+            ]
+          ]
+        },
+        {
+          "id": 6,
+          "color": "#FF8A00",
+          "cells": [
+            [
+              4,
+              1
+            ],
+            [
+              5,
+              0
+            ],
+            [
+              5,
+              1
+            ],
+            [
+              5,
+              2
+            ],
+            [
+              5,
+              3
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "gridSize": 6,
+      "allowedErrors": 4,
+      "solution": [
+        [
+          0,
+          2
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          5
+        ],
+        [
+          4,
+          1
+        ],
+        [
+          5,
+          4
+        ]
+      ],
+      "regions": [
+        {
+          "id": 1,
+          "color": "#26A69A",
+          "cells": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              0,
+              3
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              3,
+              2
+            ]
+          ]
+        },
+        {
+          "id": 2,
+          "color": "#4D96FF",
+          "cells": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              3,
+              0
+            ],
+            [
+              3,
+              1
+            ]
+          ]
+        },
+        {
+          "id": 3,
+          "color": "#00C853",
+          "cells": [
+            [
+              0,
+              4
+            ],
+            [
+              0,
+              5
+            ],
+            [
+              1,
+              4
+            ],
+            [
+              1,
+              5
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              2,
+              5
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              4,
+              2
+            ],
+            [
+              4,
+              3
+            ]
+          ]
+        },
+        {
+          "id": 4,
+          "color": "#FFD93D",
+          "cells": [
+            [
+              3,
+              4
+            ],
+            [
+              3,
+              5
+            ]
+          ]
+        },
+        {
+          "id": 5,
+          "color": "#9B5DE5",
+          "cells": [
+            [
+              4,
+              0
+            ],
+            [
+              4,
+              1
+            ],
+            [
+              5,
+              0
+            ],
+            [
+              5,
+              1
+            ],
+            [
+              5,
+              2
+            ],
+            [
+              5,
+              3
+            ]
+          ]
+        },
+        {
+          "id": 6,
+          "color": "#FF8A00",
+          "cells": [
+            [
+              4,
+              4
+            ],
+            [
+              4,
+              5
+            ],
+            [
+              5,
+              4
+            ],
+            [
+              5,
+              5
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "gridSize": 7,
+      "allowedErrors": 4,
+      "solution": [
+        [
+          0,
+          6
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          3,
+          5
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          5,
+          0
+        ],
+        [
+          6,
+          3
+        ]
+      ],
+      "regions": [
+        {
+          "id": 1,
+          "color": "#26A69A",
+          "cells": [
+            [
+              0,
+              4
+            ],
+            [
+              0,
+              5
+            ],
+            [
+              0,
+              6
+            ],
+            [
+              1,
+              6
+            ]
+          ]
+        },
+        {
+          "id": 2,
+          "color": "#4D96FF",
+          "cells": [
+            [
+              1,
+              4
+            ]
+          ]
+        },
+        {
+          "id": 3,
+          "color": "#00C853",
+          "cells": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              0,
+              3
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              3,
+              0
+            ],
+            [
+              3,
+              1
+            ],
+            [
+              3,
+              3
+            ]
+          ]
+        },
+        {
+          "id": 4,
+          "color": "#FFD93D",
+          "cells": [
+            [
+              1,
+              5
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              2,
+              5
+            ],
+            [
+              2,
+              6
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              3,
+              5
+            ],
+            [
+              3,
+              6
+            ],
+            [
+              4,
+              4
+            ]
+          ]
+        },
+        {
+          "id": 5,
+          "color": "#9B5DE5",
+          "cells": [
+            [
+              2,
+              2
+            ],
+            [
+              3,
+              2
+            ],
+            [
+              4,
+              1
+            ],
+            [
+              4,
+              2
+            ],
+            [
+              4,
+              3
+            ],
+            [
+              5,
+              2
+            ],
+            [
+              5,
+              3
+            ],
+            [
+              6,
+              1
+            ],
+            [
+              6,
+              2
+            ]
+          ]
+        },
+        {
+          "id": 6,
+          "color": "#FF8A00",
+          "cells": [
+            [
+              4,
+              0
+            ],
+            [
+              5,
+              0
+            ],
+            [
+              5,
+              1
+            ],
+            [
+              6,
+              0
+            ]
+          ]
+        },
+        {
+          "id": 7,
+          "color": "#00B8D9",
+          "cells": [
+            [
+              4,
+              5
+            ],
+            [
+              4,
+              6
+            ],
+            [
+              5,
+              4
+            ],
+            [
+              5,
+              5
+            ],
+            [
+              5,
+              6
+            ],
+            [
+              6,
+              3
+            ],
+            [
+              6,
+              4
+            ],
+            [
+              6,
+              5
+            ],
+            [
+              6,
+              6
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "gridSize": 7,
+      "allowedErrors": 4,
+      "solution": [
+        [
+          0,
+          2
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          6
+        ],
+        [
+          4,
+          4
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          6,
+          5
+        ]
+      ],
+      "regions": [
+        {
+          "id": 1,
+          "color": "#26A69A",
+          "cells": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              0,
+              3
+            ],
+            [
+              0,
+              4
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              2
+            ]
+          ]
+        },
+        {
+          "id": 2,
+          "color": "#4D96FF",
+          "cells": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              1
+            ]
+          ]
+        },
+        {
+          "id": 3,
+          "color": "#00C853",
+          "cells": [
+            [
+              1,
+              4
+            ],
+            [
+              1,
+              5
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              2,
+              5
+            ]
+          ]
+        },
+        {
+          "id": 4,
+          "color": "#FFD93D",
+          "cells": [
+            [
+              0,
+              5
+            ],
+            [
+              0,
+              6
+            ],
+            [
+              1,
+              6
+            ],
+            [
+              2,
+              6
+            ],
+            [
+              3,
+              5
+            ],
+            [
+              3,
+              6
+            ]
+          ]
+        },
+        {
+          "id": 5,
+          "color": "#9B5DE5",
+          "cells": [
+            [
+              3,
+              3
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              4,
+              4
+            ],
+            [
+              4,
+              5
+            ],
+            [
+              4,
+              6
+            ]
+          ]
+        },
+        {
+          "id": 6,
+          "color": "#FF8A00",
+          "cells": [
+            [
+              3,
+              0
+            ],
+            [
+              3,
+              1
+            ],
+            [
+              3,
+              2
+            ],
+            [
+              4,
+              0
+            ],
+            [
+              4,
+              1
+            ],
+            [
+              5,
+              0
+            ],
+            [
+              5,
+              1
+            ],
+            [
+              5,
+              2
+            ],
+            [
+              6,
+              0
+            ],
+            [
+              6,
+              1
+            ],
+            [
+              6,
+              2
+            ],
+            [
+              6,
+              3
+            ]
+          ]
+        },
+        {
+          "id": 7,
+          "color": "#00B8D9",
+          "cells": [
+            [
+              4,
+              2
+            ],
+            [
+              4,
+              3
+            ],
+            [
+              5,
+              3
+            ],
+            [
+              5,
+              4
+            ],
+            [
+              5,
+              5
+            ],
+            [
+              5,
+              6
+            ],
+            [
+              6,
+              4
+            ],
+            [
+              6,
+              5
+            ],
+            [
+              6,
+              6
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "gridSize": 7,
+      "allowedErrors": 4,
+      "solution": [
+        [
+          0,
+          4
+        ],
+        [
+          1,
+          6
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          5
+        ],
+        [
+          4,
+          0
+        ],
+        [
+          5,
+          3
+        ],
+        [
+          6,
+          1
+        ]
+      ],
+      "regions": [
+        {
+          "id": 1,
+          "color": "#26A69A",
+          "cells": [
+            [
+              0,
+              4
+            ],
+            [
+              0,
+              5
+            ]
+          ]
+        },
+        {
+          "id": 2,
+          "color": "#4D96FF",
+          "cells": [
+            [
+              0,
+              6
+            ],
+            [
+              1,
+              5
+            ],
+            [
+              1,
+              6
+            ]
+          ]
+        },
+        {
+          "id": 3,
+          "color": "#00C853",
+          "cells": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              2
+            ],
+            [
+              0,
+              3
+            ],
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              2,
+              3
+            ],
+            [
+              3,
+              1
+            ],
+            [
+              3,
+              2
+            ],
+            [
+              3,
+              3
+            ],
+            [
+              4,
+              1
+            ]
+          ]
+        },
+        {
+          "id": 4,
+          "color": "#FFD93D",
+          "cells": [
+            [
+              1,
+              4
+            ],
+            [
+              2,
+              4
+            ],
+            [
+              2,
+              5
+            ],
+            [
+              2,
+              6
+            ],
+            [
+              3,
+              4
+            ],
+            [
+              3,
+              5
+            ]
+          ]
+        },
+        {
+          "id": 5,
+          "color": "#9B5DE5",
+          "cells": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              3,
+              0
+            ],
+            [
+              4,
+              0
+            ],
+            [
+              5,
+              0
+            ]
+          ]
+        },
+        {
+          "id": 6,
+          "color": "#FF8A00",
+          "cells": [
+            [
+              3,
+              6
+            ],
+            [
+              4,
+              2
+            ],
+            [
+              4,
+              3
+            ],
+            [
+              4,
+              4
+            ],
+            [
+              4,
+              5
+            ],
+            [
+              4,
+              6
+            ],
+            [
+              5,
+              2
+            ],
+            [
+              5,
+              3
+            ],
+            [
+              5,
+              4
+            ],
+            [
+              5,
+              5
+            ],
+            [
+              5,
+              6
+            ],
+            [
+              6,
+              4
+            ],
+            [
+              6,
+              5
+            ],
+            [
+              6,
+              6
+            ]
+          ]
+        },
+        {
+          "id": 7,
+          "color": "#00B8D9",
+          "cells": [
+            [
+              5,
+              1
+            ],
+            [
+              6,
+              0
+            ],
+            [
+              6,
+              1
+            ],
+            [
+              6,
+              2
+            ],
+            [
+              6,
+              3
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}
+  </script>
+
+  <script>
+    function createState(levels) {
+      return {
+        levels,
+        levelIndex: 0,
+        level: null,
+        grid: [],
+        regionMap: [],
+        remainingErrors: 0,
+        startedAt: Date.now(),
+        isWon: false,
+        moves: 0,
+        lastSubmitOk: false
+      };
+    }
+
+    function initLevel(state, index = 0) {
+      state.levelIndex = (index + state.levels.length) % state.levels.length;
+      state.level = state.levels[state.levelIndex];
+      state.grid = Array.from({ length: state.level.gridSize }, () =>
+        Array.from({ length: state.level.gridSize }, () => ({ content: "empty" }))
+      );
+      state.regionMap = buildRegionMap(state.level);
+      state.remainingErrors = state.level.allowedErrors;
+      state.startedAt = Date.now();
+      state.isWon = false;
+      state.moves = 0;
+    }
+
+    function nextLevel(state) {
+      initLevel(state, state.levelIndex + 1);
+    }
+
+    function resetLevel(state) {
+      initLevel(state, state.levelIndex);
+    }
+
+    function toggleMark(state, row, col) {
+      const cell = state.grid[row][col];
+      if (cell.content === "whale") return false;
+      cell.content = cell.content === "mark" ? "empty" : "mark";
+      state.moves += 1;
+      return true;
+    }
+
+    function placeWhale(state, row, col) {
+      const cell = state.grid[row][col];
+      if (cell.content !== "whale") {
+        cell.content = "whale";
+        state.moves += 1;
+      }
+    }
+
+    function markWrong(state, row, col) {
+      state.grid[row][col].content = "mark";
+      state.remainingErrors = Math.max(0, state.remainingErrors - 1);
+      state.moves += 1;
+    }
+
+    function buildRegionMap(level) {
+      const map = Array.from({ length: level.gridSize }, () => Array(level.gridSize).fill(null));
+      for (const region of level.regions) {
+        for (const [r, c] of region.cells) {
+          map[r][c] = region.id;
+        }
+      }
+      return map;
+    }
+
+    function evaluateSubmit(state, row, col) {
+      const level = state.level;
+      if (state.grid[row][col].content === "whale") {
+        return { ok: true, reason: null, noChange: true };
+      }
+
+      if (!isInSolution(level.solution, row, col)) {
+        return { ok: false, reason: "wrong-solution" };
+      }
+
+      if (hasRowWhale(state, row)) return { ok: false, reason: "row" };
+      if (hasColWhale(state, col)) return { ok: false, reason: "col" };
+      if (hasAdjacentWhale(state, row, col)) return { ok: false, reason: "adjacent" };
+      if (hasRegionWhale(state, row, col)) return { ok: false, reason: "region" };
+
+      return { ok: true, reason: null };
+    }
+
+    function isWin(state) {
+      const level = state.level;
+      const whales = getAllWhales(state);
+      if (whales.length !== level.gridSize) return false;
+      for (const [r, c] of level.solution) {
+        if (state.grid[r][c].content !== "whale") return false;
+      }
+      return true;
+    }
+
+    function countLeftWhales(state) {
+      const placed = getAllWhales(state).length;
+      return Math.max(0, state.level.gridSize - placed);
+    }
+
+    function getAllWhales(state) {
+      const out = [];
+      for (let r = 0; r < state.level.gridSize; r++) {
+        for (let c = 0; c < state.level.gridSize; c++) {
+          if (state.grid[r][c].content === "whale") out.push([r, c]);
+        }
+      }
+      return out;
+    }
+
+    function isInSolution(solution, row, col) {
+      return solution.some(([r, c]) => r === row && c === col);
+    }
+
+    function hasRowWhale(state, row) {
+      for (let c = 0; c < state.level.gridSize; c++) {
+        if (state.grid[row][c].content === "whale") return true;
+      }
+      return false;
+    }
+
+    function hasColWhale(state, col) {
+      for (let r = 0; r < state.level.gridSize; r++) {
+        if (state.grid[r][col].content === "whale") return true;
+      }
+      return false;
+    }
+
+    function hasAdjacentWhale(state, row, col) {
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (dr === 0 && dc === 0) continue;
+          const nr = row + dr;
+          const nc = col + dc;
+          if (nr < 0 || nc < 0 || nr >= state.level.gridSize || nc >= state.level.gridSize) continue;
+          if (state.grid[nr][nc].content === "whale") return true;
+        }
+      }
+      return false;
+    }
+
+    function hasRegionWhale(state, row, col) {
+      const rid = state.regionMap[row][col];
+      for (let r = 0; r < state.level.gridSize; r++) {
+        for (let c = 0; c < state.level.gridSize; c++) {
+          if (r === row && c === col) continue;
+          if (state.regionMap[r][c] === rid && state.grid[r][c].content === "whale") return true;
+        }
+      }
+      return false;
+    }
+
+    function createRenderer(canvas) {
+      const ctx = canvas.getContext("2d");
+      const metrics = { size: 0, cell: 0, offsetX: 0, offsetY: 0 };
+
+      function resize(gridSize) {
+        const width = canvas.parentElement.clientWidth - 4;
+        const drawSize = Math.max(300, Math.min(width, 480));
+        canvas.width = drawSize;
+        canvas.height = drawSize;
+        metrics.size = drawSize;
+        metrics.cell = (drawSize - 12) / gridSize;
+        metrics.offsetX = 6;
+        metrics.offsetY = 6;
+      }
+
+      function draw(state) {
+        const { level, grid } = state;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        for (const region of level.regions) {
+          for (const [r, c] of region.cells) {
+            const x = metrics.offsetX + c * metrics.cell;
+            const y = metrics.offsetY + r * metrics.cell;
+            ctx.fillStyle = region.color;
+            roundRect(ctx, x + 1, y + 1, metrics.cell - 2, metrics.cell - 2, 10);
+            ctx.fill();
+
+            ctx.strokeStyle = "rgba(255,255,255,.6)";
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            const cell = grid[r][c];
+            if (cell.content === "mark") {
+              drawMark(x, y);
+            } else if (cell.content === "whale") {
+              drawWhale(x, y);
+            }
+          }
+        }
+      }
+
+      function toCell(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const x = clientX - rect.left;
+        const y = clientY - rect.top;
+        const col = Math.floor((x - metrics.offsetX) / metrics.cell);
+        const row = Math.floor((y - metrics.offsetY) / metrics.cell);
+        return { row, col };
+      }
+
+      function isInside(row, col, gridSize) {
+        return row >= 0 && col >= 0 && row < gridSize && col < gridSize;
+      }
+
+      function drawMark(x, y) {
+        const p = metrics.cell * 0.24;
+        ctx.strokeStyle = "#f45f7a";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(x + p, y + p);
+        ctx.lineTo(x + metrics.cell - p, y + metrics.cell - p);
+        ctx.moveTo(x + metrics.cell - p, y + p);
+        ctx.lineTo(x + p, y + metrics.cell - p);
+        ctx.stroke();
+      }
+
+      function drawWhale(x, y) {
+        ctx.font = `${metrics.cell * 0.6}px Arial`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("🐋", x + metrics.cell / 2, y + metrics.cell / 2 + 1);
+      }
+
+      return { resize, draw, toCell, isInside };
+    }
+
+    function roundRect(ctx, x, y, width, height, radius) {
+      const r = Math.min(radius, width / 2, height / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + width, y, x + width, y + height, r);
+      ctx.arcTo(x + width, y + height, x, y + height, r);
+      ctx.arcTo(x, y + height, x, y, r);
+      ctx.arcTo(x, y, x + width, y, r);
+      ctx.closePath();
+    }
+
+    function createFeedback({ boardShell, toast }) {
+      let audioCtx = null;
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+      }
+
+      function playPop() {
+        ensureAudio();
+        if (!audioCtx) return;
+        beep(620, 0.09, "sine", 0.15);
+      }
+
+      function playError() {
+        ensureAudio();
+        if (!audioCtx) return;
+        beep(180, 0.18, "triangle", 0.18);
+      }
+
+      function playSuccess() {
+        ensureAudio();
+        if (!audioCtx) return;
+        beep(520, 0.12, "sine", 0.15);
+        setTimeout(() => beep(680, 0.12, "sine", 0.14), 80);
+      }
+
+      function haptic() {
+        if (navigator.vibrate) navigator.vibrate(45);
+      }
+
+      function shakeBoard() {
+        boardShell.classList.remove("shake");
+        void boardShell.offsetWidth;
+        boardShell.classList.add("shake");
+      }
+
+      function showToast(text) {
+        toast.textContent = text;
+        toast.classList.add("show");
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => toast.classList.remove("show"), 900);
+      }
+
+      function beep(freq, duration, type, gainValue) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.value = gainValue;
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+        osc.stop(audioCtx.currentTime + duration);
+      }
+
+      return { playPop, playError, playSuccess, haptic, shakeBoard, showToast };
+    }
+
+    const els = {
+      levelText: document.getElementById("levelText"),
+      leftWhale: document.getElementById("leftWhale"),
+      errorText: document.getElementById("errorText"),
+      timeText: document.getElementById("timeText"),
+      resetBtn: document.getElementById("resetBtn"),
+      hintBtn: document.getElementById("hintBtn"),
+      boardShell: document.getElementById("boardShell"),
+      canvas: document.getElementById("boardCanvas"),
+      toast: document.getElementById("toast"),
+      winModal: document.getElementById("winModal"),
+      winText: document.getElementById("winText"),
+      winNextBtn: document.getElementById("winNextBtn")
+    };
+
+    const renderer = createRenderer(els.canvas);
+    const feedback = createFeedback({ boardShell: els.boardShell, toast: els.toast });
+    let state = null;
+    let clickTimer = null;
+    let lastTapCell = null;
+    let lastTapAt = 0;
+    const DOUBLE_TAP_MS = 260;
+
+    bootstrap();
+
+    async function bootstrap() {
+      const levels = await loadLevels();
+      state = createState(levels);
+      initLevel(state, 0);
+      bindEvents();
+      renderAll();
+      startClock();
+    }
+
+    async function loadLevels() {
+      const raw = document.getElementById("levelsData")?.textContent || "{}";
+      const data = JSON.parse(raw);
+      return data.levels || [];
+    }
+
+    function bindEvents() {
+      window.addEventListener("resize", () => renderAll());
+
+      els.canvas.addEventListener("click", (e) => {
+        if (state.isWon) return;
+        const { row, col } = renderer.toCell(e.clientX, e.clientY);
+        if (!renderer.isInside(row, col, state.level.gridSize)) return;
+
+        const now = Date.now();
+        const isSameCell = lastTapCell && lastTapCell.row === row && lastTapCell.col === col;
+        const isDoubleTap = isSameCell && now - lastTapAt <= DOUBLE_TAP_MS;
+
+        clearTimeout(clickTimer);
+
+        if (isDoubleTap) {
+          lastTapCell = null;
+          lastTapAt = 0;
+          submitWhale(row, col);
+          return;
+        }
+
+        lastTapCell = { row, col };
+        lastTapAt = now;
+        clickTimer = setTimeout(() => {
+          const changed = toggleMark(state, row, col);
+          if (changed) {
+            feedback.playPop();
+            renderAll();
+          }
+        }, DOUBLE_TAP_MS);
+      });
+
+      els.resetBtn.addEventListener("click", () => {
+        clearTimeout(clickTimer);
+        lastTapCell = null;
+        lastTapAt = 0;
+        resetLevel(state);
+        renderAll();
+      });
+
+      els.hintBtn.addEventListener("click", () => {
+        const startHint = getSingleCellRegionHint(state.level);
+        feedback.showToast(`单击标记无鲸鱼，双击翻牌。${startHint}`);
+      });
+
+      els.winNextBtn.addEventListener("click", () => {
+        clearTimeout(clickTimer);
+        lastTapCell = null;
+        lastTapAt = 0;
+        els.winModal.classList.add("hidden");
+        nextLevel(state);
+        renderAll();
+      });
+    }
+
+    function submitWhale(row, col) {
+      const result = evaluateSubmit(state, row, col);
+      if (result.ok) {
+        placeWhale(state, row, col);
+        feedback.playPop();
+        feedback.showToast("提交正确");
+      } else {
+        markWrong(state, row, col);
+        feedback.playError();
+        feedback.haptic();
+        feedback.shakeBoard();
+        feedback.showToast(`冲突：${reasonText(result.reason)}`);
+      }
+
+      if (state.remainingErrors === 0 && !result.ok) {
+        feedback.showToast("错误次数用完，建议清除重来");
+      }
+
+      if (isWin(state)) {
+        state.isWon = true;
+        feedback.playSuccess();
+        showWin();
+      }
+      renderAll();
+    }
+
+    function renderAll() {
+      renderer.resize(state.level.gridSize);
+      renderer.draw(state);
+
+      els.levelText.textContent = `第 ${state.level.id} 关`;
+      els.leftWhale.textContent = String(countLeftWhales(state));
+      els.errorText.textContent = "❤".repeat(state.remainingErrors) || "0";
+    }
+
+    function startClock() {
+      setInterval(() => {
+        if (!state) return;
+        const sec = Math.floor((Date.now() - state.startedAt) / 1000);
+        const mm = String(Math.floor(sec / 60)).padStart(2, "0");
+        const ss = String(sec % 60).padStart(2, "0");
+        els.timeText.textContent = `${mm}:${ss}`;
+      }, 1000);
+    }
+
+    function showWin() {
+      els.winText.textContent = `第 ${state.level.id} 关完成！用时 ${els.timeText.textContent}`;
+      els.winModal.classList.remove("hidden");
+    }
+
+    function getSingleCellRegionHint(level) {
+      const single = level.regions.find((region) => region.cells.length === 1);
+      if (!single) return "提示：先找被排除到只剩 1 格的颜色区。";
+      const [row, col] = single.cells[0];
+      return `起始提示：有颜色区仅 1 格（第${row + 1}行第${col + 1}列），可直接放鲸鱼。`;
+    }
+
+    function reasonText(reason) {
+      const dict = {
+        row: "同一行已有鲸鱼",
+        col: "同一列已有鲸鱼",
+        adjacent: "与其他鲸鱼相邻",
+        region: "同一区域已有鲸鱼",
+        "wrong-solution": "这里不是鲸鱼位置"
+      };
+      return dict[reason] || "规则不满足";
+    }
+  </script>
+</body>
+</html>

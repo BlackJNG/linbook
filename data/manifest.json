@@ -1,0 +1,18 @@
+{
+  "name": "布克AI 数据源",
+  "version": "2.1",
+  "updated": "2026-12-04",
+  "files": {
+    "books.json": {
+      "count": 2097,
+      "desc": "书单：id/name/cat/cover/kind/url/eps|tpl"
+    },
+    "video-covers.json": {
+      "count": 143,
+      "desc": "视频首帧封面 base64，key=首集视频URL"
+    },
+    "pinyin-audio.json": {
+      "desc": "内置拼音真人发音：shengmu/zhengti/syllable"
+    }
+  }
+}

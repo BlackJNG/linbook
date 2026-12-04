@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>配对记忆训练</title>
+    <style>
+        :root {
+            --bg-start: #F0F5FF;
+            --bg-end: #E6F2FF;
+            --card-back: #FFF9D3;
+            --card-border-matched: #4CAF50;
+            --timer-color: #FF4444;
+            --text-main: #000000;
+            --btn-color: #FF9800;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: linear-gradient(180deg, var(--bg-start), var(--bg-end));
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* 顶部区域 */
+        header {
+            width: 100%;
+            height: 15vh;
+            min-height: 100px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            padding: 10px;
+        }
+
+        .header-top {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: absolute;
+            top: 10px;
+            left: 0;
+            padding: 0 15px;
+            z-index: 10;
+        }
+
+        /* 帮助按钮 */
+        .btn-help {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background-color: #4A90E2;
+            color: white;
+            font-size: 20px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            border: 2px solid white;
+        }
+
+        /* 排行榜图标 */
+        .img-rank {
+            width: 40px;
+            height: 40px;
+            cursor: pointer;
+            background-image: url('https://yuntisyscdn.bookln.cn/server/img/game/ic_h5_game_rank.png');
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+        }
+
+        .title {
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--text-main);
+            margin-top: 20px;
+            text-shadow: 0 1px 2px rgba(255,255,255,0.8);
+        }
+
+        .status-bar {
+            width: 90%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 10px;
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .level-text {
+            color: #333; /* 白色背景上黑色更清晰，按要求调整为深色以便阅读，虽然需求说白色但背景浅 */
+        }
+        
+        /* 需求说当前关卡白色字体，但背景是极浅灰蓝，白色看不清。微调为深灰并在样式中加个背景条或者直接用深色。为了可读性，这里使用深色带阴影，或者给个深色胶囊背景 */
+        .level-badge {
+            background-color: rgba(0,0,0,0.6);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 14px;
+        }
+
+        .timer-text {
+            color: var(--timer-color);
+            font-size: 18px;
+            font-weight: bold;
+            min-width: 120px;
+            text-align: center;
+        }
+
+        /* 中央区域 - 网格 */
+        .game-container {
+            flex: 1;
+            width: 100%;
+            max-width: 600px; /* 平板限制 */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            grid-template-rows: repeat(6, 1fr);
+            gap: 6px;
+            width: 95vmin; /* 视口宽度的95% */
+            height: 95vmin;
+            max-width: 95vw;
+            max-height: 95vw; /* 保持正方形 */
+        }
+
+        @media (min-width: 600px) {
+            .grid {
+                width: 500px;
+                height: 500px;
+            }
+        }
+
+        /* 卡片样式 */
+        .card {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            perspective: 1000px;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.4s;
+            transform-style: preserve-3d;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .card.flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .card.matched .card-inner {
+            transform: rotateY(180deg);
+        }
+
+        .card-front, .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 背面 */
+        .card-back {
+            background-color: var(--card-back);
+            color: transparent;
+        }
+
+        /* 正面 */
+        .card-front {
+            background-color: white;
+            transform: rotateY(180deg);
+            font-size: 24px; /* 图标大小 */
+            border: 2px solid transparent;
+        }
+
+        /* 小屏适配图标大小 */
+        @media (max-width: 360px) {
+            .card-front { font-size: 18px; }
+        }
+
+        .card.matched .card-front {
+            border: 2px solid var(--card-border-matched);
+        }
+
+        .card.inactive {
+            pointer-events: none;
+            /* Inactive cards look exactly like back of active cards */
+        }
+        
+        .card.inactive .card-inner {
+            /* Ensure inactive cards never flip */
+             transform: rotateY(0deg) !important;
+        }
+
+        /* 记忆阶段特效 */
+        .card.memorizing .card-front {
+            /* 需求：淡入无法体现因为一直存在，但轻微放大 */
+            transform: rotateY(180deg) scale(1.05);
+            transition: transform 0.3s ease;
+            z-index: 5;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        /* 弹窗/浮层 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+
+        .modal-overlay.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 25px;
+            border-radius: 16px;
+            width: 85%;
+            max-width: 320px;
+            text-align: center;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn {
+            from { transform: scale(0.8); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        h2 { margin: 0 0 15px 0; color: #333; }
+        p { color: #666; font-size: 14px; line-height: 1.5; margin-bottom: 20px; text-align: left;}
+
+        .btn {
+            background-color: var(--btn-color);
+            color: black; /* 需求：文字黑色 */
+            border: none;
+            padding: 12px 24px;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 5px;
+            width: 100%;
+            transition: transform 0.1s;
+        }
+
+        .btn:active { transform: scale(0.95); }
+        .btn:hover { transform: scale(1.02); }
+
+        .btn-close {
+            background-color: #eee;
+            margin-top: 10px;
+        }
+
+        /* 动画类 */
+        .shake {
+            animation: shake 0.5s;
+        }
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+            100% { transform: translateX(0); }
+        }
+
+        .red-flash {
+            animation: redFlash 0.5s infinite alternate;
+        }
+        @keyframes redFlash {
+            from { box-shadow: inset 0 0 0 0 red; }
+            to { box-shadow: inset 0 0 50px 20px rgba(255,0,0,0.5); }
+        }
+
+        .gold-flash {
+            animation: goldFlash 1s forwards;
+        }
+        @keyframes goldFlash {
+            0% { box-shadow: inset 0 0 0 0 gold; }
+            50% { box-shadow: inset 0 0 100px 50px gold; background-color: rgba(255, 215, 0, 0.2); }
+            100% { box-shadow: inset 0 0 0 0 gold; }
+        }
+
+        /* 难度选择菜单样式 */
+        #difficulty-menu .btn {
+            display: block;
+            margin-bottom: 12px;
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- 顶部 -->
+    <header>
+        <div class="header-top">
+            <div class="btn-help" id="btn-rules">?</div>
+            <div class="img-rank" id="btn-rank"></div>
+        </div>
+        <div class="title">配对记忆训练</div>
+        <div class="status-bar">
+            <div class="timer-text" id="timer-display"></div>
+            <div class="level-badge" id="level-display">第1关</div>
+        </div>
+    </header>
+
+    <!-- 游戏区 -->
+    <div class="game-container">
+        <div class="grid" id="game-grid">
+            <!-- 36个方块由JS生成 -->
+        </div>
+    </div>
+
+    <!-- 弹窗：难度选择 -->
+    <div id="modal-difficulty" class="modal-overlay show">
+        <div class="modal-content">
+            <h2>选择难度</h2>
+            <button class="btn" onclick="startGame('easy')">简单</button>
+            <button class="btn" onclick="startGame('normal')">普通</button>
+            <button class="btn" onclick="startGame('hard')">困难</button>
+        </div>
+    </div>
+
+    <!-- 弹窗：规则说明 -->
+    <div id="modal-rules" class="modal-overlay">
+        <div class="modal-content">
+            <h2>游戏规则</h2>
+            <p>1. 记忆阶段：记住显示的图案。<br>
+               2. 配对阶段：翻开两个相同的图案进行配对。<br>
+               3. 规则：<br>
+               - 配对成功保留正面。<br>
+               - 配对失败（选错）立即结束。<br>
+               - 倒计时结束未完成立即结束。<br>
+               4. 共有5关，全部通关即胜利！</p>
+            <button class="btn btn-close" onclick="closeRules()">关闭</button>
+        </div>
+    </div>
+
+<script>
+    // 通信与初始化
+    window.addEventListener('message', function(event) {
+        if (event.data.type === 'SEND_JSON_DATA') {
+            startApp(event.data.payload);
+        }
+    });
+
+    // 预备：请求数据（虽然本游戏逻辑内闭环，但需满足协议）
+    window.onload = function() {
+        window.parent.postMessage({ type: 'GET_JSON_DATA' }, '*');
+        initGrid(); // 预先渲染网格结构
+    };
+
+    function startApp(payload) {
+        console.log("App Started", payload);
+        // 数据可在此扩展，目前使用本地逻辑
+    }
+
+    // --- 音频资源 (Base64) ---
+    // 简单的“叮”声
+    const SOUND_SUCCESS = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='; 
+    // 由于纯JS不能生成太复杂的WAV，这里使用AudioContext合成音效，满足“无外部资源”且体验更好
+    
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function playTone(freq, type, duration) {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+    }
+
+    function playSuccess() {
+        // "叮" - 高音正弦波
+        playTone(880, 'sine', 0.1);
+        setTimeout(() => playTone(1760, 'sine', 0.4), 100);
+    }
+
+    function playFail() {
+        // "嗡" - 低音锯齿波
+        playTone(150, 'sawtooth', 0.5);
+        if(navigator.vibrate) navigator.vibrate(200);
+    }
+
+    function playTick() {
+        // "滴"
+        playTone(800, 'square', 0.05);
+    }
+
+    // --- 游戏配置与状态 ---
+    const ICONS = ['🐵','🐶','🐱','🦊','🦁','🐯','🐮','🐷','🐭','🐹','🐰','🐻','🐨','🐼','🐸','🐔','🐧','🐦','🐤','🦆','🐝','🦄','🐞','🦋','🐌','🐢','🦖','🐙','🦑','🦞']; // 30个图标够困难模式用
+    
+    const CONFIG = {
+        easy: { 
+            memTime: 7, 
+            pairTimeBase: 20, 
+            pairTimeMult: 5, 
+            pairs: [1, 2, 3, 4, 5], 
+            activeBlocks: [2, 4, 6, 8, 10] 
+        },
+        normal: { 
+            memTime: 6, 
+            pairTimeBase: 15, 
+            pairTimeMult: 5, 
+            pairs: [2, 4, 6, 8, 10],
+            activeBlocks: [4, 8, 12, 16, 20]
+        },
+        hard: { 
+            memTime: 5, 
+            pairTimeBase: 10, 
+            pairTimeMult: 4, 
+            pairs: [3, 6, 9, 12, 15],
+            activeBlocks: [6, 12, 18, 24, 30]
+        }
+    };
+
+    let state = {
+        difficulty: null,
+        level: 1, // 1-5
+        phase: 'IDLE', // IDLE, MEMORIZING, PLAYING, END
+        timer: null,
+        timeLeft: 0,
+        cards: [], // { id, icon, active, matched, flipped }
+        firstCardIndex: -1,
+        pairsLeft: 0,
+        score: 0 // 通关数
+    };
+
+    // --- DOM 元素 ---
+    const gridEl = document.getElementById('game-grid');
+    const timerDisplay = document.getElementById('timer-display');
+    const levelDisplay = document.getElementById('level-display');
+    const rankBtn = document.getElementById('btn-rank');
+    const rulesBtn = document.getElementById('btn-rules');
+    const rulesModal = document.getElementById('modal-rules');
+    const diffModal = document.getElementById('modal-difficulty');
+
+    // --- 初始化网格结构 ---
+    function initGrid() {
+        gridEl.innerHTML = '';
+        for (let i = 0; i < 36; i++) {
+            const card = document.createElement('div');
+            card.className = 'card inactive';
+            card.dataset.index = i;
+            card.innerHTML = `
+                <div class="card-inner">
+                    <div class="card-front"></div>
+                    <div class="card-back"></div>
+                </div>
+            `;
+            card.addEventListener('click', onCardClick);
+            gridEl.appendChild(card);
+        }
+    }
+
+    // --- 游戏流程控制 ---
+
+    function startGame(difficulty) {
+        state.difficulty = difficulty;
+        state.level = 1;
+        state.score = 0;
+        diffModal.classList.remove('show');
+        loadLevel();
+    }
+
+    function loadLevel() {
+        // 重置状态
+        state.phase = 'SETUP';
+        state.firstCardIndex = -1;
+        const conf = CONFIG[state.difficulty];
+        const numPairs = conf.pairs[state.level - 1];
+        const numActive = conf.activeBlocks[state.level - 1];
+        state.pairsLeft = numPairs;
+
+        levelDisplay.innerText = `第${state.level}关`;
+        levelDisplay.style.display = 'block';
+        timerDisplay.style.color = 'var(--text-main)'; // Reset color
+        timerDisplay.innerText = '';
+        document.body.classList.remove('red-flash');
+
+        // 生成卡片数据
+        // 1. 选图标
+        let levelIcons = ICONS.slice(0, numPairs); // 简单去重，按顺序取即可，每关换一组太麻烦，这里直接取前N个
+        // 为了每关不同，可以随机打乱ICONS后再取
+        let shuffledIconsBase = [...ICONS].sort(() => 0.5 - Math.random());
+        levelIcons = shuffledIconsBase.slice(0, numPairs);
+
+        // 2. 生成配对数据
+        let pairs = [];
+        levelIcons.forEach(icon => {
+            pairs.push(icon);
+            pairs.push(icon);
+        });
+
+        // 3. 选择激活的网格位置 (随机选numActive个位置)
+        let indices = Array.from({length: 36}, (_, i) => i);
+        indices.sort(() => 0.5 - Math.random());
+        let activeIndices = indices.slice(0, numActive);
+
+        // 4. 将配对数据放入激活位置
+        // 再次打乱配对数据
+        pairs.sort(() => 0.5 - Math.random());
+        
+        // 更新DOM
+        const domCards = gridEl.children;
+        state.cards = new Array(36).fill(null);
+
+        for(let i=0; i<36; i++) {
+            const dom = domCards[i];
+            // 重置样式
+            dom.className = 'card inactive'; // 默认全部inactive
+            dom.querySelector('.card-front').innerText = '';
+            dom.querySelector('.card-front').style.border = '2px solid transparent';
+            
+            // 也是为了动画重置
+            dom.classList.remove('flipped', 'matched', 'memorizing');
+        }
+
+        let pairIdx = 0;
+        activeIndices.forEach(idx => {
+            const icon = pairs[pairIdx++];
+            state.cards[idx] = {
+                active: true,
+                icon: icon,
+                matched: false,
+                flipped: false // 逻辑状态
+            };
+            const dom = domCards[idx];
+            dom.classList.remove('inactive');
+            dom.querySelector('.card-front').innerText = icon;
+        });
+
+        // 开始记忆阶段
+        startMemoryPhase();
+    }
+
+    function startMemoryPhase() {
+        state.phase = 'MEMORIZING';
+        const conf = CONFIG[state.difficulty];
+        let memTime = conf.memTime;
+
+        // 翻开所有活动卡片
+        state.cards.forEach((c, i) => {
+            if(c && c.active) {
+                const dom = gridEl.children[i];
+                dom.classList.add('flipped', 'memorizing');
+            }
+        });
+
+        updateTimerDisplay(`记忆时间：0${memTime}`);
+        timerDisplay.style.color = '#FF4444';
+
+        state.timeLeft = memTime;
+        
+        // 立即播放一次滴答
+        playTick();
+
+        clearInterval(state.timer);
+        state.timer = setInterval(() => {
+            state.timeLeft--;
+            playTick();
+            updateTimerDisplay(`记忆时间：0${state.timeLeft}`);
+            
+            if (state.timeLeft <= 0) {
+                clearInterval(state.timer);
+                endMemoryPhase();
+            }
+        }, 1000);
+    }
+
+    function endMemoryPhase() {
+        // 翻回去
+        state.cards.forEach((c, i) => {
+            if(c && c.active) {
+                const dom = gridEl.children[i];
+                dom.classList.remove('flipped', 'memorizing');
+            }
+        });
+
+        // 等待翻转动画完成后开始配对计时
+        setTimeout(() => {
+            startPlayingPhase();
+        }, 400); // 0.4s 动画
+    }
+
+    function startPlayingPhase() {
+        state.phase = 'PLAYING';
+        const conf = CONFIG[state.difficulty];
+        // 配对时间计算
+        let totalTime = conf.pairTimeBase + (state.level * conf.pairTimeMult);
+        state.timeLeft = totalTime;
+
+        updateTimerDisplay(`配对时间：${state.timeLeft}秒`);
+        timerDisplay.style.color = '#FF4444';
+
+        clearInterval(state.timer);
+        state.timer = setInterval(() => {
+            state.timeLeft--;
+            updateTimerDisplay(`配对时间：${state.timeLeft}秒`);
+
+            if (state.timeLeft <= 5 && state.timeLeft > 0) {
+                // 倒计时归零前屏幕边缘泛红 (这里简单处理最后几秒泛红)
+                document.body.classList.add('red-flash');
+            }
+
+            if (state.timeLeft <= 0) {
+                clearInterval(state.timer);
+                handleGameOver(false); // 超时失败
+            }
+        }, 1000);
+    }
+
+    function updateTimerDisplay(text) {
+        timerDisplay.innerText = text;
+    }
+
+    // --- 交互逻辑 ---
+
+    function onCardClick(e) {
+        if (state.phase !== 'PLAYING') return;
+        
+        // 获取点击的卡片索引
+        let target = e.currentTarget;
+        let index = parseInt(target.dataset.index);
+        let cardData = state.cards[index];
+
+        // 校验：不可点无效、已匹配、已翻开（自己）
+        if (!cardData || !cardData.active || cardData.matched || target.classList.contains('flipped')) {
+            return;
+        }
+
+        // 翻开
+        target.classList.add('flipped');
+        
+        if (state.firstCardIndex === -1) {
+            // 第一张
+            state.firstCardIndex = index;
+        } else {
+            // 第二张
+            let firstIndex = state.firstCardIndex;
+            let firstCard = state.cards[firstIndex];
+            
+            state.firstCardIndex = -1; // 重置
+
+            // 检查配对
+            if (firstCard.icon === cardData.icon) {
+                // 配对成功
+                handleMatch(firstIndex, index);
+            } else {
+                // 配对失败 -> 立即游戏结束
+                // 稍微延时让用户看到第二张图
+                setTimeout(() => {
+                    handleGameOver(false);
+                }, 300); // 极短延迟
+            }
+        }
+    }
+
+    function handleMatch(idx1, idx2) {
+        playSuccess();
+        
+        // 标记数据
+        state.cards[idx1].matched = true;
+        state.cards[idx2].matched = true;
+        
+        // 标记DOM
+        const dom1 = gridEl.children[idx1];
+        const dom2 = gridEl.children[idx2];
+        dom1.classList.add('matched');
+        dom2.classList.add('matched');
+        
+        // 绿色光晕闪烁 (CSS动画处理)
+        
+        state.pairsLeft--;
+        if (state.pairsLeft === 0) {
+            clearInterval(state.timer);
+            document.body.classList.remove('red-flash');
+            setTimeout(handleLevelComplete, 800);
+        }
+    }
+
+    function handleLevelComplete() {
+        if (state.level === 5) {
+            // 通关
+            state.score = 5;
+            handleVictory();
+        } else {
+            state.score = state.level;
+            state.level++;
+            loadLevel();
+        }
+    }
+
+    function handleGameOver(isWin) {
+        state.phase = 'END';
+        clearInterval(state.timer);
+        document.body.classList.remove('red-flash');
+        
+        if (!isWin) {
+            // 震动
+            playFail();
+            gridEl.classList.add('shake');
+            setTimeout(() => gridEl.classList.remove('shake'), 500);
+            
+            // 发送失败消息
+            window.parent.postMessage({type: 'GAME_FAIL'}, '*');
+            
+            // 可选：显示失败提示，然后重置到主菜单
+            timerDisplay.innerText = "失败！";
+            setTimeout(() => {
+                location.reload(); // 简单粗暴重置
+            }, 2000);
+        }
+    }
+
+    function handleVictory() {
+        playSuccess();
+        document.body.classList.add('gold-flash');
+        timerDisplay.style.color = '#4CAF50';
+        timerDisplay.innerText = "挑战成功！";
+        
+        // 发送通关消息
+        window.parent.postMessage({
+            type: 'GAME_OVER',
+            payload: { score: state.score }
+        }, '*');
+    }
+
+    // --- UI 事件 ---
+    rankBtn.addEventListener('click', () => {
+        window.parent.postMessage({type: 'GAME_RANK'}, '*');
+    });
+
+    rulesBtn.addEventListener('click', () => {
+        rulesModal.classList.add('show');
+    });
+
+    function closeRules() {
+        rulesModal.classList.remove('show');
+    }
+
+    // 禁用双击缩放
+    document.addEventListener('dblclick', function(event) {
+        event.preventDefault();
+    }, { passive: false });
+
+</script>
+</body>
+</html>

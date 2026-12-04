@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>字母大作战-键盘位置练习</title>
+    <script src="https://yuntisyscdn.bookln.cn/aiagent/comm/3.4.17"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-red: #FF6B6B;
+            --primary-teal: #4ECDC4;
+            --primary-yellow: #FFE66D;
+            --bg-color: #F7F9FC;
+            --text-dark: #2D3436;
+        }
+
+        body {
+            font-family: 'Nunito', 'Ubuntu', '思源黑体', sans-serif;
+            background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+
+        .game-container {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 字母掉落区域 */
+        #game-canvas {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            background: rgba(255, 255, 255, 0.5);
+            border-bottom: 4px border-dashed #e2e8f0;
+        }
+
+        .letter-bubble {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            font-weight: 700;
+            color: white;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            animation: float 3s ease-in-out infinite alternate;
+            user-select: none;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+
+        @keyframes float {
+            0% {
+                transform: translateY(0px) rotate(0deg);
+            }
+
+            100% {
+                transform: translateY(-10px) rotate(5deg);
+            }
+        }
+
+        .letter-bubble.pop {
+            animation: pop 0.3s forwards;
+        }
+
+        @keyframes pop {
+            0% {
+                transform: scale(1);
+                opacity: 1;
+            }
+
+            100% {
+                transform: scale(1.5);
+                opacity: 0;
+            }
+        }
+
+        /* 虚拟键盘样式 */
+        .keyboard-container {
+            background: #ffffff;
+            padding: 1rem;
+            box-shadow: 0 -10px 25px rgba(0, 0, 0, 0.05);
+            border-top-left-radius: 30px;
+            border-top-right-radius: 30px;
+        }
+
+        .key-row {
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+            margin-bottom: 6px;
+        }
+
+        .key {
+            background: #f1f5f9;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            min-width: 40px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            color: var(--text-dark);
+            cursor: pointer;
+            transition: all 0.1s;
+            box-shadow: 0 4px 0 #cbd5e1;
+            user-select: none;
+        }
+
+        .key:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #cbd5e1;
+        }
+
+        .key.highlight {
+            background: var(--primary-yellow);
+            border-color: #fbbf24;
+            box-shadow: 0 4px 0 #d97706, 0 0 15px rgba(251, 191, 36, 0.5);
+            transform: scale(1.05);
+            z-index: 10;
+        }
+
+        .key.pressed {
+            background: var(--primary-teal);
+            color: white;
+            border-color: #2dd4bf;
+            box-shadow: 0 2px 0 #0d9488;
+            transform: translateY(2px);
+        }
+
+        @media (max-width: 640px) {
+            .key {
+                min-width: 30px;
+                height: 45px;
+                font-size: 0.9rem;
+            }
+
+            .letter-bubble {
+                width: 50px;
+                height: 50px;
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="game-container">
+        <!-- 状态栏 -->
+        <header class="p-4 flex justify-between items-center bg-white/80 backdrop-blur-sm shadow-sm z-20">
+            <div class="flex items-center gap-3">
+                <div class="bg-red-100 px-3 py-1.5 rounded-full border-2 border-red-200">
+                    <span class="text-red-500 font-bold text-sm sm:text-base">❤ <span id="lives">5</span></span>
+                </div>
+                <div class="bg-blue-100 px-3 py-1.5 rounded-full border-2 border-blue-200">
+                    <span class="text-blue-600 font-bold text-sm sm:text-base">得分: <span id="score">0</span></span>
+                </div>
+            </div>
+
+            <!-- 模式切换器 -->
+            <div class="flex bg-gray-100 p-1 rounded-full border-2 border-gray-200">
+                <button id="mode-practice" class="px-3 py-1 rounded-full text-xs sm:text-sm font-bold transition-all bg-white shadow-sm text-blue-600" onclick="switchMode('practice')">
+                    练习
+                </button>
+                <button id="mode-exam" class="px-3 py-1 rounded-full text-xs sm:text-sm font-bold transition-all text-gray-500" onclick="switchMode('exam')">
+                    考核
+                </button>
+            </div>
+
+            <button id="start-btn" class="bg-green-500 hover:bg-green-600 text-white font-bold px-4 py-1.5 sm:px-6 sm:py-2 rounded-full shadow-lg transition-all active:scale-95 text-sm sm:text-base">
+                开始
+            </button>
+        </header>
+
+        <!-- 游戏画布 -->
+        <main id="game-canvas"></main>
+
+        <!-- 虚拟键盘 -->
+        <footer class="keyboard-container z-20">
+            <div id="virtual-keyboard"></div>
+        </footer>
+    </div>
+
+    <!-- 游戏结束弹窗 -->
+    <div id="game-over"
+        class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden flex items-center justify-center z-50 p-4">
+        <div class="bg-white p-8 rounded-3xl shadow-2xl text-center max-w-sm w-full transform transition-all scale-0"
+            id="game-over-panel">
+            <div class="text-6xl mb-4">😢</div>
+            <h2 class="text-3xl font-black text-red-500 mb-2">挑战失败</h2>
+            <p class="text-gray-500 mb-6">好可惜，爱心用光了...</p>
+            <div class="bg-blue-50 p-4 rounded-2xl mb-6">
+                <p class="text-gray-600">最终得分</p>
+                <p id="final-score" class="text-4xl font-black text-blue-600">0</p>
+            </div>
+            <button onclick="location.reload()" class="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-4 rounded-2xl text-xl shadow-lg transition-all active:scale-95">
+                重新挑战
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // 音效系统 (Web Audio API)
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playPopSound() {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            
+            oscillator.type = 'sine';
+            oscillator.frequency.setValueAtTime(500, audioCtx.currentTime);
+            oscillator.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.1);
+            
+            gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            
+            oscillator.start();
+            oscillator.stop(audioCtx.currentTime + 0.1);
+        }
+
+        // 键盘布局
+        const LAYOUT = [
+            ["Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"],
+            ["A", "S", "D", "F", "G", "H", "J", "K", "L"],
+            ["Z", "X", "C", "V", "B", "N", "M"]
+        ];
+
+        // 颜色池
+        const COLORS = ["#FF6B6B", "#4ECDC4", "#FFD93D", "#6BCB77", "#A29BFE", "#F78FB3"];
+
+        // 游戏状态
+        let state = {
+            score: 0,
+            lives: 5,
+            activeLetters: [],
+            isRunning: false,
+            speed: 1.5,
+            lastSpawnTime: 0,
+            spawnInterval: 2000,
+            mode: 'practice' // 'practice' or 'exam'
+        };
+
+        const canvas = document.getElementById('game-canvas');
+        const scoreEl = document.getElementById('score');
+        const livesEl = document.getElementById('lives');
+        const startBtn = document.getElementById('start-btn');
+        const keyboardEl = document.getElementById('virtual-keyboard');
+
+        // 初始化虚拟键盘
+        function initKeyboard() {
+            LAYOUT.forEach(row => {
+                const rowEl = document.createElement('div');
+                rowEl.className = 'key-row';
+                row.forEach(key => {
+                    const keyEl = document.createElement('div');
+                    keyEl.className = 'key';
+                    keyEl.textContent = key;
+                    keyEl.dataset.key = key;
+                    keyEl.addEventListener('touchstart', (e) => {
+                        e.preventDefault();
+                        handleInput(key);
+                    });
+                    keyEl.addEventListener('mousedown', () => handleInput(key));
+                    rowEl.appendChild(keyEl);
+                });
+                keyboardEl.appendChild(rowEl);
+            });
+        }
+
+        // 生成字母
+        function spawnLetter() {
+            const char = String.fromCharCode(65 + Math.floor(Math.random() * 26));
+            const id = 'l-' + Date.now() + '-' + Math.random().toString(36).substr(2, 5);
+            const x = 10 + Math.random() * 80; // 10% - 90%
+            
+            const el = document.createElement('div');
+            el.className = 'letter-bubble';
+            el.id = id;
+            el.textContent = char;
+            el.style.left = x + '%';
+            el.style.top = '-60px';
+            el.style.backgroundColor = COLORS[Math.floor(Math.random() * COLORS.length)];
+            
+            canvas.appendChild(el);
+            
+            const letterObj = {
+                id,
+                char,
+                x,
+                y: -60,
+                el
+            };
+            
+            state.activeLetters.push(letterObj);
+            updateKeyboardHighlight();
+        }
+
+        // 输入处理
+        function handleInput(char) {
+            if (!state.isRunning) return;
+
+            char = char.toUpperCase();
+            
+            // 物理按键视觉反馈
+            const keyEl = document.querySelector(`.key[data-key="${char}"]`);
+            if (keyEl) {
+                keyEl.classList.add('pressed');
+                setTimeout(() => keyEl.classList.remove('pressed'), 100);
+            }
+
+            // 查找最底部的匹配字母
+            let matchIndex = -1;
+            let lowestY = -1;
+
+            state.activeLetters.forEach((l, index) => {
+                if (l.char === char && l.y > lowestY) {
+                    lowestY = l.y;
+                    matchIndex = index;
+                }
+            });
+
+            if (matchIndex !== -1) {
+                const letter = state.activeLetters[matchIndex];
+                letter.el.classList.add('pop');
+                state.score += 10;
+                scoreEl.textContent = state.score;
+                
+                playPopSound(); // 播放击落音效
+                
+                // 难度提升
+                state.speed += 0.02;
+                state.spawnInterval = Math.max(800, state.spawnInterval - 10);
+                
+                // 延迟移除元素，让动画完成
+                letter.el.addEventListener('animationend', function() {
+                    if (letter.el.parentNode) {
+                        letter.el.remove();
+                    }
+                }, { once: true });
+                
+                state.activeLetters.splice(matchIndex, 1);
+                updateKeyboardHighlight();
+            }
+        }
+
+        // 更新键盘高亮 (仅在练习模式下高亮最底部的字母)
+        function updateKeyboardHighlight() {
+            document.querySelectorAll('.key').forEach(k => k.classList.remove('highlight'));
+            
+            if (state.mode === 'practice' && state.activeLetters.length > 0) {
+                let lowest = state.activeLetters.reduce((prev, curr) => (prev.y > curr.y) ? prev : curr);
+                const targetKey = document.querySelector(`.key[data-key="${lowest.char}"]`);
+                if (targetKey) {
+                    targetKey.classList.add('highlight');
+                }
+            }
+        }
+
+        // 切换模式
+        function switchMode(mode) {
+            state.mode = mode;
+            const practiceBtn = document.getElementById('mode-practice');
+            const examBtn = document.getElementById('mode-exam');
+
+            if (mode === 'practice') {
+                practiceBtn.className = 'px-3 py-1 rounded-full text-xs sm:text-sm font-bold transition-all bg-white shadow-sm text-blue-600';
+                examBtn.className = 'px-3 py-1 rounded-full text-xs sm:text-sm font-bold transition-all text-gray-500';
+            } else {
+                examBtn.className = 'px-3 py-1 rounded-full text-xs sm:text-sm font-bold transition-all bg-white shadow-sm text-blue-600';
+                practiceBtn.className = 'px-3 py-1 rounded-full text-xs sm:text-sm font-bold transition-all text-gray-500';
+            }
+            
+            updateKeyboardHighlight();
+        }
+
+        // 游戏循环
+        function gameLoop(time) {
+            if (!state.isRunning) return;
+
+            // 生成新字母
+            if (time - state.lastSpawnTime > state.spawnInterval) {
+                spawnLetter();
+                state.lastSpawnTime = time;
+            }
+
+            // 更新字母位置
+            const canvasHeight = canvas.offsetHeight;
+            for (let i = state.activeLetters.length - 1; i >= 0; i--) {
+                const letter = state.activeLetters[i];
+                letter.y += state.speed;
+                letter.el.style.top = letter.y + 'px';
+
+                // 触底判定
+                if (letter.y > canvasHeight - 30) {
+                    state.lives--;
+                    livesEl.textContent = state.lives;
+                    letter.el.remove();
+                    state.activeLetters.splice(i, 1);
+                    updateKeyboardHighlight();
+
+                    if (state.lives <= 0) {
+                        endGame();
+                        return;
+                    }
+                }
+            }
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function startGame() {
+            if (state.isRunning) return;
+            state.isRunning = true;
+            state.score = 0;
+            state.lives = 5;
+            state.activeLetters = [];
+            state.speed = 1.5;
+            state.spawnInterval = 2000;
+            canvas.innerHTML = '';
+            scoreEl.textContent = '0';
+            livesEl.textContent = '5';
+            startBtn.classList.add('hidden');
+            
+            state.lastSpawnTime = performance.now();
+            requestAnimationFrame(gameLoop);
+        }
+
+        function endGame() {
+            state.isRunning = false;
+            document.getElementById('game-over').classList.remove('hidden');
+            document.getElementById('final-score').textContent = state.score;
+            setTimeout(() => {
+                document.getElementById('game-over-panel').classList.remove('scale-0');
+            }, 10);
+        }
+
+        // 物理键盘监听
+        window.addEventListener('keydown', (e) => {
+            const char = e.key.toUpperCase();
+            if (/^[A-Z]$/.test(char)) {
+                handleInput(char);
+            }
+        });
+
+        // 初始化
+        initKeyboard();
+        startBtn.addEventListener('click', startGame);
+
+    </script>
+</body>
+
+</html>

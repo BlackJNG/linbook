@@ -1,0 +1,580 @@
+
+<!DOCTYPE html>
+<html class="default-layout" lang="zh-CN">
+<head>
+    <script>
+        try {
+            var ua = navigator.userAgent;
+            if (/(iPhone|iPad|iPod|iOS)/i.test(ua) && ua.toLowerCase().match(/MicroMessenger/i) == "micromessenger") {
+                if(!/miniprogram/.test(ua.toLowerCase()) && 1 != sessionStorage.getItem("acess-first")){
+                    window.history.pushState(null, null, window.location.href)
+                    sessionStorage.setItem("acess-first", 1)
+                    console.log("ios>wechat::init")
+                }
+            }
+        } catch (e) {
+            console.error("ios>wechat::init error")
+        }
+    </script>
+    <script type="application/javascript" src="https://yuntisyscdn.bookln.cn/qrcode/js/public/check/loaderror.js?v=20250427"></script>
+    <title>趣味数独</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
+    <link rel="stylesheet" type="text/css" href="https://mprescdn.bookln.cn/qrcode/css/common/reset.css" />
+    <link rel="stylesheet" type="text/css" href="https://ajsyscdn.bookln.cn/server/res/booklnmp/2026/03/12/133444/sass/css/buke/game.css" />
+    <script src="https://ajsyscdn.bookln.cn/server/res/booklnmp/2026/03/12/133444/qrcode/js/public/jq/jquery-3.3.1.min.js"></script>
+    <style>
+        :root {
+            --modal-accent: #7f8d59;
+            --modal-accent-deep: #5f6d3b;
+            --modal-surface: #fffdf6;
+            --modal-text: #2d341f;
+            --modal-muted: #6d7559;
+            --modal-shadow: 0 24px 60px rgba(38, 45, 26, 0.24);
+        }
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            background-color: #f2f5e6;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            overflow-x: hidden;
+            touch-action: manipulation;
+            display: flex;
+            flex-direction: column;
+        }
+        #qr-body {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            background-color: #f2f5e6;
+        }
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            position: relative;
+        }
+        .header-left .info-icon {
+            width: 30px;
+            height: 30px;
+            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>') no-repeat center;
+            background-size: 24px;
+            cursor: pointer;
+        }
+        .header-center {
+            text-align: center;
+        }
+        .header-center h1 {
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        .mistake-badge {
+            background-color: #b5bba4;
+            color: white;
+            padding: 2px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+        }
+        .header-right {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 8px;
+        }
+        .selectors {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        select {
+            padding: 2px 5px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+            font-size: 14px;
+            background: white;
+            outline: none;
+        }
+
+        .sudoku-container {
+            width: 92vw;
+            height: 92vw;
+            max-width: 420px;
+            max-height: 420px;
+            margin: 20px auto;
+            background: #fff;
+            display: grid;
+            border: 2px solid #000;
+            box-sizing: border-box;
+            user-select: none;
+        }
+        .cell {
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            font-weight: bold;
+            color: #333;
+            cursor: pointer;
+            border: 1px solid #ddd;
+            box-sizing: border-box;
+            transition: background 0.2s;
+        }
+        .cell.fixed { color: #000; }
+        .cell.user-input { color: #3b82f6; }
+        .cell.highlight { background: #f0f3e8 !important; }
+        .cell.selected { background: #fff9c4 !important; outline: 2px solid #fbc02d; outline-offset: -2px; z-index: 10; }
+        .cell.error { color: #ef4444; background: #fee2e2 !important; }
+        
+        /* 粗边框区分宫格 */
+        .bb-thick { border-bottom: 3px solid #000 !important; }
+        .br-thick { border-right: 3px solid #000 !important; }
+
+        .number-pad {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            padding: 20px;
+            width: 100%;
+            max-width: 450px;
+            margin: 0 auto;
+            box-sizing: border-box;
+        }
+        .pad-btn {
+            background: white;
+            border-radius: 8px;
+            aspect-ratio: 1 / 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: 500;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            cursor: pointer;
+            width: 100%;
+        }
+        .pad-btn:active { background: #f0f0f0; }
+        .pad-btn.erase {
+            background: #e2e8f0;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20H7L3 16C2 15 2 13 3 12L13 2L22 11L20 20Z"></path><line x1="18" y1="9" x2="12" y2="15"></line></svg>');
+            background-repeat: no-repeat;
+            background-position: center;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(43, 51, 30, 0.34);
+            backdrop-filter: blur(10px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            padding: 24px;
+            box-sizing: border-box;
+            z-index: 1000;
+        }
+        .modal-content {
+            width: min(100%, 360px);
+            background:
+                radial-gradient(circle at top, rgba(255,255,255,0.96), rgba(255,255,255,0) 58%),
+                linear-gradient(180deg, #fffef9 0%, var(--modal-surface) 100%);
+            padding: 26px 24px 22px;
+            border-radius: 28px;
+            text-align: center;
+            box-shadow: var(--modal-shadow);
+            border: 1px solid rgba(127, 141, 89, 0.14);
+            position: relative;
+            overflow: hidden;
+            animation: modal-pop 0.22s ease-out;
+        }
+        .modal-content::before {
+            content: "";
+            position: absolute;
+            inset: 0 auto auto 0;
+            width: 100%;
+            height: 88px;
+            background: linear-gradient(180deg, rgba(127, 141, 89, 0.14), rgba(127, 141, 89, 0));
+            pointer-events: none;
+        }
+        .modal-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 82px;
+            height: 34px;
+            padding: 0 16px;
+            border-radius: 999px;
+            background: rgba(127, 141, 89, 0.12);
+            color: var(--modal-accent-deep);
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            margin-bottom: 16px;
+            position: relative;
+            z-index: 1;
+        }
+        .modal-badge--success {
+            background: rgba(255, 196, 87, 0.18);
+            color: #9a6700;
+        }
+        .modal-title {
+            margin: 0 0 12px;
+            font-size: 28px;
+            line-height: 1.15;
+            color: var(--modal-text);
+            position: relative;
+            z-index: 1;
+        }
+        .modal-text {
+            margin: 0;
+            color: var(--modal-muted);
+            font-size: 16px;
+            line-height: 1.75;
+            position: relative;
+            z-index: 1;
+        }
+        .modal-actions {
+            margin-top: 24px;
+            display: flex;
+            justify-content: center;
+            position: relative;
+            z-index: 1;
+        }
+        .modal-btn {
+            min-width: 148px;
+            border: none;
+            border-radius: 999px;
+            padding: 14px 24px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.18s ease;
+        }
+        .modal-btn:active {
+            transform: scale(0.98);
+        }
+        .modal-btn.primary {
+            color: #fff;
+            background: linear-gradient(180deg, #8ea061 0%, #6d7d47 100%);
+            box-shadow: 0 14px 26px rgba(109, 125, 71, 0.28);
+        }
+        .modal-btn.primary:hover {
+            opacity: 0.96;
+        }
+        @keyframes modal-pop {
+            from {
+                opacity: 0;
+                transform: translateY(18px) scale(0.96);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+        @media (max-width: 480px) {
+            .modal-overlay {
+                padding: 20px;
+            }
+            .modal-content {
+                width: 100%;
+                padding: 24px 20px 20px;
+                border-radius: 24px;
+            }
+            .modal-title {
+                font-size: 24px;
+            }
+            .modal-text {
+                font-size: 15px;
+            }
+            .modal-btn {
+                width: 100%;
+                min-width: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="qr-body">
+        <div class="game-header">
+            <div class="header-left">
+                <div class="info-icon" onclick="showRules()"></div>
+            </div>
+            <div class="header-center">
+                <h1>数独</h1>
+                <div class="mistake-badge">错误：<span id="error-count">0</span>/3</div>
+            </div>
+            <div class="header-right">
+                <div class="selectors">
+                    <select id="mode-select" onchange="initGame()">
+                        <option value="4">4x4</option>
+                        <option value="6">6x6</option>
+                        <option value="9" selected>9x9</option>
+                    </select>
+                    <select id="diff-select" onchange="initGame()">
+                        <option value="easy">容易</option>
+                        <option value="medium">普通</option>
+                        <option value="hard">困难</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div id="sudoku-board" class="sudoku-container"></div>
+
+        <div class="number-pad" id="number-pad"></div>
+
+        <div id="dialog-modal" class="modal-overlay">
+            <div class="modal-content">
+                <div id="dialog-badge" class="modal-badge">提示</div>
+                <h2 id="dialog-title" class="modal-title">提示</h2>
+                <p id="dialog-message" class="modal-text"></p>
+                <div class="modal-actions">
+                    <button id="dialog-confirm" class="modal-btn primary" type="button">我知道了</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="win-modal" class="modal-overlay">
+            <div class="modal-content">
+                <div class="modal-badge modal-badge--success">完成挑战</div>
+                <h2 class="modal-title">恭喜通关！</h2>
+                <p class="modal-text">这一局完成得很漂亮，继续开始下一局吧。</p>
+                <div class="modal-actions">
+                    <button onclick="initGame()" class="modal-btn primary" type="button">再来一局</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let board = [];
+        let solution = [];
+        let selectedCell = null;
+        let mistakes = 0;
+        let currentSize = 9;
+        let dialogConfirmAction = null;
+
+        function initGame() {
+            currentSize = parseInt($('#mode-select').val());
+            mistakes = 0;
+            selectedCell = null;
+            $('#error-count').text(mistakes);
+            $('#dialog-modal').hide();
+            $('#win-modal').hide();
+            dialogConfirmAction = null;
+            
+            generateSudoku();
+            renderBoard();
+            renderPad();
+        }
+
+        function showDialog(options) {
+            const settings = Object.assign({
+                badge: '提示',
+                title: '提示',
+                message: '',
+                buttonText: '我知道了',
+                onConfirm: null
+            }, options || {});
+
+            $('#dialog-badge').text(settings.badge);
+            $('#dialog-title').text(settings.title);
+            $('#dialog-message').text(settings.message);
+            $('#dialog-confirm').text(settings.buttonText);
+            dialogConfirmAction = typeof settings.onConfirm === 'function' ? settings.onConfirm : null;
+            $('#dialog-modal').css('display', 'flex');
+        }
+
+        function closeDialog() {
+            $('#dialog-modal').hide();
+            const action = dialogConfirmAction;
+            dialogConfirmAction = null;
+            if (action) action();
+        }
+
+        function generateSudoku() {
+            board = Array(currentSize).fill(0).map(() => Array(currentSize).fill(0));
+            solution = Array(currentSize).fill(0).map(() => Array(currentSize).fill(0));
+            
+            solveSudoku(solution);
+            
+            const diff = $('#diff-select').val();
+            let blanks = 0;
+            if (currentSize === 4) {
+                if (diff === 'easy') blanks = Math.floor(Math.random() * 3) + 3; // 3-5
+                else if (diff === 'medium') blanks = Math.floor(Math.random() * 2) + 6; // 6-7
+                else blanks = Math.floor(Math.random() * 2) + 8; // 8-9
+            } else if (currentSize === 6) {
+                if (diff === 'easy') blanks = Math.floor(Math.random() * 5) + 6; // 6-10
+                else if (diff === 'medium') blanks = Math.floor(Math.random() * 5) + 11; // 11-15
+                else blanks = Math.floor(Math.random() * 5) + 16; // 16-20
+            } else { // 9x9
+                if (diff === 'easy') blanks = Math.floor(Math.random() * 7) + 22; // 22-28
+                else if (diff === 'medium') blanks = Math.floor(Math.random() * 7) + 29; // 29-35
+                else blanks = Math.floor(Math.random() * 5) + 36; // 36-40
+            }
+
+            board = solution.map(row => [...row]);
+            let removed = 0;
+            while (removed < blanks) {
+                let r = Math.floor(Math.random() * currentSize);
+                let c = Math.floor(Math.random() * currentSize);
+                if (board[r][c] !== 0) {
+                    board[r][c] = 0;
+                    removed++;
+                }
+            }
+        }
+
+        function solveSudoku(grid) {
+            const size = grid.length;
+            const boxR = size === 9 ? 3 : 2;
+            const boxC = size === 4 ? 2 : (size === 6 ? 3 : 3);
+
+            function isValid(r, c, n) {
+                for (let i = 0; i < size; i++) if (grid[r][i] === n || grid[i][c] === n) return false;
+                let startR = Math.floor(r / boxR) * boxR;
+                let startC = Math.floor(c / boxC) * boxC;
+                for (let i = 0; i < boxR; i++) {
+                    for (let j = 0; j < boxC; j++) if (grid[startR + i][startC + j] === n) return false;
+                }
+                return true;
+            }
+
+            function fill() {
+                for (let r = 0; r < size; r++) {
+                    for (let c = 0; c < size; c++) {
+                        if (grid[r][c] === 0) {
+                            let nums = Array.from({length: size}, (_, i) => i + 1).sort(() => Math.random() - 0.5);
+                            for (let n of nums) {
+                                if (isValid(r, c, n)) {
+                                    grid[r][c] = n;
+                                    if (fill()) return true;
+                                    grid[r][c] = 0;
+                                }
+                            }
+                            return false;
+                        }
+                    }
+                }
+                return true;
+            }
+            fill();
+        }
+
+        function renderBoard() {
+            const $board = $('#sudoku-board');
+            $board.empty();
+            $board.css('grid-template-columns', `repeat(${currentSize}, 1fr)`);
+            
+            const boxR = currentSize === 9 ? 3 : 2;
+            const boxC = currentSize === 4 ? 2 : (currentSize === 6 ? 3 : 3);
+
+            for (let r = 0; r < currentSize; r++) {
+                for (let c = 0; c < currentSize; c++) {
+                    const val = board[r][c];
+                    const $cell = $('<div class="cell"></div>').text(val || '').attr('data-r', r).attr('data-c', c);
+                    if (val !== 0) $cell.addClass('fixed');
+                    else $cell.addClass('user-input');
+
+                    if ((r + 1) % boxR === 0 && r !== currentSize - 1) $cell.addClass('bb-thick');
+                    if ((c + 1) % boxC === 0 && c !== currentSize - 1) $cell.addClass('br-thick');
+
+                    $cell.on('click', function() {
+                        $('.cell').removeClass('selected highlight');
+                        $(this).addClass('selected');
+                        selectedCell = { r, c };
+
+                        // 高亮行、列、宫格
+                        $('.cell').each(function() {
+                            const row = parseInt($(this).attr('data-r'));
+                            const col = parseInt($(this).attr('data-c'));
+                            
+                            const inSameRow = row === r;
+                            const inSameCol = col === c;
+                            const inSameBox = Math.floor(row / boxR) === Math.floor(r / boxR) && 
+                                             Math.floor(col / boxC) === Math.floor(c / boxC);
+
+                            if (inSameRow || inSameCol || inSameBox) {
+                                if (!(row === r && col === c)) {
+                                    $(this).addClass('highlight');
+                                }
+                            }
+                        });
+                    });
+                    $board.append($cell);
+                }
+            }
+        }
+
+        function renderPad() {
+            const $pad = $('#number-pad');
+            $pad.empty();
+            for (let i = 1; i <= currentSize; i++) {
+                $('<div class="pad-btn"></div>').text(i).on('click', () => handleInput(i)).appendTo($pad);
+            }
+            $('<div class="pad-btn erase"></div>').on('click', () => handleInput(0)).appendTo($pad);
+        }
+
+        function handleInput(num) {
+            if (!selectedCell) return;
+            const { r, c } = selectedCell;
+            const $cell = $(`.cell[data-r=${r}][data-c=${c}]`);
+
+            if (num !== 0 && num !== solution[r][c]) {
+                mistakes++;
+                $('#error-count').text(mistakes);
+                $cell.text(num).addClass('error');
+                setTimeout(() => {
+                    if ($cell.hasClass('error')) $cell.text('').removeClass('error');
+                }, 800);
+                
+                if (mistakes >= 3) {
+                    showDialog({
+                        badge: '本局结束',
+                        title: '游戏结束',
+                        message: '错误次数已达上限，点击按钮后重新开始这一局。',
+                        buttonText: '重新开始',
+                        onConfirm: initGame
+                    });
+                }
+                return;
+            }
+
+            board[r][c] = num;
+            $cell.text(num || '').removeClass('error');
+            
+            if (board.flat().every(v => v !== 0)) {
+                $('#win-modal').css('display', 'flex');
+                if (window.parent) window.parent.postMessage({ type: 'GAME_OVER', payload: { score: 100 } }, '1');
+            }
+        }
+
+        function showRules() {
+            showDialog({
+                badge: '玩法说明',
+                title: '游戏规则',
+                message: '将数字填入空方格，使得每一行、每一列以及每一个宫都没有重复的数字出现。',
+                buttonText: '我知道了'
+            });
+        }
+
+        $(function() {
+            $('#dialog-confirm').on('click', closeDialog);
+            initGame();
+        });
+
+        window.addEventListener('message', function(event) {
+            if (event.data.type === 'SEND_JSON_DATA') initGame();
+        });
+        window.parent.postMessage({ type: 'GET_JSON_DATA' }, '*');
+    </script>
+</body>
+</html>

@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="format-detection" content="telephone=no" />
+<title>视觉追踪</title>
+
+<!-- Tailwind (required reference) -->
+<script src="https://yuntisyscdn.bookln.cn/aiagent/comm/3.4.17"></script>
+
+<!-- Three.js (renders the balls / physics scene) -->
+<script src="https://yuntisyscdn.bookln.cn/aiagent/commcss/thressjs/three.min.js"></script>
+
+<style>
+  /* ===== Browser system fonts only (no web font) ===== */
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+  html, body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+                 "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+                 "Noto Sans CJK SC", sans-serif;
+    color: #2c3550;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    background: linear-gradient(180deg, #eef3ff 0%, #ffffff 55%, #eaf7ec 100%);
+    overflow: hidden;
+    overscroll-behavior: none;
+    touch-action: manipulation;
+    user-select: none;
+  }
+  #app {
+    height: 100vh;
+    height: 100dvh;
+    width: 100%;
+    max-width: 780px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    padding: 0 10px;
+  }
+
+  /* ===== Header ===== */
+  header {
+    flex: 0 0 auto;
+    padding: 12px 4px 6px;
+  }
+  .title {
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 800; font-size: clamp(19px, 4.6vw, 26px); letter-spacing: .5px;
+    color: #1f3a5f;
+  }
+  .title .logo {
+    width: 34px; height: 34px; border-radius: 11px;
+    background: linear-gradient(135deg,#34d399,#10b981);
+    box-shadow: 0 5px 14px rgba(16,185,129,.35);
+    display: grid; place-items: center; color: #fff; font-size: 19px;
+    flex: 0 0 auto;
+  }
+  .title .sub { font-weight: 600; font-size: 12px; color: #7c8aa5; letter-spacing: .3px; }
+
+  /* ===== Header countdown panel (replaces the old tabs bar) ===== */
+  /* Fixed, always-reserved height so the game stage never resizes/shifts. */
+  #hud {
+    margin-top: 12px;
+    background: #fff; border: 1px solid #e7edf6; border-radius: 16px;
+    box-shadow: 0 6px 18px rgba(31,58,95,.08); padding: 11px 14px 13px;
+    pointer-events: none;
+  }
+  .cd-top { display:flex; align-items:center; gap:10px; }
+  .cd-label { font-size: 13px; font-weight: 700; color:#7c8aa5; }
+  .cd-time { display:inline-flex; align-items:baseline; gap:3px; }
+  .cd-time .num { font-size: 28px; font-weight:900; color:#10b981; font-variant-numeric: tabular-nums; line-height:1; }
+  .cd-time .unit { font-size: 13px; font-weight:700; color:#10b981; }
+  .cd-mode { margin-left:auto; font-size: 13px; font-weight:800; color:#1d2c4d;
+    background:#eafcf2; padding: 6px 13px; border-radius:999px; }
+  .cd-mode.idle { background:#f1f5fb; color:#7c8aa5; }
+  .cd-tip { font-size: 12px; color:#5c6985; margin-top: 4px; }
+  .cd-bar { height: 8px; border-radius: 999px; background:#eef2fa; overflow:hidden; margin-top: 9px; }
+  .cd-bar i { display:block; height:100%; width:100%; border-radius:999px;
+    background: linear-gradient(90deg,#facc15,#34d399); transition: width .25s linear; }
+  .cd-bar i.warn { background: linear-gradient(90deg,#fb7185,#facc15); }
+
+  /* ===== Stage (game area — kept fully clear of UI cards) ===== */
+  #stage {
+    flex: 1 1 auto; position: relative; min-height: 0;
+    border-radius: 22px; overflow: hidden; touch-action: none;
+    margin: 4px 0 12px;
+    background: radial-gradient(120% 120% at 50% 15%, #1b2440 0%, #10172e 45%, #0a0f20 100%);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.05), 0 18px 45px rgba(10,20,50,.28);
+  }
+  #stage::after {
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background: radial-gradient(60% 45% at 50% 88%, rgba(52,211,153,.12), transparent 70%);
+    z-index:1;
+  }
+  #stage canvas { position:absolute; inset:0; width:100% !important; height:100% !important; display:block; z-index:2; }
+
+  /* ===== memory target highlight ring ===== */
+  #targetRing {
+    position:absolute; z-index:7; transform: translate(-50%,-50%);
+    width: 88px; height: 88px; border-radius:50%;
+    border: 2.5px solid rgba(250,204,21,.92); pointer-events:none;
+    box-shadow: 0 0 0 2px rgba(250,204,21,.28), 0 0 9px 1px rgba(250,204,21,.5);
+    animation: pulseRing 1.6s ease-in-out infinite;
+  }
+  @keyframes pulseRing {
+    0%,100% { transform: translate(-50%,-50%) scale(1); opacity:.95; }
+    50% { transform: translate(-50%,-50%) scale(1.08); opacity:.75; }
+  }
+
+  /* ===== number layer (settlement) ===== */
+  #numberLayer { position:absolute; inset:0; z-index:8; pointer-events:none; }
+  .num-btn {
+    position:absolute; transform: translate(-50%,-50%);
+    display:grid; place-items:center; border-radius:50%;
+    background: rgba(15,23,42,.28); border:2px solid rgba(255,255,255,.0);
+    color:#fff; font-weight:900; font-size: clamp(12px, 3.4vw, 18px);
+    text-shadow: 0 1px 2px rgba(0,0,0,.55); pointer-events:auto; cursor:pointer;
+    transition: transform .15s ease, border-color .15s ease, background .15s ease;
+  }
+  .num-btn:active { transform: translate(-50%,-50%) scale(.88); background: rgba(15,23,42,.42); }
+  .num-btn.hit { border-color: rgba(250,204,21,.95); background: rgba(250,204,21,.28); }
+
+  /* ===== bottom dock (prompts & buttons live OUTSIDE the field) ===== */
+  #dock {
+    flex: 0 0 auto; height: 190px; position: relative;
+    padding: 0 4px 12px;
+  }
+  .dock-card {
+    position:absolute; inset:0; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; text-align:center;
+    background: #fff; border:1px solid #e7edf6; border-radius: 20px;
+    box-shadow: 0 12px 30px rgba(31,58,95,.10); padding: 14px 18px;
+    opacity:0; transform: translateY(14px) scale(.98); pointer-events:none;
+    transition: all .45s cubic-bezier(.2,.8,.3,1);
+  }
+  .dock-card.show { opacity:1; transform:none; pointer-events:auto; }
+  .dock-card h3 { margin: 0 0 3px; font-size: 18px; font-weight: 800; color:#1d2c4d; }
+  .dock-card p { margin: 2px 0 6px; font-size: 13.5px; line-height:1.5; color:#5c6985; }
+  .dock-card .hint { margin-top:6px; padding:5px 12px; border-radius:999px; background:#fff7e0; color:#b45309; font-size:12.5px; font-weight:700; border:1px solid #fde68a; }
+
+  .btn {
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    margin-top: 12px; padding: 12px 26px; border:none; border-radius: 999px;
+    font-size: 16px; font-weight: 800; color:#fff; cursor:pointer;
+    background: linear-gradient(135deg,#34d399,#10b981);
+    box-shadow: 0 10px 22px rgba(16,185,129,.4); transition: all .25s;
+    width: 100%; max-width: 380px;
+  }
+  .btn:active { transform: scale(.96); }
+  .btn:disabled { opacity:.55; }
+  .btn.amber { background: linear-gradient(135deg,#fbbf24,#f59e0b); box-shadow: 0 10px 22px rgba(245,158,11,.4); }
+
+  .big-emoji { font-size: 40px; line-height:1; margin-bottom: 4px; }
+  .result-big { font-size: 24px; font-weight:900; letter-spacing:.5px; }
+  .result-big.ok { color:#059669; }
+  .result-big.bad { color:#e11d48; }
+
+  /* short-screen (pad landscape / small phones) tuning */
+  @media (max-height: 560px){
+    #dock { height: 140px; }
+    .dock-card { padding: 8px 14px; }
+    .dock-card h3 { font-size: 15px; }
+    .dock-card p { font-size: 12px; }
+    .big-emoji { font-size: 28px; }
+    .btn { padding: 9px 20px; font-size: 14px; margin-top: 8px; }
+    .title { font-size: 17px; }
+    #hud { padding: 8px 12px 10px; margin-top: 8px; }
+    .cd-time .num { font-size: 21px; }
+    .cd-mode { font-size: 12px; padding: 5px 10px; }
+    .cd-tip { font-size: 11px; }
+  }
+  @media (max-height: 430px){
+    #dock { height: 108px; }
+    .dock-card h3 { font-size: 13px; }
+    .dock-card p { font-size: 11px; margin:1px 0 3px; }
+    .btn { padding: 7px 16px; font-size: 13px; }
+    #hud { padding: 6px 10px 8px; margin-top: 6px; }
+    .cd-time .num { font-size: 18px; }
+    .cd-label { font-size: 11px; }
+    .cd-mode { font-size: 11px; padding: 4px 8px; }
+    .cd-tip { font-size: 10px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="title">
+      <span class="logo">👀</span>
+      <span>视觉追踪</span>
+    </div>
+
+    <!-- countdown panel (was the tabs bar) -->
+    <div id="hud">
+      <div class="cd-top">
+        <span class="cd-label">剩余时间</span>
+        <span class="cd-time"><span class="num" id="secText">30</span><span class="unit">秒</span></span>
+        <span class="cd-mode idle" id="modeText">准备开始</span>
+      </div>
+      <div class="cd-tip" id="hudTip">点击“开始游戏”，盯着黄色小球记住位置</div>
+      <div class="cd-bar"><i id="barFill"></i></div>
+    </div>
+  </header>
+
+  <!-- game field: stays clear so the target ball is always visible -->
+  <main id="stage">
+    <div id="targetRing" style="display:none"></div>
+    <div id="numberLayer"></div>
+  </main>
+
+  <!-- bottom dock: prompts & buttons (outside the field) -->
+  <div id="dock">
+    <!-- memory -->
+    <div class="dock-card show" id="memoryPanel">
+      <h3>盯住黄色小球 30 秒</h3>
+      <p>记住黄球此刻的位置，游戏开始后它会高速运动，<br/>3 秒后变成和别的球一模一样的绿色。</p>
+      <button class="btn" id="startBtn">▶ 开始游戏</button>
+    </div>
+
+    <!-- motion -->
+    <div class="dock-card" id="motionPanel">
+      <div class="big-emoji">⚡</div>
+      <h3>高速运动中…</h3>
+    </div>
+
+    <!-- settle -->
+    <div class="dock-card" id="settlePanel">
+      <div class="big-emoji">🎯</div>
+      <h3>请选择您追踪的目标球</h3>
+      <p>点击你一直跟着的那个绿色小球。</p>
+      <div class="hint">选好后无法更改，凭记忆自信选择</div>
+    </div>
+
+    <!-- result -->
+    <div class="dock-card" id="resultPanel">
+      <div class="big-emoji" id="resEmoji">🎉</div>
+      <h3 class="result-big" id="resTitle">追踪成功！</h3>
+      <p id="resDesc">你选中的就是正确目标</p>
+      <button class="btn amber" id="againBtn">再来一局</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  if (typeof THREE === "undefined") {
+    alert("3D 渲染库加载失败，请检查网络后刷新重试。");
+    return;
+  }
+
+  /* ================= config ================= */
+  var TOTAL = 12, COLS = 4, ROWS = 3;
+  var MOTION_DURATION = 30;   // 运动总时长（秒）
+  var TURN_AFTER = 3;         // 3 秒后目标变绿
+  var worldH = 5;             // 世界半高（垂直可见范围）
+  var GREEN = 0x22c55e, YELLOW = 0xfacc15;
+
+  /* ================= three / state ================= */
+  var stage, scene, camera, renderer;
+  var balls = [];             // {mesh, mat, index, x,y,vx,vy, r, isTarget}
+  var halfH, halfW, radius = 0.55;
+  var phase = "memory";       // memory | motion | settle | result
+  var targetIndex = 0, selectedIndex = -1;
+  var motionStart = 0, lastT = 0, rafId = null, targetTurned = false;
+  var ballGeo;
+  var ringEl, hudEl, secEl, modeEl, tipEl, barEl, numLayer, numberClear = [];
+  var countdownSnd = null, correctSnd = null, wrongSnd = null, bgm = null, lastTickSec = -1;
+
+  /* ================= helpers ================= */
+  function clamp(v, a, b){ return v < a ? a : (v > b ? b : v); }
+  function rand(a, b){ return a + Math.random() * (b - a); }
+
+  function worldToScreen(x, y){
+    var v = new THREE.Vector3(x, y, 0);
+    v.project(camera);
+    return { x: (v.x * 0.5 + 0.5) * stage.clientWidth, y: (-v.y * 0.5 + 0.5) * stage.clientHeight };
+  }
+  function ballPixelR(){
+    // worldH maps to half the stage height by construction
+    var scale = (stage.clientHeight / 2) / worldH;
+    return radius * scale;
+  }
+
+  /* ================= build three scene ================= */
+  function buildScene(){
+    stage = document.getElementById("stage");
+    var w = stage.clientWidth || 300, h = stage.clientHeight || 300;
+
+    scene = new THREE.Scene();
+
+    halfW = worldH * (w / h); halfH = worldH;
+    camera = new THREE.OrthographicCamera(-halfW, halfW, halfH, -halfH, 0.1, 100);
+    camera.position.set(0, 0, 12);
+    camera.lookAt(0, 0, 0);
+
+    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(w, h);
+    renderer.setClearColor(0x000000, 0);
+    renderer.domElement.style.zIndex = "2";
+    stage.insertBefore(renderer.domElement, stage.firstChild);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.95));
+    var dl = new THREE.DirectionalLight(0xffffff, 0.75);
+    dl.position.set(6, 10, 8);
+    scene.add(dl);
+    var pl = new THREE.PointLight(0xffffff, 0.5, 60);
+    pl.position.set(0, 0, 9);
+    scene.add(pl);
+
+    ballGeo = new THREE.SphereGeometry(1, 28, 28);
+  }
+
+  /* ================= create balls ================= */
+  function createBalls(){
+    for (var i = 0; i < TOTAL; i++){
+      var mat = new THREE.MeshPhongMaterial({ color: GREEN, specular: 0x444444, shininess: 42 });
+      var mesh = new THREE.Mesh(ballGeo, mat);
+      mesh.position.set(0, 0, 0);
+      scene.add(mesh);
+      balls.push({ mesh: mesh, mat: mat, index: i, x: 0, y: 0, vx: 0, vy: 0, r: radius, isTarget: false });
+    }
+    randomizeTarget();
+  }
+
+  function randomizeTarget(){
+    targetIndex = Math.floor(Math.random() * TOTAL);
+    for (var i = 0; i < TOTAL; i++) balls[i].isTarget = (i === targetIndex);
+  }
+
+  /* static memory grid (4 cols x 3 rows) */
+  function layoutGrid(){
+    var spanX = halfW * 0.72, spanY = halfH * 0.72;
+    for (var i = 0; i < TOTAL; i++){
+      var row = Math.floor(i / COLS), col = i % COLS;
+      var x = -spanX + col * (2 * spanX / (COLS - 1));
+      var y = spanY - row * (2 * spanY / (ROWS - 1));
+      var b = balls[i];
+      b.x = x; b.y = y; b.vx = 0; b.vy = 0;
+      b.mesh.position.set(x, y, 0);
+    }
+    paintMemory(true);
+    ringEl.style.display = "";   // highlight ring only during memory
+    posRing();
+  }
+
+  function paintAll(color){
+    for (var i = 0; i < TOTAL; i++) balls[i].mat.color.set(color);
+  }
+  function paintMemory(targetYellow){
+    for (var i = 0; i < TOTAL; i++){
+      balls[i].mat.color.set(balls[i].isTarget ? (targetYellow ? YELLOW : GREEN) : GREEN);
+    }
+  }
+
+  /* ================= ring (memory highlight) ================= */
+  function posRing(){
+    if (typeof balls[targetIndex] === "undefined") return;
+    var b = balls[targetIndex];
+    var s = worldToScreen(b.x, b.y);
+    ringEl.style.left = s.x + "px";
+    ringEl.style.top = s.y + "px";
+    var d = Math.max(2 * ballPixelR() * 1.4, 60);
+    ringEl.style.width = d + "px";
+    ringEl.style.height = d + "px";
+  }
+
+  /* ================= resize ================= */
+  function onResize(){
+    var w = stage.clientWidth, h = stage.clientHeight;
+    if (!w || !h) return;
+    halfW = worldH * (w / h); halfH = worldH;
+    camera.left = -halfW; camera.right = halfW;
+    camera.top = halfH; camera.bottom = -halfH;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    radius = clamp(Math.min(halfW, halfH) * 0.125, 0.28, 0.85);
+
+    for (var i = 0; i < TOTAL; i++){
+      balls[i].r = radius;
+      balls[i].mesh.scale.setScalar(radius);
+    }
+    if (phase === "memory"){ layoutGrid(); }
+    else {
+      confine();
+      if (phase === "settle") buildNumberOverlays();
+    }
+  }
+
+  function confine(){
+    for (var i = 0; i < TOTAL; i++){
+      var b = balls[i];
+      b.x = clamp(b.x, -halfW + b.r, halfW - b.r);
+      b.y = clamp(b.y, -halfH + b.r, halfH - b.r);
+      b.mesh.position.set(b.x, b.y, 0);
+    }
+  }
+
+  /* ================= physics (collision engine) ================= */
+  function stepPhysics(dt){
+    var n = TOTAL, i, j;
+    for (i = 0; i < n; i++){
+      var b = balls[i];
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+
+      // wall bounce
+      if (b.x - b.r < -halfW){ b.x = -halfW + b.r; b.vx = Math.abs(b.vx); }
+      if (b.x + b.r >  halfW){ b.x =  halfW - b.r; b.vx = -Math.abs(b.vx); }
+      if (b.y - b.r < -halfH){ b.y = -halfH + b.r; b.vy = Math.abs(b.vy); }
+      if (b.y + b.r >  halfH){ b.y =  halfH - b.r; b.vy = -Math.abs(b.vy); }
+
+      // tiny randomness to break loops & guarantee unpredictability
+      if (Math.random() < 0.004){ b.vx += rand(-0.5, 0.5); b.vy += rand(-0.5, 0.5); }
+    }
+
+    // ball-ball elastic collisions (equal mass, 2D)
+    for (i = 0; i < n; i++){
+      for (j = i + 1; j < n; j++){
+        var a = balls[i], c = balls[j];
+        var dx = c.x - a.x, dy = c.y - a.y;
+        var d = Math.sqrt(dx * dx + dy * dy);
+        var minD = a.r + c.r;
+        if (d < minD){
+          if (d === 0){ dx = 0.01; dy = 0; d = 0.01; }
+          var nx = dx / d, ny = dy / d;
+          var overlap = minD - d;
+          a.x -= nx * overlap * 0.5; a.y -= ny * overlap * 0.5;
+          c.x += nx * overlap * 0.5; c.y += ny * overlap * 0.5;
+          var rvx = a.vx - c.vx, rvy = a.vy - c.vy;
+          var vn = rvx * nx + rvy * ny;
+          if (vn > 0){
+            a.vx -= vn * nx; a.vy -= vn * ny;
+            c.vx += vn * nx; c.vy += vn * ny;
+          }
+        }
+      }
+    }
+
+    // keep lively speed within a band
+    for (i = 0; i < n; i++){
+      var b2 = balls[i];
+      var sp = Math.sqrt(b2.vx * b2.vx + b2.vy * b2.vy);
+      var lo = 2.8, hi = 8.5;
+      if (sp < lo){
+        if (sp === 0){ b2.vx = rand(-1,1); b2.vy = rand(-1,1); sp = Math.sqrt(b2.vx*b2.vx+b2.vy*b2.vy) || 1; }
+        var k = lo / sp; b2.vx *= k; b2.vy *= k;
+      } else if (sp > hi){ var k2 = hi / sp; b2.vx *= k2; b2.vy *= k2; }
+      b2.mesh.position.set(b2.x, b2.y, 0);
+    }
+  }
+
+  /* ================= number overlay at settlement ================= */
+  function clearNumbers(){
+    for (var i = 0; i < numberClear.length; i++){ if (numberClear[i].parentNode) numberClear[i].parentNode.removeChild(numberClear[i]); }
+    numberClear = [];
+  }
+  function buildNumberOverlays(){
+    clearNumbers();
+    var pxR = ballPixelR();
+    var size = Math.max(pxR * 2, 42);
+    for (var i = 0; i < TOTAL; i++){
+      var b = balls[i];
+      var s = worldToScreen(b.x, b.y);
+      var el = document.createElement("button");
+      el.className = "num-btn";
+      el.textContent = (i + 1);
+      el.style.left = s.x + "px";
+      el.style.top = s.y + "px";
+      el.style.width = size + "px";
+      el.style.height = size + "px";
+      (function(idx){ el.addEventListener("click", function(ev){ ev.stopPropagation(); chooseBall(idx); }); })(i);
+      numLayer.appendChild(el);
+      numberClear.push(el);
+    }
+  }
+
+  /* ================= choose & feedback ================= */
+  function chooseBall(idx){
+    if (phase !== "settle") return;
+    phase = "result";
+    selectedIndex = idx;
+
+    var correct = (idx === targetIndex);
+    paintAll(GREEN);
+    if (correct){
+      balls[idx].mat.color.set(YELLOW);              // clicked = target -> yellow
+      markHitBtn(idx);
+      setResult(true, targetIndex + 1);
+      playCorrect();
+    } else {
+      balls[targetIndex].mat.color.set(YELLOW);      // reveal the real target
+      markHitBtn(targetIndex);
+      setResult(false, targetIndex + 1);
+      playWrong();
+    }
+    numLayer.style.pointerEvents = "none";
+    renderTopbar("result");
+    showDock("result");
+  }
+
+  function markHitBtn(idx){
+    // highlight the matching number button too (helps comparison)
+    for (var i = 0; i < numberClear.length; i++){
+      if (numberClear[i].textContent === String(idx + 1)) numberClear[i].classList.add("hit");
+    }
+    // dim others slightly
+    for (var j = 0; j < numberClear.length; j++){
+      if (numberClear[j].textContent !== String(idx + 1)) numberClear[j].style.opacity = "0.5";
+    }
+  }
+
+  function setResult(ok, num){
+    var emoji = document.getElementById("resEmoji");
+    var title = document.getElementById("resTitle");
+    var desc = document.getElementById("resDesc");
+    if (ok){
+      emoji.textContent = "🎉";
+      title.textContent = "追踪成功！";
+      title.className = "result-big ok";
+      desc.innerHTML = "你选中的 <b style='color:#059669'>第 " + num + " 号</b> 正是黄色目标球！<br/>你的视觉追踪能力超强！";
+    } else {
+      emoji.textContent = "💡";
+      title.textContent = "追踪失败";
+      title.className = "result-big bad";
+      desc.innerHTML = "正确目标是 <b style='color:#d97706'>第 " + num + " 号</b> 小球，<br/>它已被高亮为黄色，对比一下你的观察吧。";
+    }
+  }
+
+  /* ================= phases / dock / overlays ================= */
+  var dockIds = ["memoryPanel", "motionPanel", "settlePanel", "resultPanel"];
+  function showDock(name){
+    var map = { memory: "memoryPanel", motion: "motionPanel", settle: "settlePanel", result: "resultPanel" };
+    for (var i = 0; i < dockIds.length; i++){
+      var el = document.getElementById(dockIds[i]);
+      el.classList.toggle("show", dockIds[i] === map[name]);
+    }
+  }
+  function renderTopbar(phase){
+    var pct = 0;
+    modeEl.classList.add("idle");
+    barEl.classList.remove("warn");
+    if (phase === "memory"){
+      secEl.textContent = MOTION_DURATION;
+      modeEl.textContent = "准备开始";
+      tipEl.textContent = "点击“开始游戏”，盯着黄色小球记住位置";
+      pct = 100;
+    } else if (phase === "settle"){
+      secEl.textContent = 0;
+      modeEl.textContent = "追踪结束";
+      tipEl.textContent = "时间到！请选择你追踪的目标球";
+    } else if (phase === "result"){
+      secEl.textContent = 0;
+      modeEl.textContent = "已结束";
+      tipEl.textContent = "查看结果，点“再来一局”继续挑战";
+    }
+    barEl.style.width = pct + "%";
+  }
+
+  /* ================= game flow ================= */
+  function startGame(){
+    if (phase !== "memory") return;
+    phase = "motion";
+    motionStart = performance.now();
+    targetTurned = false;
+    selectedIndex = -1;
+
+    ringEl.style.display = "none";
+    showDock("motion");
+    lastTickSec = -1;             // reset countdown tick tracker
+    startBgm();                   // unlock BGM on this user gesture
+
+    paintMemory(true);            // target stays yellow for the first 3s
+    for (var i = 0; i < TOTAL; i++){
+      var ang = rand(0, Math.PI * 2), sp = rand(3.8, 7.2);
+      balls[i].vx = Math.cos(ang) * sp;
+      balls[i].vy = Math.sin(ang) * sp;
+    }
+    updateHUD(0);
+  }
+
+  function updateHUD(elapsed){
+    var rem = Math.max(0, MOTION_DURATION - elapsed);
+    var sec = Math.ceil(rem);
+    secEl.textContent = sec;
+    var pct = (rem / MOTION_DURATION) * 100;
+    barEl.style.width = pct + "%";
+    barEl.classList.toggle("warn", rem <= 10);
+    modeEl.classList.remove("idle");
+    if (!targetTurned){
+      modeEl.textContent = "看准目标！";
+      tipEl.textContent = "记住黄色小球，3 秒后颜色将被隐藏…";
+    } else {
+      modeEl.textContent = "紧盯轨迹！";
+      tipEl.textContent = "注意：现在所有小球外观一致，请盯住你追踪的那一个。";
+    }
+    // per-second countdown tick sound
+    if (sec !== lastTickSec){ lastTickSec = sec; playTick(); }
+  }
+
+  function endMotion(){
+    phase = "settle";
+    renderTopbar("settle");
+    for (var i = 0; i < TOTAL; i++){ balls[i].vx = 0; balls[i].vy = 0; }
+    paintAll(GREEN);               // all identical for the choice
+    numLayer.style.pointerEvents = "";
+    buildNumberOverlays();
+    showDock("settle");
+  }
+
+  function resetGame(){
+    clearNumbers();
+    randomizeTarget();
+    numLayer.style.pointerEvents = "";
+    phase = "memory";
+    selectedIndex = -1;
+    targetTurned = false;
+    renderTopbar("memory");
+    showDock("memory");
+    layoutGrid();
+  }
+
+  function playTick(){
+    if (!countdownSnd) return;
+    try {
+      countdownSnd.currentTime = 0;
+      var p = countdownSnd.play();
+      if (p && p.catch) p.catch(function(){});
+    } catch (e) {}
+  }
+
+  function playCorrect(){
+    if (!correctSnd) return;
+    try {
+      correctSnd.currentTime = 0;
+      var p = correctSnd.play();
+      if (p && p.catch) p.catch(function(){});
+    } catch (e) {}
+  }
+
+  function playWrong(){
+    if (!wrongSnd) return;
+    try {
+      wrongSnd.currentTime = 0;
+      var p = wrongSnd.play();
+      if (p && p.catch) p.catch(function(){});
+    } catch (e) {}
+  }
+
+  var bgmStarted = false;
+  function startBgm(){
+    if (!bgm || bgmStarted) return;
+    try {
+      var p = bgm.play();
+      if (p && p.then){
+        p.then(function(){ bgmStarted = true; }).catch(function(){ bgmStarted = false; });
+      } else { bgmStarted = true; }
+    } catch (e){ bgmStarted = false; }
+  }
+
+  /* ================= main loop ================= */
+  function animate(now){
+    rafId = requestAnimationFrame(animate);
+    if (phase === "motion"){
+      var dt = Math.min((now - lastT) / 1000, 0.033);
+      lastT = now;
+      var elapsed = (now - motionStart) / 1000;
+      if (!targetTurned && elapsed >= TURN_AFTER){
+        targetTurned = true;
+        balls[targetIndex].mat.color.set(GREEN);   // becomes identical to the rest
+      }
+      updateHUD(elapsed);
+      stepPhysics(dt);
+      if (elapsed >= MOTION_DURATION){ endMotion(); }
+    } else {
+      lastT = now;
+    }
+    renderer.render(scene, camera);
+  }
+
+  /* ================= init ================= */
+  function init(){
+    ringEl = document.getElementById("targetRing");
+    hudEl = document.getElementById("hud");
+    secEl = document.getElementById("secText");
+    modeEl = document.getElementById("modeText");
+    tipEl = document.getElementById("hudTip");
+    barEl = document.getElementById("barFill");
+    numLayer = document.getElementById("numberLayer");
+    countdownSnd = new Audio("https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/d23b3c7eed913db0b74e1ac26a6c34ce.mp3");
+    countdownSnd.preload = "auto";
+    countdownSnd.volume = 0.7;
+
+    correctSnd = new Audio("https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/3dc2ce448a82b7a750298403c6c62325.mp3");
+    correctSnd.preload = "auto";
+    correctSnd.volume = 0.8;
+
+    wrongSnd = new Audio("https://yuntisyscdn.bookln.cn/ai/upload/day7/prepub/internalUpload/ai-272350174/aa97411e5de3235c8c17223b7cae7f8c.mp3");
+    wrongSnd.preload = "auto";
+    wrongSnd.volume = 0.8;
+
+    bgm = new Audio("https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/5c036e3bf9d81395eaaf9f5dedd0c0d9.mp3");
+    bgm.loop = true;
+    bgm.preload = "auto";
+    bgm.volume = 0.25;             // 背景音乐 25% 音量
+    startBgm();
+
+    // unattended browsers block autoplay until a user gesture; start BGM on the first tap anywhere.
+    var taps = ["pointerdown", "touchstart", "click"];
+    for (var i = 0; i < taps.length; i++){
+      document.addEventListener(taps[i], function(){ startBgm(); }, { passive: true });
+    }
+
+    buildScene();
+    createBalls();
+    onResize();
+    layoutGrid();
+    showDock("memory");
+    renderTopbar("memory");
+
+    document.getElementById("startBtn").addEventListener("click", startGame);
+    document.getElementById("againBtn").addEventListener("click", resetGame);
+
+    window.addEventListener("resize", onResize);
+    window.addEventListener("orientationchange", function(){ setTimeout(onResize, 250); });
+
+    lastT = performance.now();
+    rafId = requestAnimationFrame(animate);
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();
+</script>
+</body>
+</html>

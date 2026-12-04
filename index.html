@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#FF8A5B">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="布克 AI">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <title>布克 AI · 儿童拼音绘本</title>
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- ============ 顶部 ============ -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo"><span data-i="book"></span></div>
+      <div>
+        <div class="brand-name">布克 AI</div>
+        <div class="brand-sub">拼音 · 绘本 · 快乐成长</div>
+      </div>
+    </div>
+    <button class="star-chip" id="starChip" title="我的星星">
+      <span data-i="star"></span><b id="starCount">0</b>
+    </button>
+  </header>
+
+  <!-- ============ 页面容器 ============ -->
+  <main class="pages">
+
+    <!-- ---------- 首页 ---------- -->
+    <section class="page active" id="page-home">
+      <div class="hero">
+        <div class="hero-deco"><span data-i="rainbow"></span></div>
+        <div class="hero-text">
+          <h1>你好呀，小朋友！</h1>
+          <p>今天也和布克一起快乐学习吧</p>
+        </div>
+        <div class="hero-mascot"><span data-i="fox"></span></div>
+      </div>
+
+      <div class="checkin-card" id="checkinCard">
+        <div class="checkin-left">
+          <div class="checkin-title"><span data-i="calendar"></span> 每日打卡</div>
+          <div class="checkin-desc" id="checkinDesc">今天还没打卡哦</div>
+        </div>
+        <button class="btn-checkin" id="btnCheckin">打卡 +10</button>
+      </div>
+
+      <div class="section-title">快捷开始 <em>GO</em></div>
+      <div class="quick-grid">
+        <button class="quick-card q-pinyin" data-go="pinyin">
+          <div class="quick-icon"><span data-i="abc"></span></div>
+          <div class="quick-name">学拼音</div>
+          <div class="quick-sub">声母韵母点读</div>
+        </button>
+        <button class="quick-card q-book" data-go="books">
+          <div class="quick-icon"><span data-i="book"></span></div>
+          <div class="quick-name">听故事</div>
+          <div class="quick-sub"><span id="bookCountHome">0</span> 本绘本</div>
+        </button>
+        <button class="quick-card q-read" data-go="pinyin" data-sub="read">
+          <div class="quick-icon"><span data-i="finger"></span></div>
+          <div class="quick-name">点读</div>
+          <div class="quick-sub">点哪里读哪里</div>
+        </button>
+        <button class="quick-card q-star" data-go="me">
+          <div class="quick-icon"><span data-i="trophy"></span></div>
+          <div class="quick-name">我的成就</div>
+          <div class="quick-sub">看看收获</div>
+        </button>
+      </div>
+
+      <div class="section-title">今日推荐 <em>PICK</em></div>
+      <div class="home-shelf" id="homeShelf"></div>
+    </section>
+
+    <!-- ---------- 书架 ---------- -->
+    <section class="page" id="page-books">
+      <div class="page-head">
+        <h2>我的书架</h2>
+        <button class="btn-add" id="btnAddBook"><span data-i="add"></span> 添加</button>
+      </div>
+
+      <div class="search-box">
+        <span class="search-ico" data-i="search"></span>
+        <input type="text" id="bookSearch" placeholder="搜书名，例如：不要孤立我、拼音、故事…">
+        <button id="clearSearch" title="清空"><span data-i="close"></span></button>
+      </div>
+
+      <div class="filter-chips" id="catChips"></div>
+
+      <div class="shelf-meta">
+        <span id="shelfCount">共 0 本</span>
+        <button id="btnToggleFav"><span data-i="heart"></span> 只看收藏</button>
+      </div>
+
+      <div class="book-grid" id="bookGrid"></div>
+      <div class="load-more-wrap" id="loadMoreWrap">
+        <button class="btn-load-more" id="btnLoadMore">加载更多</button>
+      </div>
+    </section>
+
+    <!-- ---------- 拼音 ---------- -->
+    <section class="page" id="page-pinyin">
+      <div class="page-head"><h2>拼音乐园</h2></div>
+      <div class="pinyin-tabs" id="pinyinTabs">
+        <button class="ptab active" data-tab="sm">声母</button>
+        <button class="ptab" data-tab="ym">韵母</button>
+        <button class="ptab" data-tab="zt">整体认读</button>
+        <button class="ptab" data-tab="read">点读</button>
+        <button class="ptab" data-tab="quiz">拼一拼</button>
+      </div>
+
+      <div class="pinyin-panel active" id="panel-sm">
+        <div class="tip-bar"><span data-i="finger"></span> 点一点，听发音，跟着读一读</div>
+        <div class="pinyin-grid" id="gridShengmu"></div>
+      </div>
+      <div class="pinyin-panel" id="panel-ym">
+        <div class="tip-bar"><span data-i="finger"></span> 点韵母，听一听它的声音</div>
+        <div id="yunmuGroups"></div>
+      </div>
+      <div class="pinyin-panel" id="panel-zt">
+        <div class="tip-bar"><span data-i="finger"></span> 整体认读音节，要整个记住哦</div>
+        <div class="pinyin-grid" id="gridZhengti"></div>
+      </div>
+      <div class="pinyin-panel" id="panel-read">
+        <div class="tip-bar"><span data-i="finger"></span> 点任意一个字，布克就念给你听</div>
+        <div class="read-picker" id="readPicker"></div>
+        <div class="read-paper" id="readPaper"></div>
+        <button class="btn-read-all" id="btnReadAll"><span data-i="volume"></span> 整篇朗读</button>
+      </div>
+      <div class="pinyin-panel" id="panel-quiz">
+        <div class="quiz-card" id="quizCard"></div>
+      </div>
+    </section>
+
+    <!-- ---------- 思维训练游戏 ---------- -->
+    <section class="page" id="page-games">
+      <div class="page-head"><h2>思维训练</h2></div>
+      <div class="tip-bar"><span data-i="star"></span> 18 个小游戏，动动脑筋变聪明</div>
+      <div class="games-grid" id="gamesGrid"></div>
+    </section>
+
+    <!-- ---------- 游戏全屏播放器 ---------- -->
+    <div class="game-modal" id="gameModal">
+      <div class="game-bar">
+        <button class="game-back" id="gameBack">← 返回</button>
+        <span class="game-title" id="gameTitle"></span>
+        <button class="game-open" id="gameOpen">↗ 新窗口</button>
+      </div>
+      <iframe id="gameFrame" title="游戏"></iframe>
+    </div>
+
+    <!-- ---------- 我的 ---------- -->
+    <section class="page" id="page-me">
+      <div class="page-head"><h2>我的成长</h2></div>
+      <div class="me-hero">
+        <div class="me-avatar"><span data-i="fox"></span></div>
+        <div class="me-info">
+          <div class="me-name">小小阅读家</div>
+          <div class="me-level" id="meLevel">Lv.1 拼音入门</div>
+        </div>
+        <div class="me-stars"><span data-i="star"></span><b id="meStars">0</b></div>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-box"><div class="stat-num" id="statDays">0</div><div class="stat-label">打卡天数</div></div>
+        <div class="stat-box"><div class="stat-num" id="statRead">0</div><div class="stat-label">读过绘本</div></div>
+        <div class="stat-box"><div class="stat-num" id="statFav">0</div><div class="stat-label">我的收藏</div></div>
+        <div class="stat-box"><div class="stat-num" id="statPinyin">0</div><div class="stat-label">拼音点读</div></div>
+      </div>
+
+      <div class="section-title">最近读过 <em>RECENT</em></div>
+      <div class="recent-list" id="recentList"></div>
+
+      <div class="section-title">设置 <em>SET</em></div>
+      <div class="settings-card">
+        <div class="setting-row">
+          <div><div class="setting-name">朗读语速</div><div class="setting-sub">点读发音的快慢</div></div>
+          <input type="range" id="rateRange" min="0.5" max="1.5" step="0.1" value="0.9">
+        </div>
+        <div class="setting-row">
+          <div><div class="setting-name">朗读音色</div><div class="setting-sub">选择喜欢的声音</div></div>
+          <select id="voiceSelect"></select>
+        </div>
+        <button class="setting-row btn-row" id="btnTestVoice"><span data-i="volume"></span><span class="row-label">试听一句话</span></button>
+        <button class="setting-row btn-row danger" id="btnReset"><span data-i="trash"></span><span class="row-label">清空学习数据</span></button>
+      </div>
+
+      <div class="about">布克 AI · 让每个孩子爱上拼音和故事<br>数据仅保存在本机，安全又私密 <span data-i="lock" class="about-lock"></span></div>
+    </section>
+  </main>
+
+  <!-- ============ 底部导航 ============ -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-go="home"><span class="nav-icon" data-i="home"></span><span>首页</span></button>
+    <button class="nav-item" data-go="books"><span class="nav-icon" data-i="book"></span><span>书架</span></button>
+    <button class="nav-item nav-center" data-go="pinyin"><span class="nav-icon" data-i="abc"></span><span>拼音</span></button>
+    <button class="nav-item" data-go="games"><span class="nav-icon" data-i="trophy"></span><span>游戏</span></button>
+    <button class="nav-item" data-go="me"><span class="nav-icon" data-i="user"></span><span>我的</span></button>
+  </nav>
+
+  <!-- ============ 弹窗：添加书源 ============ -->
+  <div class="modal" id="addModal">
+    <div class="modal-mask" data-close></div>
+    <div class="modal-box">
+      <div class="modal-title">添加一本书 <button class="modal-x" data-close><span data-i="close"></span></button></div>
+      <div class="form-item"><label>书名</label><input id="fTitle" placeholder="例如：不要孤立我"></div>
+      <div class="form-item"><label>播放/阅读链接</label><textarea id="fUrl" rows="2" placeholder="粘贴书源地址"></textarea></div>
+      <div class="form-item"><label>作者/来源（选填）</label><input id="fAuthor" placeholder="例如：宝葫芦童书"></div>
+      <div class="form-item"><label>分类（选填）</label><input id="fCat" placeholder="例如：故事"></div>
+      <div class="form-item"><label>封面图标（选填）</label><select id="fEmoji">
+        <option value="book">书本</option><option value="star">星星</option><option value="rocket">火箭</option>
+        <option value="rainbow">彩虹</option><option value="brain">大脑</option><option value="eye">眼睛</option>
+        <option value="shield">盾牌</option><option value="hash">数字</option><option value="trophy">奖杯</option>
+        <option value="heart">爱心</option><option value="puzzle">拼图</option><option value="brush">画笔</option>
+      </select></div>
+      <div class="modal-actions">
+        <button class="btn-ghost" data-close>取消</button>
+        <button class="btn-primary" id="btnSaveBook">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 弹窗：编辑书源 ============ -->
+  <div class="modal" id="editModal">
+    <div class="modal-mask" data-close></div>
+    <div class="modal-box">
+      <div class="modal-title">编辑书籍 <button class="modal-x" data-close><span data-i="close"></span></button></div>
+      <input type="hidden" id="eId">
+      <div class="form-item"><label>书名</label><input id="eTitle"></div>
+      <div class="form-item"><label>播放/阅读链接</label><textarea id="eUrl" rows="2"></textarea></div>
+      <div class="form-item"><label>作者/来源</label><input id="eAuthor"></div>
+      <div class="form-item"><label>分类</label><input id="eCat"></div>
+      <div class="modal-actions">
+        <button class="btn-ghost danger-text" id="btnDeleteBook">删除</button>
+        <button class="btn-primary" id="btnSaveEdit">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 阅读/播放浮层 ============ -->
+  <div class="reader" id="reader">
+    <div class="reader-bar">
+      <button id="readerBack"><span data-i="back"></span> 返回</button>
+      <div class="reader-title" id="readerTitle">书名</div>
+      <button id="readerFav"><span data-i="heart"></span></button>
+    </div>
+    <div class="reader-tools">
+      <button id="readerSpeak"><span data-i="volume"></span> 读名字</button>
+      <button id="readerOpen"><span data-i="open"></span> 打开原书</button>
+    </div>
+    <div class="reader-body" id="readerBody"></div>
+  </div>
+
+  <!-- ============ 提示气泡 ============ -->
+  <div class="toast" id="toast"></div>
+
+</div>
+
+<script src="./js/icons.js"></script>
+<script src="./js/data.js"></script>
+<script src="./js/books-v2.js"></script>
+<script src="./js/video-covers.js"></script>
+<script src="./js/pinyin-audio.js"></script>
+<script src="./js/games.js"></script>
+<script src="./js/app.js"></script>
+</body>
+</html>

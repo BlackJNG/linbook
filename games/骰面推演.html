@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>骰子翻滚推理</title>
+    <!-- 必须保留的外部脚本 -->
+    <script src="https://yuntisyscdn.bookln.cn/aiagent/comm/3.4.17"></script>
+    <script src="https://yuntisyscdn.bookln.cn/aiagent/commcss/thressjs/three.min.js"></script>
+    <script src="https://yuntisyscdn.bookln.cn/aiagent/ext/tween.umd_1773139877171.js"></script>
+    
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            background: linear-gradient(135deg, #FFE5B4 0%, #FFD699 50%, #FFCC80 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            touch-action: manipulation;
+        }
+        
+        .game-container {
+            max-width: 480px;
+            margin: 0 auto;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            position: relative;
+        }
+        
+        .practice-link {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: rgba(255, 255, 255, 0.85);
+            color: #2E7D32;
+            padding: 4px 12px;
+            border-radius: 16px;
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            z-index: 100;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+        }
+        .practice-link:active { transform: scale(0.95); }
+        
+        .header { text-align: center; padding: 4px 0; }
+        .header h1 {
+            font-size: 22px;
+            font-weight: 700;
+            color: #E65100;
+            text-shadow: 2px 2px 0px rgba(255,255,255,0.5);
+            margin-bottom: 2px;
+        }
+        .header .subtitle { font-size: 13px; color: #BF360C; font-weight: 500; }
+        
+        /* 3D Scene Area */
+        .scene-section {
+            background: linear-gradient(145deg, #FFFFFF 0%, #FFF8E1 100%);
+            border-radius: 16px;
+            padding: 8px;
+            box-shadow: 0 4px 16px rgba(230, 81, 0, 0.15);
+        }
+        canvas {
+            width: 100%;
+            height: 280px;
+            display: block;
+            border-radius: 12px;
+            background: linear-gradient(to bottom, #1e293b, #0f172a);
+        }
+        
+        /* Path View Area */
+        .path-section {
+            background: linear-gradient(145deg, #FFFFFF 0%, #FFF8E1 100%);
+            border-radius: 16px;
+            padding: 12px;
+            box-shadow: 0 4px 16px rgba(230, 81, 0, 0.15);
+            text-align: center;
+        }
+        .path-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #E65100;
+            margin-bottom: 8px;
+        }
+        .path-grid {
+            display: grid;
+            gap: 4px;
+            width: 100%;
+            max-width: 260px;
+            margin: 0 auto;
+            padding: 8px;
+            background: #FFF3E0;
+            border-radius: 12px;
+            border: 2px solid #FF9800;
+            position: relative;
+            overflow: hidden;
+        }
+        .path-cell {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 700;
+            transition: all 0.3s ease;
+            color: transparent;
+            background: rgba(255, 255, 255, 0.3); /* 为空格子提供极淡背景，确保占位稳定 */
+        }
+        .path-cell.empty { background: transparent; }
+        .path-cell.start { background: #4CAF50; color: white; box-shadow: 0 2px 8px rgba(76, 175, 80, 0.3); }
+        .path-cell.path { background: #FFCC80; border: 2px solid #FF9800; }
+        .path-cell.end { background: #EF9A9A; color: #C62828; border: 2px solid #EF5350; animation: pulse 1.5s infinite; }
+        .path-cell.current { box-shadow: inset 0 0 0 3px #2196F3; }
+        
+        .path-question {
+            margin-top: 12px;
+            padding: 10px;
+            background: linear-gradient(135deg, #E8F5E9 0%, #C8E6C9 100%);
+            border-radius: 10px;
+            font-size: 14px;
+            color: #2E7D32;
+            font-weight: bold;
+        }
+        
+        /* Buttons Area */
+        .answer-buttons {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            max-width: 280px;
+            margin: 0 auto;
+        }
+        .answer-btn {
+            aspect-ratio: 1;
+            border: none;
+            border-radius: 16px;
+            font-size: 28px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .answer-btn:nth-child(1) { background: linear-gradient(135deg, #FFCDD2 0%, #EF9A9A 100%); color: #C62828; }
+        .answer-btn:nth-child(2) { background: linear-gradient(135deg, #FFE0B2 0%, #FFCC80 100%); color: #EF6C00; }
+        .answer-btn:nth-child(3) { background: linear-gradient(135deg, #FFF9C4 0%, #FFF59D 100%); color: #F9A825; }
+        .answer-btn:nth-child(4) { background: linear-gradient(135deg, #C8E6C9 0%, #A5D6A7 100%); color: #2E7D32; }
+        .answer-btn:nth-child(5) { background: linear-gradient(135deg, #BBDEFB 0%, #90CAF9 100%); color: #1565C0; }
+        .answer-btn:nth-child(6) { background: linear-gradient(135deg, #D1C4E9 0%, #B39DDB 100%); color: #4527A0; }
+        .answer-btn:active { transform: scale(0.92); }
+        .answer-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        
+        /* Modal */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.6);
+            display: none; align-items: center; justify-content: center;
+            z-index: 1000; padding: 20px;
+        }
+        .modal-overlay.active { display: flex; animation: fadeIn 0.3s ease; }
+        .modal-content {
+            background: linear-gradient(145deg, #FFFFFF 0%, #FFF8E1 100%);
+            border-radius: 24px; padding: 32px 24px; text-align: center;
+            max-width: 320px; width: 100%; box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            animation: scaleIn 0.3s ease;
+        }
+        .modal-icon { font-size: 64px; margin-bottom: 12px; }
+        .modal-title { font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+        .modal-message { font-size: 15px; color: #5D4037; margin-bottom: 20px; }
+        .modal-buttons { display: flex; gap: 12px; justify-content: center; }
+        .modal-btn {
+            padding: 12px 24px; border: none; border-radius: 50px;
+            font-size: 16px; font-weight: 700; cursor: pointer; transition: all 0.2s;
+        }
+        .modal-btn.primary { background: linear-gradient(135deg, #FF9800 0%, #F57C00 100%); color: white; }
+        .modal-btn.secondary { background: linear-gradient(135deg, #E0E0E0 0%, #BDBDBD 100%); color: #616161; }
+        .modal-btn:active { transform: scale(0.95); }
+        
+        .success .modal-icon { animation: celebrate 0.6s ease; }
+        .success .modal-title { color: #4CAF50; }
+        .error .modal-title { color: #EF5350; }
+        
+        /* Particles */
+        .particles { position: fixed; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none; z-index: 999; }
+        .particle {
+            position: absolute; width: 10px; height: 10px; border-radius: 50%;
+            animation: particle-fall 1s ease-out forwards;
+        }
+        
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes scaleIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+        @keyframes celebrate { 0% { transform: scale(0) rotate(0deg); } 50% { transform: scale(1.2) rotate(180deg); } 100% { transform: scale(1) rotate(360deg); } }
+        @keyframes particle-fall { 0% { transform: translateY(0) rotate(0deg); opacity: 1; } 100% { transform: translateY(300px) rotate(720deg); opacity: 0; } }
+
+
+        /* 步骤控制按钮与Toast */
+        .step-btn {
+            position: absolute;
+            bottom: 12px;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 700;
+            border: none;
+            background: rgba(255, 255, 255, 0.8);
+            color: #9E9E9E;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            z-index: 10;
+        }
+        .step-btn.left { left: 12px; }
+        .step-btn.right { right: 12px; }
+        .step-btn.active {
+            background: linear-gradient(135deg, #4CAF50 0%, #388E3C 100%);
+            color: white;
+            box-shadow: 0 4px 12px rgba(76, 175, 80, 0.3);
+        }
+        .step-btn.active:active { transform: scale(0.95); }
+
+
+        .toast {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 15px;
+            z-index: 2000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+        .toast.show { opacity: 1; }
+    </style>
+</head>
+<body>
+    <div class="particles" id="particles"></div>
+    
+    <div class="game-container">
+        <div class="header">
+           
+        </div>
+        
+        <!-- 3D 渲染区域 -->
+        <div class="scene-section" style="position: relative;">
+            <a href="https://yuntisyscdn.bookln.cn/aiagent/351bd38f-9a8f-469c-a636-e735a07741ec/text_20260310190654_1afe9600.html" class="practice-link">练习</a>
+            <canvas id="c"></canvas>
+            <button id="prevBtn" class="step-btn left" onclick="onPrevClick()">上一步</button>
+            <button id="nextBtn" class="step-btn right" onclick="onNextClick()">下一步</button>
+        </div>
+        
+        <!-- 路径区域 -->
+        <div class="path-section">
+            <div class="path-title">📍 观察上方骰子和下方路径</div>
+            <div class="path-grid" id="grid"></div>
+            <div class="path-question">
+                <div style="margin-bottom: 8px; line-height: 1.5;">
+                    🤔 骰子按路径前进，到达 <span style="color: #C62828;">★</span> 位置时，朝上的点数是多少？
+                    <div style="font-size: 12px; color: #388E3C; font-weight: 500; margin-top: 4px;">（骰子相对两面的点数和为7）</div>
+                </div>
+                <div style="text-align: center;">
+                    <span style="background: #FFE0B2; color: #E65100; padding: 4px 12px; border-radius: 12px; font-size: 12px; animation: pulse 2s infinite;">👉 点击上方终点 ★ 作答</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 点数选择弹窗 -->
+    <div class="modal-overlay" id="selectModal">
+        <div class="modal-content">
+            <div class="modal-title" style="margin-bottom: 20px;" id="selectModalTitle">请选择目标点数</div>
+            <div class="answer-buttons">
+                <button class="answer-btn" data-value="1">1</button>
+                <button class="answer-btn" data-value="2">2</button>
+                <button class="answer-btn" data-value="3">3</button>
+                <button class="answer-btn" data-value="4">4</button>
+                <button class="answer-btn" data-value="5">5</button>
+                <button class="answer-btn" data-value="6">6</button>
+            </div>
+            <div class="modal-buttons" style="margin-top: 24px;">
+                <button class="modal-btn secondary" onclick="closeSelectModal()">取消</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 结果弹窗 -->
+    <div class="modal-overlay" id="resultModal">
+        <div class="modal-content" id="modalContent">
+            <div class="modal-icon" id="modalIcon">🎉</div>
+            <div class="modal-title" id="modalTitle">太棒了！</div>
+            <div class="modal-message" id="modalMessage">你答对了！</div>
+            <div class="modal-buttons" id="modalButtons"></div>
+        </div>
+    </div>
+
+
+    <script>
+        // ==================== 状态与变量 ====================
+        let diceState = {};
+        let pathState = { path: null, stepIndex: 0, moving: false };
+        let correctAnswer = 1;
+        let soundEnabled = true;
+        let hasAnswered = false;
+        let userAnswer = null;
+        let cellAnswers = {}; // 存储每个路径格子的填写点数
+        let currentSelectingCell = null; // 当前正在为哪个格子选择点数 (null 代表终点)
+        
+        let scene, camera, renderer, diceGroup, dice;
+        let pathTilesGroup; // 新增用于存储 3D 路径的组
+
+
+        // 音效数据 (Base64)
+        const audioData = {
+            success: 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=',
+            error: 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=',
+            roll: 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA='
+        };
+
+
+        // ==================== 物理翻滚逻辑 ====================
+        function roll_forward(s) { return { top: s.back, bottom: s.front, front: s.top, back: s.bottom, right: s.right, left: s.left }; }
+        function roll_backward(s) { return { top: s.front, bottom: s.back, front: s.bottom, back: s.top, right: s.right, left: s.left }; }
+        function roll_right(s) { return { top: s.left, bottom: s.right, right: s.top, left: s.bottom, front: s.front, back: s.back }; }
+        function roll_left(s) { return { top: s.right, bottom: s.left, right: s.bottom, left: s.top, front: s.front, back: s.back }; }
+
+
+        function applyRollByWorldDir(s, worldDir) {
+            if (worldDir === '+Z') return roll_forward(s);
+            if (worldDir === '-Z') return roll_backward(s);
+            if (worldDir === '+X') return roll_right(s);
+            if (worldDir === '-X') return roll_left(s);
+            return s;
+        }
+
+
+        function axisAngleForWorldDir(worldDir) {
+            if (worldDir === '+Z') return { axis: new THREE.Vector3(1, 0, 0), angle: Math.PI / 2 }; 
+            if (worldDir === '-Z') return { axis: new THREE.Vector3(1, 0, 0), angle: -Math.PI / 2 }; 
+            if (worldDir === '+X') return { axis: new THREE.Vector3(0, 0, 1), angle: -Math.PI / 2 }; 
+            return { axis: new THREE.Vector3(0, 0, 1), angle: Math.PI / 2 }; 
+        }
+
+
+        function getRightFace(top, front) {
+            const p = {
+                '1-2':3, '1-3':5, '1-5':4, '1-4':2, '2-6':3, '2-3':1, '2-1':4, '2-4':6,
+                '3-1':2, '3-2':6, '3-6':5, '3-5':1, '4-1':5, '4-5':6, '4-6':2, '4-2':1,
+                '5-1':3, '5-3':6, '5-6':4, '5-4':1, '6-2':4, '6-4':5, '6-5':3, '6-3':2
+            };
+            return p[`${top}-${front}`] || 3;
+        }
+
+
+        function generateRandomDiceState() {
+            const top = Math.floor(Math.random() * 6) + 1;
+            const bottom = 7 - top;
+            let front;
+            do { front = Math.floor(Math.random() * 6) + 1; } while (front === top || front === bottom);
+            const back = 7 - front;
+            const right = getRightFace(top, front);
+            const left = 7 - right;
+            return { top, bottom, front, back, right, left };
+        }
+
+
+        // ==================== 贴图生成 ====================
+        function makeFaceTexture(value) {
+            const size = 256;
+            const canvas = document.createElement('canvas');
+            canvas.width = size; canvas.height = size;
+            const ctx = canvas.getContext('2d');
+
+
+            const grad = ctx.createLinearGradient(0, 0, size, size);
+            grad.addColorStop(0, '#64B5F6'); // Light blue
+            grad.addColorStop(1, '#2196F3'); // Blue
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, size, size);
+            
+            ctx.strokeStyle = '#0D47A1'; // Dark blue
+            ctx.lineWidth = 12;
+            ctx.strokeRect(6, 6, size-12, size-12);
+
+
+            const pipR = size * 0.1;
+            const positions = {
+                1: [[0.5, 0.5]],
+                2: [[0.25, 0.25], [0.75, 0.75]],
+                3: [[0.25, 0.25], [0.5, 0.5], [0.75, 0.75]],
+                4: [[0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]],
+                5: [[0.25, 0.25], [0.75, 0.25], [0.5, 0.5], [0.25, 0.75], [0.75, 0.75]],
+                6: [[0.25, 0.25], [0.75, 0.25], [0.25, 0.5], [0.75, 0.5], [0.25, 0.75], [0.75, 0.75]],
+            };
+
+
+            ctx.fillStyle = 'white';
+            for (const [cx, cy] of positions[value]) {
+                ctx.beginPath();
+                ctx.arc(cx * size, cy * size, pipR, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            return new THREE.CanvasTexture(canvas);
+        }
+
+
+        function updateDiceMaterials() {
+            const mats = [
+                new THREE.MeshStandardMaterial({ map: makeFaceTexture(diceState.right) }),
+                new THREE.MeshStandardMaterial({ map: makeFaceTexture(diceState.left) }),
+                new THREE.MeshStandardMaterial({ map: makeFaceTexture(diceState.top) }),
+                new THREE.MeshStandardMaterial({ map: makeFaceTexture(diceState.bottom) }),
+                new THREE.MeshStandardMaterial({ map: makeFaceTexture(diceState.front) }),
+                new THREE.MeshStandardMaterial({ map: makeFaceTexture(diceState.back) }),
+            ];
+            if (dice) dice.material = mats;
+        }
+
+
+        // ==================== 路径生成与UI ====================
+        function generatePath({ w = 5, h = 5, minLen = 3, maxLen = 6 } = {}) {
+            function getNeighborsCount(nx, ny, usedSet) {
+                let count = 0;
+                for (const [dx, dy] of [[0,1], [1,0], [0,-1], [-1,0]]) {
+                    if (usedSet.has(`${nx + dx},${ny + dy}`)) count++;
+                }
+                return count;
+            }
+
+
+            const targetLen = minLen + Math.floor(Math.random() * (maxLen - minLen + 1));
+
+
+            for (let attempt = 0; attempt < 200; attempt++) {
+                let x = Math.floor(Math.random() * w);
+                let y = Math.floor(Math.random() * h);
+                const cells = [{ x, y }];
+                const used = new Set([`${x},${y}`]);
+
+
+                let currentX = x;
+                let currentY = y;
+
+
+                while (cells.length < targetLen + 1) {
+                    const candidates = [];
+                    for (const [dx, dy] of [[0,1], [1,0], [0,-1], [-1,0]]) {
+                        const nx = currentX + dx;
+                        const ny = currentY + dy;
+                        if (nx >= 0 && nx < w && ny >= 0 && ny < h && !used.has(`${nx},${ny}`)) {
+                            if (getNeighborsCount(nx, ny, used) === 1) {
+                                candidates.push({ x: nx, y: ny });
+                            }
+                        }
+                    }
+                    if (candidates.length === 0) break;
+                    const pick = candidates[Math.floor(Math.random() * candidates.length)];
+                    used.add(`${pick.x},${pick.y}`);
+                    cells.push(pick);
+                    currentX = pick.x;
+                    currentY = pick.y;
+                }
+
+
+                if (cells.length >= minLen + 1) {
+                    return { w, h, cells, start: cells[0], end: cells[cells.length - 1] };
+                }
+            }
+            return { w, h, cells: [{x:1,y:1},{x:2,y:1},{x:2,y:2}], start: {x:1,y:1}, end: {x:2,y:2} };
+        }
+
+
+        function openSelectModal(cellKey = null) {
+            currentSelectingCell = cellKey;
+            const titleEl = document.getElementById('selectModalTitle');
+            if (cellKey === null) {
+                titleEl.textContent = '请选择目标点数';
+            } else {
+                titleEl.textContent = '请选择该格点数';
+            }
+            document.getElementById('selectModal').classList.add('active');
+        }
+
+
+        function closeSelectModal() {
+            document.getElementById('selectModal').classList.remove('active');
+            currentSelectingCell = null;
+        }
+
+
+        function renderGrid(path, stepIndex) {
+            const gridEl = document.getElementById('grid');
+            gridEl.innerHTML = '';
+            gridEl.style.gridTemplateColumns = `repeat(${path.w}, 1fr)`;
+
+
+            const onPath = new Set(path.cells.map(c => `${c.x},${c.y}`));
+            const cur = path.cells[Math.min(stepIndex, path.cells.length-1)];
+
+
+            for (let j = 0; j < path.h; j++) {
+                for (let i = 0; i < path.w; i++) {
+                    const cellKey = `${i},${j}`;
+                    const div = document.createElement('div');
+                    div.className = 'path-cell';
+                    
+                    if (path.start.x === i && path.start.y === j) {
+                        div.classList.add('start');
+                        div.textContent = '起';
+                    } else if (path.end.x === i && path.end.y === j) {
+                        div.classList.add('end');
+                        div.textContent = userAnswer || '★';
+                        // 允许在初始状态点击终点作答
+                        if (stepIndex === 0 && !pathState.moving && !hasAnswered) {
+                            div.style.cursor = 'pointer';
+                            div.onclick = () => openSelectModal(null);
+                        }
+                    } else if (onPath.has(cellKey)) {
+                        div.classList.add('path');
+                        // 回填用户选择的点数
+                        if (cellAnswers[cellKey]) {
+                            div.textContent = cellAnswers[cellKey];
+                            div.style.color = '#E65100'; // 回填点数颜色
+                            div.style.background = '#FFE0B2';
+                        }
+                        // 只有在初始状态未作答前，允许点击中间路径选择点数
+                        if (stepIndex === 0 && !pathState.moving && !hasAnswered) {
+                            div.style.cursor = 'pointer';
+                            div.onclick = () => openSelectModal(cellKey);
+                        }
+                    } else {
+                        div.classList.add('empty');
+                    }
+                    
+                    if (cur && cur.x === i && cur.y === j) {
+                        div.classList.add('current');
+                    }
+                    gridEl.appendChild(div);
+                }
+            }
+        }
+
+
+        // ==================== 3D 场景与动画 ====================
+        function initThreeJS() {
+            const canvas = document.getElementById('c');
+            renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+
+
+            scene = new THREE.Scene();
+            
+            // 5x5 的场景相机位置，倾斜视角以看到 3 个面
+            camera = new THREE.PerspectiveCamera(40, canvas.clientWidth / canvas.clientHeight, 0.1, 100);
+            camera.position.set(5.5, 6.5, 7.5);
+            camera.lookAt(2, 0, 2);
+
+
+            const light = new THREE.DirectionalLight(0xffffff, 1.0); // 降低定向光强度，防止过曝
+            light.position.set(5, 8, 5);
+            scene.add(light);
+            scene.add(new THREE.AmbientLight(0xffffff, 0.4)); // 降低环境光强度，增加阴影对比度
+
+
+            const plane = new THREE.Mesh(
+                new THREE.PlaneGeometry(10, 10),
+                new THREE.MeshBasicMaterial({ color: 0x1e293b })
+            );
+            plane.rotation.x = -Math.PI / 2;
+            plane.position.y = -0.5;
+            scene.add(plane);
+            
+            const gridHelper = new THREE.GridHelper(5, 5, 0x475569, 0x334155);
+            gridHelper.position.set(2, -0.49, 2);
+            scene.add(gridHelper);
+
+
+            // 初始化 3D 路径组
+            pathTilesGroup = new THREE.Group();
+            scene.add(pathTilesGroup);
+
+
+            diceGroup = new THREE.Group();
+            scene.add(diceGroup);
+
+
+            const geo = new THREE.BoxGeometry(1, 1, 1);
+            dice = new THREE.Mesh(geo, []);
+            diceGroup.add(dice);
+
+
+            window.addEventListener('resize', () => {
+                camera.aspect = canvas.clientWidth / canvas.clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+            });
+
+
+            requestAnimationFrame(animate);
+        }
+
+
+        function animate(time) {
+            requestAnimationFrame(animate);
+            TWEEN.update(time);
+            renderer.render(scene, camera);
+        }
+
+
+        function cellToWorld(x, y) { return new THREE.Vector3(x, 0, y); }
+
+
+        function renderPath3D(path, currentStep = 0) {
+            // 清除旧路径
+            while (pathTilesGroup.children.length > 0) {
+                const child = pathTilesGroup.children[0];
+                pathTilesGroup.remove(child);
+                child.geometry.dispose();
+                child.material.dispose();
+            }
+
+
+            const tileGeo = new THREE.PlaneGeometry(0.9, 0.9);
+            // 绘制路径中的每一个格子
+            path.cells.forEach((cell, index) => {
+                let color = 0xFFCC80; // 默认路径颜色
+                if (index === 0) color = 0x4CAF50; // 起点绿色
+                else if (index === path.cells.length - 1) color = 0xEF9A9A; // 终点红色
+                
+                // 当前走到的格子高亮
+                if (index === currentStep) color = 0x2196F3; 
+
+
+                const tileMat = new THREE.MeshBasicMaterial({ color: color, side: THREE.DoubleSide });
+                const tile = new THREE.Mesh(tileGeo, tileMat);
+                tile.rotation.x = -Math.PI / 2;
+                tile.position.set(cell.x, -0.48, cell.y); // 比平面稍高一点，但在网格线下面
+                pathTilesGroup.add(tile);
+            });
+        }
+
+
+        async function doStep(direction) {
+            if (!pathState.path || pathState.moving) return;
+            const i = pathState.stepIndex;
+            
+            let targetIndex;
+            if (direction === 1) {
+                if (i >= pathState.path.cells.length - 1) return;
+                targetIndex = i + 1;
+            } else {
+                if (i <= 0) return;
+                targetIndex = i - 1;
+            }
+
+
+            const a = pathState.path.cells[i];
+            const b = pathState.path.cells[targetIndex];
+            const dx = b.x - a.x;
+            const dy = b.y - a.y;
+
+
+            let worldDir = '+X';
+            if (dx === 1) worldDir = '+X';
+            else if (dx === -1) worldDir = '-X';
+            else if (dy === 1) worldDir = '+Z';
+            else worldDir = '-Z';
+
+
+            const nextState = applyRollByWorldDir(diceState, worldDir);
+            const toPos = cellToWorld(b.x, b.y);
+
+
+            pathState.moving = true;
+
+
+            const pivot = new THREE.Object3D();
+            pivot.position.copy(diceGroup.position);
+            scene.add(pivot);
+            
+            diceGroup.position.set(0, 0, 0);
+            pivot.add(diceGroup);
+
+
+            const { axis, angle } = axisAngleForWorldDir(worldDir);
+            const startQuat = diceGroup.quaternion.clone();
+            const endQuat = new THREE.Quaternion().setFromAxisAngle(axis, angle).multiply(startQuat);
+
+
+            return new Promise((resolve) => {
+                const animData = { t: 0 };
+                const startPos = new THREE.Vector3(0, 0, 0);
+                const targetRelPos = toPos.clone().sub(pivot.position);
+
+
+                new TWEEN.Tween(animData)
+                    .to({ t: 1 }, 400)
+                    .easing(TWEEN.Easing.Quadratic.Out)
+                    .onUpdate(() => {
+                        THREE.Quaternion.slerp(startQuat, endQuat, diceGroup.quaternion, animData.t);
+                        diceGroup.position.lerpVectors(startPos, targetRelPos, animData.t);
+                        // 增加抛物线起伏，模拟物理翻滚时的重心升高
+                        diceGroup.position.y = Math.sin(animData.t * Math.PI) * 0.21;
+                    })
+                    .onComplete(() => {
+                        const worldPos = new THREE.Vector3();
+                        const worldQuat = new THREE.Quaternion();
+                        diceGroup.getWorldPosition(worldPos);
+                        diceGroup.getWorldQuaternion(worldQuat);
+
+
+                        scene.add(diceGroup);
+                        diceGroup.position.copy(worldPos);
+                        diceGroup.quaternion.copy(worldQuat);
+                        scene.remove(pivot);
+
+
+                        diceState = nextState;
+                        pathState.stepIndex = targetIndex;
+                        renderGrid(pathState.path, pathState.stepIndex);
+                        renderPath3D(pathState.path, pathState.stepIndex); // 更新 3D 路径高亮
+                        pathState.moving = false;
+
+
+                        resolve();
+                    })
+                    .start();
+            });
+        }
+
+
+        // ==================== 游戏交互逻辑 ====================
+        function calculateFinalAnswer(startState, path) {
+            let s = { ...startState };
+            for (let i = 0; i < path.cells.length - 1; i++) {
+                const a = path.cells[i];
+                const b = path.cells[i + 1];
+                let worldDir = '+X';
+                if (b.x - a.x === 1) worldDir = '+X';
+                else if (b.x - a.x === -1) worldDir = '-X';
+                else if (b.y - a.y === 1) worldDir = '+Z';
+                else worldDir = '-Z';
+                s = applyRollByWorldDir(s, worldDir);
+            }
+            return s.top;
+        }
+
+
+        function newQuestion() {
+            hasAnswered = false;
+            userAnswer = null;
+            cellAnswers = {}; // 重置格子填写点数
+            currentSelectingCell = null;
+            document.getElementById('prevBtn').classList.remove('active');
+            document.getElementById('nextBtn').classList.remove('active');
+
+
+            pathState.path = generatePath({ w: 5, h: 5, minLen: 3, maxLen: 6 });
+            pathState.stepIndex = 0;
+            pathState.moving = false;
+            
+            diceState = generateRandomDiceState();
+            updateDiceMaterials();
+            
+            const wp = cellToWorld(pathState.path.start.x, pathState.path.start.y);
+            diceGroup.position.copy(wp);
+            diceGroup.rotation.set(0, 0, 0);
+            
+            renderGrid(pathState.path, 0);
+            renderPath3D(pathState.path); // 同时在 3D 场景中渲染路径
+            correctAnswer = calculateFinalAnswer(diceState, pathState.path);
+        }
+
+
+        function showToast(msg) {
+            let toast = document.getElementById('toast');
+            if (!toast) {
+                toast = document.createElement('div');
+                toast.id = 'toast';
+                toast.className = 'toast';
+                document.body.appendChild(toast);
+            }
+            toast.textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2000);
+        }
+
+
+        async function onPrevClick() {
+            if (!hasAnswered) {
+                showToast('请先点击下方路径终点 ★进行作答');
+                return;
+            }
+            if (pathState.moving) return;
+            if (pathState.stepIndex === 0) {
+                showToast('已在起点位置');
+                return;
+            }
+            playSound('roll');
+            await doStep(-1);
+        }
+
+
+        async function onNextClick() {
+            if (!hasAnswered) {
+                showToast('请先点击下方路径终点 ★进行作答');
+                return;
+            }
+            if (pathState.moving) return;
+            if (pathState.stepIndex === pathState.path.cells.length - 1) {
+                showToast('已在终点位置');
+                return;
+            }
+            playSound('roll');
+            await doStep(1);
+            
+            if (pathState.stepIndex === pathState.path.cells.length - 1) {
+                setTimeout(() => showFinalResultModal(), 300);
+            }
+        }
+
+
+        function handleAnswer(val) {
+            if (currentSelectingCell !== null) {
+                // 如果是中间路径块
+                cellAnswers[currentSelectingCell] = val;
+                closeSelectModal();
+                renderGrid(pathState.path, pathState.stepIndex);
+                return;
+            }
+
+
+            // 如果是终点作答
+            closeSelectModal();
+            hasAnswered = true;
+            userAnswer = val;
+            
+            document.getElementById('prevBtn').classList.add('active');
+            document.getElementById('nextBtn').classList.add('active');
+            
+            renderGrid(pathState.path, pathState.stepIndex); // 更新以取消高亮和光标
+            
+            showToast('点击「下一步」开始推理');
+        }
+
+
+        function showFinalResultModal() {
+            const isCorrect = (userAnswer === correctAnswer);
+            const modal = document.getElementById('resultModal');
+            const content = document.getElementById('modalContent');
+            const icon = document.getElementById('modalIcon');
+            const title = document.getElementById('modalTitle');
+            const msg = document.getElementById('modalMessage');
+            const btns = document.getElementById('modalButtons');
+            
+            content.className = `modal-content ${isCorrect ? 'success' : 'error'}`;
+            
+            if (isCorrect) {
+                playSound('success');
+                createParticles(30);
+                icon.textContent = '🎉';
+                title.textContent = '太棒了！';
+                const msgs = ['你答对了！', '真厉害！', '你真聪明！'];
+                msg.textContent = msgs[Math.floor(Math.random() * msgs.length)];
+                btns.innerHTML = '<button class="modal-btn primary" onclick="handleNextQuestion()">下一题</button>';
+            } else {
+                playSound('error');
+                icon.textContent = '🤔';
+                title.textContent = '很遗憾！';
+                msg.textContent = `你答错了，正确答案是 ${correctAnswer}`;
+                btns.innerHTML = `
+                    <button class="modal-btn secondary" onclick="resetToStart()">再看看</button>
+                    <button class="modal-btn primary" onclick="handleNextQuestion()">下一题</button>
+                `;
+            }
+            modal.classList.add('active');
+        }
+
+
+        function hideModal() { document.getElementById('resultModal').classList.remove('active'); }
+        function handleNextQuestion() { hideModal(); newQuestion(); }
+        
+        async function resetToStart() {
+            hideModal();
+            // 如果已经在起点或者正在移动，则忽略
+            if (pathState.stepIndex === 0 || pathState.moving) return;
+
+
+            pathState.moving = true;
+            
+            // 计算需要回退的步数
+            const stepsToBack = pathState.stepIndex;
+            
+            for (let k = 0; k < stepsToBack; k++) {
+                const i = pathState.stepIndex;
+                const targetIndex = i - 1;
+                
+                const a = pathState.path.cells[i];
+                const b = pathState.path.cells[targetIndex];
+                const dx = b.x - a.x;
+                const dy = b.y - a.y;
+
+
+                let worldDir = '+X';
+                if (dx === 1) worldDir = '+X';
+                else if (dx === -1) worldDir = '-X';
+                else if (dy === 1) worldDir = '+Z';
+                else worldDir = '-Z';
+
+
+                const nextState = applyRollByWorldDir(diceState, worldDir);
+                const toPos = cellToWorld(b.x, b.y);
+
+
+                const pivot = new THREE.Object3D();
+                pivot.position.copy(diceGroup.position);
+                scene.add(pivot);
+                
+                diceGroup.position.set(0, 0, 0);
+                pivot.add(diceGroup);
+
+
+                const { axis, angle } = axisAngleForWorldDir(worldDir);
+                const startQuat = diceGroup.quaternion.clone();
+                const endQuat = new THREE.Quaternion().setFromAxisAngle(axis, angle).multiply(startQuat);
+
+
+                await new Promise((resolve) => {
+                    const animData = { t: 0 };
+                    const startPos = new THREE.Vector3(0, 0, 0);
+                    const targetRelPos = toPos.clone().sub(pivot.position);
+
+
+                    new TWEEN.Tween(animData)
+                        .to({ t: 1 }, 200) // 快速回退动画，时间设为 200ms
+                        .easing(TWEEN.Easing.Quadratic.Out)
+                        .onUpdate(() => {
+                            THREE.Quaternion.slerp(startQuat, endQuat, diceGroup.quaternion, animData.t);
+                            diceGroup.position.lerpVectors(startPos, targetRelPos, animData.t);
+                            diceGroup.position.y = Math.sin(animData.t * Math.PI) * 0.21;
+                        })
+                        .onComplete(() => {
+                            const worldPos = new THREE.Vector3();
+                            const worldQuat = new THREE.Quaternion();
+                            diceGroup.getWorldPosition(worldPos);
+                            diceGroup.getWorldQuaternion(worldQuat);
+
+
+                            scene.add(diceGroup);
+                            diceGroup.position.copy(worldPos);
+                            diceGroup.quaternion.copy(worldQuat);
+                            scene.remove(pivot);
+
+
+                            diceState = nextState;
+                            pathState.stepIndex = targetIndex;
+                            renderGrid(pathState.path, pathState.stepIndex);
+                            renderPath3D(pathState.path, pathState.stepIndex);
+                            resolve();
+                        })
+                        .start();
+                });
+            }
+            pathState.moving = false;
+        }
+
+
+        // ==================== 音效与周边 ====================
+        function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                const audio = new Audio(audioData[type]);
+                audio.volume = 0.5;
+                audio.play().catch(e => {});
+            } catch(e){}
+        }
+
+
+        function createParticles(count = 20) {
+            const container = document.getElementById('particles');
+            container.innerHTML = '';
+            for (let i = 0; i < count; i++) {
+                const p = document.createElement('div');
+                p.className = 'particle';
+                p.style.left = Math.random() * 100 + '%';
+                p.style.top = '-10px';
+                p.style.backgroundColor = ['#FF9800', '#4CAF50', '#2196F3', '#E65100'][Math.floor(Math.random() * 4)];
+                p.style.animationDelay = Math.random() * 0.5 + 's';
+                container.appendChild(p);
+                setTimeout(() => p.remove(), 1500);
+            }
+        }
+
+
+        // 按钮绑定
+        document.querySelectorAll('.answer-btn').forEach(btn => {
+            btn.addEventListener('click', () => handleAnswer(parseInt(btn.dataset.value)));
+        });
+
+
+        // 平台通信标准
+        window.addEventListener('message', function(event) {
+            if (event.data.type === 'SEND_JSON_DATA') startApp(event.data.payload);
+        });
+        window.parent.postMessage({ type: 'GET_JSON_DATA' }, '*');
+        function startApp(payload) { console.log('Received payload:', payload); }
+
+
+        // 启动
+        initThreeJS();
+        newQuestion();
+    </script>
+</body>
+</html>

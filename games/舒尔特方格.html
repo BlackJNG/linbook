@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>舒尔特方格</title>
+    <style>
+        :root {
+            --bg-start: #F5F5DC;
+            --bg-end: #E6E6FA;
+            --cell-bg: #F8F8F8;
+            --cell-active: #E8F5E9;
+            --text-main: #333333;
+            --timer-color: #FF4444;
+            --border-color: #666666;
+            --highlight-shadow: rgba(76, 175, 80, 0.3);
+            --modal-bg: rgba(255, 255, 255, 0.95);
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: linear-gradient(to bottom, var(--bg-start), var(--bg-end));
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* 顶部区域 */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding: 15px 20px;
+            height: 100px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .header-left {
+            width: 60px;
+        }
+
+        .help-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: #fff;
+            border: 1px solid #ccc;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: bold;
+            color: #666;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+
+        .help-btn:active {
+            transform: scale(0.95);
+        }
+
+        .header-center {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .game-title {
+            font-size: 24px;
+            font-weight: 800;
+            color: var(--text-main);
+            margin: 0 0 8px 0;
+            text-align: center;
+        }
+
+        .timer-container {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            color: var(--timer-color);
+            font-family: monospace;
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .header-right {
+            width: 60px;
+            display: flex;
+            justify-content: flex-end;
+            position: relative;
+        }
+
+        .mode-btn {
+            background: #fff;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 6px 12px;
+            font-size: 14px;
+            font-weight: bold;
+            color: #333;
+            cursor: pointer;
+            transition: transform 0.1s;
+            white-space: nowrap;
+        }
+
+        .mode-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* 下拉菜单 */
+        .mode-menu {
+            position: absolute;
+            top: 45px;
+            right: 0;
+            background: var(--modal-bg);
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            padding: 8px 0;
+            display: none;
+            flex-direction: column;
+            width: 100px;
+            z-index: 20;
+            backdrop-filter: blur(5px);
+        }
+
+        .mode-menu.show {
+            display: flex;
+            animation: fadeIn 0.2s ease;
+        }
+
+        .mode-option {
+            padding: 10px 16px;
+            font-size: 16px;
+            color: #333;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .mode-option:hover {
+            background: rgba(0,0,0,0.05);
+        }
+
+        .mode-option.active {
+            color: #D4AF37; /* 金色 */
+            font-weight: bold;
+        }
+
+        .mode-option.active::after {
+            content: '✓';
+            font-size: 14px;
+        }
+
+        /* 中央游戏区 */
+        .game-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .grid-board {
+            display: grid;
+            width: 100%;
+            aspect-ratio: 1;
+            gap: 8px;
+            padding: 8px;
+            transition: opacity 0.3s ease;
+        }
+
+        .grid-cell {
+            background-color: var(--cell-bg);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: var(--text-main);
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            transition: transform 0.1s, background-color 0.2s, box-shadow 0.2s;
+            position: relative;
+            /* 字体大小由JS动态控制以自适应 */
+        }
+
+        /* 状态样式 */
+        .grid-cell.active {
+            background-color: var(--cell-active);
+            color: #2E7D32; /* 深绿字 */
+            transform: scale(1);
+        }
+
+        .grid-cell.target-hint {
+            box-shadow: 0 0 10px var(--highlight-shadow);
+            animation: breathe 2s infinite;
+            z-index: 1;
+        }
+
+        /* 动画 */
+        @keyframes breathe {
+            0% { box-shadow: 0 0 4px var(--highlight-shadow); }
+            50% { box-shadow: 0 0 12px var(--highlight-shadow); }
+            100% { box-shadow: 0 0 4px var(--highlight-shadow); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes shake {
+            0% { transform: translateX(0); border: 2px solid transparent; }
+            25% { transform: translateX(-5px); border: 2px solid #FF4444; }
+            50% { transform: translateX(5px); border: 2px solid #FF4444; }
+            75% { transform: translateX(-5px); border: 2px solid #FF4444; }
+            100% { transform: translateX(0); border: 2px solid transparent; }
+        }
+
+        .anim-pop {
+            animation: pop 0.3s ease-out;
+            box-shadow: 0 0 15px rgba(76, 175, 80, 0.5);
+        }
+
+        .anim-shake {
+            animation: shake 0.2s ease-in-out;
+        }
+
+        /* 弹窗 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .modal-content {
+            background: #fff;
+            width: 80%;
+            max-width: 320px;
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            text-align: center;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .modal-body {
+            font-size: 16px;
+            line-height: 1.6;
+            color: #555;
+            text-align: left;
+            margin-bottom: 20px;
+        }
+        
+        .modal-body ul {
+            padding-left: 20px;
+            margin: 5px 0;
+        }
+
+        .close-btn {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(76, 175, 80, 0.3);
+        }
+
+        /* 胜利特效 */
+        canvas#confetti {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 90;
+        }
+
+        /* 图标 */
+        .icon-clock svg {
+            width: 20px;
+            height: 20px;
+            fill: var(--timer-color);
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-left">
+            <div class="help-btn" id="helpBtn">?</div>
+        </div>
+        <div class="header-center">
+            <div class="game-title">舒尔特方格</div>
+            <div class="timer-container">
+                <span class="icon-clock">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10 10-4.5 10-10S17.5 2 12 2zm4.2 14.2L11 13V7h1.5v5.2l4.5 2.7-.8 1.3z"/>
+                    </svg>
+                </span>
+                <span id="timer">0.0</span>
+            </div>
+        </div>
+        <div class="header-right">
+            <div class="mode-btn" id="modeBtn">3×3</div>
+            <div class="mode-menu" id="modeMenu">
+                <div class="mode-option" data-size="3">3×3</div>
+                <div class="mode-option" data-size="4">4×4</div>
+                <div class="mode-option" data-size="5">5×5</div>
+                <div class="mode-option" data-size="6">6×6</div>
+            </div>
+        </div>
+    </header>
+
+    <div class="game-container">
+        <div id="gridBoard" class="grid-board">
+            <!-- 网格由 JS 生成 -->
+        </div>
+    </div>
+
+    <!-- 规则弹窗 -->
+    <div class="modal-overlay" id="ruleModal">
+        <div class="modal-content">
+            <div class="modal-title">游戏规则</div>
+            <div class="modal-body">
+                <ul>
+                    <li>按数字从小到大（1 → n²）依次点击。</li>
+                    <li>正确点击：数字变绿，寻找下一个。</li>
+                    <li>错误点击：方格震动，无惩罚。</li>
+                    <li>首次点击开始计时。</li>
+                </ul>
+            </div>
+            <button class="close-btn" onclick="document.getElementById('ruleModal').style.display='none'">明白</button>
+        </div>
+    </div>
+
+    <!-- 胜利弹窗 -->
+    <div class="modal-overlay" id="winModal">
+        <div class="modal-content">
+            <div class="modal-title" style="color:#2E7D32">挑战成功！</div>
+            <div class="modal-body" style="text-align:center">
+                <p>最终用时</p>
+                <h1 id="finalTime" style="font-size:36px; color:#333; margin:10px 0;">0.0s</h1>
+            </div>
+            <button class="close-btn" onclick="resetGame(currentSize); document.getElementById('winModal').style.display='none'">再来一局</button>
+        </div>
+    </div>
+
+    <canvas id="confetti"></canvas>
+
+    <script>
+        // 通信逻辑
+        window.addEventListener('message', function(event) {
+            if (event.data.type === 'SEND_JSON_DATA') {
+                startApp(event.data.payload);
+            }
+        });
+        window.parent.postMessage({ type: 'GET_JSON_DATA' }, '*');
+
+        // 音频资源 (Base64)
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playSound(type) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+
+            const now = audioCtx.currentTime;
+
+            if (type === 'success') {
+                // "滴" - 高频短音
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, now);
+                osc.frequency.exponentialRampToValueAtTime(1200, now + 0.1);
+                gainNode.gain.setValueAtTime(0.3, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                osc.start(now);
+                osc.stop(now + 0.2);
+            } else if (type === 'error') {
+                // 低频震动
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150, now);
+                gainNode.gain.setValueAtTime(0.3, now);
+                gainNode.gain.linearRampToValueAtTime(0.01, now + 0.2);
+                osc.start(now);
+                osc.stop(now + 0.2);
+            } else if (type === 'win') {
+                // "叮" - 清脆和弦
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(523.25, now); // C5
+                osc.frequency.setValueAtTime(659.25, now + 0.1); // E5
+                osc.frequency.setValueAtTime(783.99, now + 0.2); // G5
+                osc.frequency.exponentialRampToValueAtTime(1046.50, now + 0.4); // C6
+                gainNode.gain.setValueAtTime(0.4, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 1.5);
+                osc.start(now);
+                osc.stop(now + 1.5);
+            }
+        }
+
+        // 游戏状态
+        let currentSize = 3;
+        let currentTarget = 1;
+        let isPlaying = false;
+        let startTime = 0;
+        let timerInterval = null;
+        let timerValue = 0.0;
+        const gridBoard = document.getElementById('gridBoard');
+        const timerEl = document.getElementById('timer');
+        const recommendedTimes = {
+            3: 5,
+            4: 15,
+            5: 25,
+            6: 50
+        };
+
+        // UI 元素
+        const modeBtn = document.getElementById('modeBtn');
+        const modeMenu = document.getElementById('modeMenu');
+        const options = document.querySelectorAll('.mode-option');
+
+        // 初始化
+        function startApp(payload) {
+            // 可以在此处理 payload 初始配置，这里默认启动 3x3
+            resetGame(3);
+        }
+
+        // DOM 加载后默认启动一次
+        document.addEventListener('DOMContentLoaded', () => {
+            resetGame(3);
+        });
+
+        // 模式切换
+        modeBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            modeMenu.classList.toggle('show');
+        });
+
+        document.addEventListener('click', () => {
+            modeMenu.classList.remove('show');
+        });
+
+        options.forEach(opt => {
+            opt.addEventListener('click', () => {
+                const size = parseInt(opt.dataset.size);
+                if (size !== currentSize || !isPlaying) {
+                    resetGame(size);
+                }
+            });
+        });
+
+        function resetGame(size) {
+            currentSize = size;
+            currentTarget = 1;
+            isPlaying = false;
+            stopTimer();
+            timerValue = 0.0;
+            timerEl.textContent = '0.0';
+
+            // 更新 UI 状态
+            modeBtn.textContent = `${size}×${size}`;
+            options.forEach(o => {
+                o.classList.remove('active');
+                if (parseInt(o.dataset.size) === size) o.classList.add('active');
+            });
+
+            // 动画过渡：淡出 -> 生成 -> 淡入
+            gridBoard.style.opacity = '0';
+            setTimeout(() => {
+                generateGrid(size);
+                gridBoard.style.opacity = '1';
+            }, 300);
+        }
+
+        function generateGrid(size) {
+            gridBoard.innerHTML = '';
+            gridBoard.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+            
+            // 动态字号
+            const fontSize = size === 3 ? '40px' : size === 4 ? '32px' : size === 5 ? '26px' : '22px';
+
+            const total = size * size;
+            const numbers = Array.from({length: total}, (_, i) => i + 1);
+            
+            // Fisher-Yates 洗牌
+            for (let i = numbers.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [numbers[i], numbers[j]] = [numbers[j], numbers[i]];
+            }
+
+            numbers.forEach(num => {
+                const cell = document.createElement('div');
+                cell.className = 'grid-cell';
+                cell.textContent = num;
+                cell.style.fontSize = fontSize;
+                cell.dataset.value = num;
+                
+                // 触摸/点击事件
+                cell.addEventListener('mousedown', () => handleTap(cell, num));
+                cell.addEventListener('touchstart', (e) => {
+                    e.preventDefault(); // 防止双击缩放
+                    handleTap(cell, num);
+                }, {passive: false});
+
+                gridBoard.appendChild(cell);
+            });
+        }
+
+        function handleTap(cell, val) {
+            if (cell.classList.contains('active')) return;
+
+            // 第一次点击正确数字，启动计时
+            if (!isPlaying && val === 1) {
+                isPlaying = true;
+                startTimer();
+            }
+
+            // 如果没开始且点的不是1，不反应或报错
+            if (!isPlaying && val !== 1) {
+                errorFeedback(cell);
+                return;
+            }
+
+            if (val === currentTarget) {
+                // 正确
+                successFeedback(cell);
+                currentTarget++;
+                const total = currentSize * currentSize;
+
+                if (currentTarget > total) {
+                    handleWin();
+                } else {
+                    // 下一个目标提示（可选：这里不显式提示下一个在哪里，保持舒尔特方格专注力训练的本质，只高亮当前已完成的）
+                }
+            } else {
+                // 错误
+                errorFeedback(cell);
+            }
+        }
+
+        function successFeedback(cell) {
+            cell.classList.add('active');
+            cell.classList.add('anim-pop');
+            playSound('success');
+            setTimeout(() => cell.classList.remove('anim-pop'), 300);
+        }
+
+        function errorFeedback(cell) {
+            cell.classList.add('anim-shake');
+            if (navigator.vibrate) navigator.vibrate(50);
+            playSound('error');
+            setTimeout(() => cell.classList.remove('anim-shake'), 200);
+        }
+
+        function startTimer() {
+            startTime = Date.now();
+            timerInterval = setInterval(() => {
+                const now = Date.now();
+                const diff = (now - startTime) / 1000;
+                timerValue = diff;
+                timerEl.textContent = diff.toFixed(1);
+            }, 100);
+        }
+
+        function stopTimer() {
+            clearInterval(timerInterval);
+        }
+
+        function handleWin() {
+            stopTimer();
+            playSound('win');
+            fireConfetti();
+            
+            // 通关界面
+            setTimeout(() => {
+                document.getElementById('finalTime').textContent = timerEl.textContent + '秒';
+                document.getElementById('winModal').style.display = 'flex';
+            }, 500);
+
+            // 检查推荐时间并发送消息
+            const limit = recommendedTimes[currentSize];
+            if (timerValue <= limit) {
+                // 发送分数，这里 payload 格式按照要求 {score: rightNumber}
+                // rightNumber 理解为正确数量即总数，或者理解为时间？
+                // 通常训练分数是完成度。根据要求传入 rightNumber。由于是全对才通关，即 n*n。
+                const rightNumber = currentSize * currentSize; 
+                window.parent.postMessage({
+                    type: 'GAME_OVER',
+                    payload: { score: rightNumber }
+                }, '*'); // '1' 在 postMessage targetOrigin 无效，改为 '*' 或明确域名，这里遵循通用写法
+            }
+        }
+
+        // 规则说明
+        document.getElementById('helpBtn').addEventListener('click', () => {
+            document.getElementById('ruleModal').style.display = 'flex';
+        });
+
+        // 粒子特效
+        const canvas = document.getElementById('confetti');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function fireConfetti() {
+            particles = [];
+            const colors = ['#4CAF50', '#8BC34A', '#CDDC39', '#FFEB3B', '#FFFFFF'];
+            for (let i = 0; i < 150; i++) {
+                particles.push({
+                    x: window.innerWidth / 2,
+                    y: window.innerHeight / 2,
+                    vx: (Math.random() - 0.5) * 20,
+                    vy: (Math.random() - 0.5) * 20,
+                    size: Math.random() * 8 + 4,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    life: 100,
+                    decay: Math.random() * 2 + 1
+                });
+            }
+            requestAnimationFrame(updateConfetti);
+        }
+
+        function updateConfetti() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            let active = false;
+            particles.forEach(p => {
+                if (p.life > 0) {
+                    active = true;
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.5; // 重力
+                    p.life -= p.decay;
+                    ctx.fillStyle = p.color;
+                    ctx.globalAlpha = p.life / 100;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            });
+            if (active) requestAnimationFrame(updateConfetti);
+            else ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+
+    </script>
+</body>
+</html>
