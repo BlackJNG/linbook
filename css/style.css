@@ -123,7 +123,7 @@ button{cursor:pointer}
 .book-fav .ic-svg{width:15px;height:15px;filter:none}
 .book-fav.on .ic-svg{color:var(--pink)}
 .book-info{padding:11px 12px 13px}
-.book-name{font-size:13px;font-weight:800;line-height:1.4;height:36px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.book-name{font-size:13px;font-weight:800;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .book-author{font-size:11px;color:var(--ink2);margin-top:5px;display:flex;justify-content:space-between;align-items:center}
 .book-author .edit{color:var(--blue);font-size:11px;font-weight:700}
 .load-more-wrap{text-align:center;padding:18px 0 4px}
@@ -174,11 +174,13 @@ button{cursor:pointer}
 /* ---------- 拼一拼 ---------- */
 .quiz-card{background:linear-gradient(160deg,#FFF,#FFF6EE);border-radius:24px;padding:28px 20px;text-align:center;box-shadow:var(--shadow)}
 .quiz-title{font-size:14px;color:var(--ink2);margin-bottom:20px;font-weight:700}
-.quiz-formula{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:22px}
-.quiz-block{width:70px;height:70px;border-radius:16px;display:grid;place-items:center;font-size:32px;font-weight:900;color:#fff;box-shadow:0 6px 14px rgba(0,0,0,.1)}
+.quiz-formula{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:22px;flex-wrap:nowrap}
+.quiz-block{width:84px;height:84px;border-radius:20px;display:grid;place-items:center;font-size:36px;font-weight:900;color:#fff;box-shadow:0 6px 14px rgba(0,0,0,.12);flex:0 0 auto;letter-spacing:.5px}
 .quiz-block.s{background:linear-gradient(135deg,#B39DDB,#7B68C8)}
 .quiz-block.y{background:linear-gradient(135deg,#4FACFE,#3B82D6)}
-.quiz-plus,.quiz-eq{font-size:24px;font-weight:900;color:var(--ink2)}
+.quiz-block.full{background:linear-gradient(135deg,#FF9A3C,#FF6B3D);color:#fff;font-size:34px}
+.quiz-plus,.quiz-eq{font-size:22px;font-weight:900;color:var(--ink2);flex:0 0 auto}
+@media(max-width:360px){.quiz-block{width:68px;height:68px;font-size:28px}.quiz-block.full{font-size:26px}.quiz-plus,.quiz-eq{font-size:18px}.quiz-formula{gap:5px}}
 .quiz-emoji{height:70px;margin-bottom:10px;display:flex;align-items:center;justify-content:center}
 .quiz-emoji .ic-svg{width:66px;height:66px}
 .quiz-word{font-size:30px;font-weight:900;color:var(--orange-d);margin-bottom:6px}
@@ -333,7 +335,7 @@ button{cursor:pointer}
 .cover-ph{width:100%;height:100%;place-items:center;color:#fff}
 .cover-ph .ic-svg{width:54px;height:54px;filter:drop-shadow(0 4px 4px rgba(0,0,0,.18))}
 .book-cover img{object-fit:cover}
-.book-ep{position:absolute;top:8px;right:44px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;padding:2px 7px;border-radius:10px;z-index:2}
+.book-ep{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;padding:3px 8px;border-radius:10px;z-index:2;line-height:1.2}
 .mini-cover{position:relative;overflow:hidden}
 .mini-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
 .mini-ph{position:absolute;inset:0;display:grid;place-items:center;color:#fff}

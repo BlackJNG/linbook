@@ -126,9 +126,9 @@ function playAudio(url,seq,onError,onDone){
   a.src=url;a.playbackRate=ttsRate;
   ttsAudio=a;
   let settled=false;
-  const timer=setTimeout(()=>{ // 卡住兜底：3秒无结果就降级下一路
+  const timer=setTimeout(()=>{ // 卡住兜底：6秒无结果就降级下一路（在线TTS首次加载偏慢）
     if(!settled){settled=true;try{a.pause()}catch(e){};onError&&onError()}
-  },3000);
+  },6000);
   a.onended=()=>{ if(settled)return; settled=true; clearTimeout(timer); onDone&&onDone(); };
   a.onerror=()=>{ if(settled)return; settled=true; clearTimeout(timer); onError&&onError(); };
   const p=a.play();
@@ -157,19 +157,46 @@ function stopSpeak(){
 }
 
 // 统一入口：点读/拼音/读标题/全文朗读都走这里
+// 策略：以浏览器原生 speechSynthesis 为主（零网络依赖、必出声），
+// 逐句用 utterance 的 onend 串联，避免 new Audio() 在异步回调里被自动播放策略拦截。
 function speak(text,opts={}){
-  if(!text){return}
+  if(!text)return;
   stopSpeak();
   ttsRate=opts.rate||state.rate||1;
-  const segs=splitText(text);
+  const segs=splitText(String(text));
+  if(!segs.length)segs.push(String(text));
   const seq=ttsSeq;
-  const next=()=>{
+  const speakSeq=(i)=>{
     if(seq!==ttsSeq)return;
-    if(!ttsQueue.length){opts.onend&&opts.onend();return}
-    playSegment(ttsQueue.shift(),seq,next);
+    if(i>=segs.length){opts.onend&&opts.onend();return}
+    nativeSay(segs[i],seq,()=>speakSeq(i+1));
   };
-  ttsQueue=segs.slice(1);
-  playSegment(segs[0],seq,next);
+  speakSeq(0);
+}
+
+// 原生朗读单句：主动挑选中文 voice，onend/onerror 都推进队列，确保不卡死
+function nativeSay(text,seq,onDone){
+  if(!('speechSynthesis' in window)){
+    // 极老环境无原生 TTS：退回在线 TTS 兜底
+    playSegment(text,seq,()=>{},onDone);
+    return;
+  }
+  try{
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang='zh-CN';u.rate=ttsRate;u.pitch=1.05;
+    if(!voices.length&&'speechSynthesis' in window)voices=speechSynthesis.getVoices();
+    const v=(state.voiceURI&&voices.find(x=>x.voiceURI===state.voiceURI))
+      || voices.find(x=>/zh[-_]?CN/i.test(x.lang)) || voices.find(x=>/zh/i.test(x.lang));
+    if(v)u.voice=v;
+    let done=false;
+    const finish=()=>{if(done)return;done=true;onDone&&onDone()};
+    u.onend=finish;u.onerror=finish;
+    // 部分浏览器长句不会触发 onend，加一个按字数估算的兜底计时
+    const guard=Math.max(2500,text.length*260/ttsRate);
+    setTimeout(()=>{if(!done)finish()},guard);
+    speechSynthesis.speak(u);
+  }catch(e){onDone&&onDone()}
 }
 
 // 真人发音优先：命中 PINYIN_AUDIO 就直接播真人 mp3，失败才降级 TTS
@@ -199,12 +226,10 @@ function speakReal(text,opts={}){
   const done=()=>{if(settled)return;settled=true;opts.onend&&opts.onend()};
   const fallback=()=>{
     if(settled)return;settled=true;
-    // 真人音频失败：用要读的文字降级到在线TTS；若传入的是URL则用系统原生兜底读音节
-    const say=opts.fallbackText||(/^https?:\/\//i.test(String(text))?'':text);
+    // 真人音频失败：统一降级到原生朗读（speak 已改为原生实现，必出声）
+    const say=opts.fallbackText||opts.say||(/^https?:\/\//i.test(String(text))?'':text);
     if(say)speak(say,opts);
-    else if('speechSynthesis' in window){
-      try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(opts.say||''));u.lang='zh-CN';if(opts.say)speechSynthesis.speak(u)}catch(e){}
-    }
+    else opts.onend&&opts.onend();
   };
   a.onended=done;
   a.onerror=fallback;
@@ -278,7 +303,8 @@ function allBooks(){
     };
   });
   // 内置书（宝葫芦微信合集 + 6 个专项训练）+ 用户自建
-  const manual=state.books.filter(b=>!b.niuId).map(b=>({...b,key:'m_'+b.id,builtin:true}));
+  // 兼容旧数据：早期内置书用 tag 字段存分类（如"专项训练"），这里补回 cat
+  const manual=state.books.filter(b=>!b.niuId).map(b=>({...b,cat:b.cat||b.tag||'自建',key:'m_'+b.id,builtin:true}));
   return [...manual,...v2];
 }
 function niuEmoji(cat){
@@ -290,7 +316,8 @@ function hue(seed){const h=(seed*37)%360;return `hsl(${h},75%,68%)`}
 function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 
 function renderShelf(){
-  const cats=['全部',...new Set(V2.map(b=>b.cat))];
+  // 分类来源用 allBooks()（已兼容旧数据的 tag->cat），确保"专项训练"等分类可见
+  const cats=['全部',...new Set(allBooks().map(b=>b.cat).filter(Boolean))];
   $('#catChips').innerHTML=cats.map(c=>`<button class="chip ${state.cat===c?'active':''}" data-cat="${c}">${c}</button>`).join('');
   $('#catChips').querySelectorAll('.chip').forEach(el=>el.onclick=()=>{state.cat=el.dataset.cat;state.visible=24;renderShelf()});
   $('#btnToggleFav').classList.toggle('on',state.favOnly);
@@ -315,7 +342,7 @@ function renderShelf(){
       <div class="book-cover" style="background:${bg}">
         ${cover}${badge}
         <span class="book-tag">${esc(b.cat||'绘本')}</span>
-        <button class="book-fav ${isFav?'on':''}" data-fav="${b.key}">${icon('heart')}</button>
+        <button class="book-fav ${isFav?'on':''}" data-fav="${b.key}" aria-label="${isFav?'取消收藏':'加入收藏'}">${icon(isFav?'heart':'heart-o')}</button>
       </div>
       <div class="book-info">
         <div class="book-name">${esc(b.title)}</div>
@@ -338,8 +365,25 @@ function renderShelf(){
 }
 function toggleFav(key){
   const i=state.favs.indexOf(key);
+  const nowFav=i<0;
   if(i>=0){state.favs.splice(i,1);toast('已取消收藏')}else{state.favs.push(key);toast('已加入收藏')}
-  DB.set('favs',state.favs);renderShelf();renderMe();
+  DB.set('favs',state.favs);
+  // 就地更新所有对应红心，避免整页重绘导致"刷新感"/滚动丢失
+  $$('[data-fav="'+CSS.escape(key)+'"]').forEach(btn=>{
+    btn.classList.toggle('on',nowFav);
+    btn.innerHTML=icon(nowFav?'heart':'heart-o');
+    btn.setAttribute('aria-label',nowFav?'取消收藏':'加入收藏');
+  });
+  const rf=$('#readerFav');
+  if(currentBook&&currentBook.key===key&&rf){rf.classList.toggle('on',nowFav);rf.innerHTML=icon('heart')}
+  // 仅当处于"只看收藏"视图时需要移除该卡；延迟到轻提示后重绘，保留滚动位置
+  if(state.favOnly){
+    const scroll=$('.pages').scrollTop;
+    renderShelf();
+    $('.pages').scrollTop=scroll;
+  }else{
+    $('#statFav')&&($('#statFav').textContent=state.favs.length);
+  }
 }
 
 // ---------- 阅读浮层 ----------
@@ -410,8 +454,8 @@ function openReader(b,isNiu){
     if(mixed){
       body=`
         <div class="reader-placeholder">${icon(b.emoji||niuEmoji(b.cat))}</div>
-        <div class="reader-hint"><b>${esc(b.title)}</b><br>此专项训练需要在新窗口打开（当前安全环境不支持内嵌）。</div>
-        <button class="btn-quiz speak" id="embedOpen" style="margin:12px auto">全屏打开训练 ↗</button>`;
+        <div class="reader-hint"><b>${esc(b.title)}</b><br>专项训练已去除微信打开限制，点下方按钮在新窗口即可开始。</div>
+        <button class="btn-quiz speak" id="embedOpen" style="margin:12px auto">新窗口打开训练 ↗</button>`;
     }else{
       body=`
         <div class="embed-tip">↓ 下方是原书页面，可直接点里面的题目/播放按钮 <span class="embed-open" id="embedOpen">全屏打开 ↗</span></div>
@@ -432,7 +476,12 @@ function openReader(b,isNiu){
   if(kind==='video'&&eps.length)bindVideoPlayer(eps);
   else if(kind==='audio'&&eps.length)bindAudioPlayer(eps);
   if(frame){
-    $('#embedOpen')&&$('#embedOpen').addEventListener('click',()=>{if(b.url)window.open(b.url,'_blank')});
+    // 新窗口优先打开已去遮罩的 prevew 链接（http 源站无 https，混合内容场景下唯一可用路径）；
+    // 打开失败或用户拦截时再退回原始链接
+    $('#embedOpen')&&$('#embedOpen').addEventListener('click',()=>{
+      const target=frame||b.url;
+      if(target){const w=window.open(target,'_blank');if(!w&&b.url&&b.url!==target)window.open(b.url,'_blank')}
+    });
   }
   state.recent=state.recent.filter(x=>x.key!==b.key);
   state.recent.unshift({key:b.key,title:b.title,emoji:b.emoji||niuEmoji(b.cat),url:b.url,time:Date.now()});
@@ -505,6 +554,13 @@ function renderGames(){
 }
 function openGame(g){
   if(!g)return;
+  // 在线工具（需登录/在线接口）直接新窗口打开，避免 iframe 跨域与微信遮罩
+  if(g.newtab){
+    const url=g.remote||g.url||'';
+    if(url){window.open(url,'_blank');toast('已在新窗口打开「'+g.name+'」')}
+    else toast('该工具暂不可用');
+    return;
+  }
   $('#gameTitle').textContent=g.name;
   const file=g.file||'';
   // 单文件版用数据URI不好内嵌，优先用原始URL；本地多文件版用相对路径

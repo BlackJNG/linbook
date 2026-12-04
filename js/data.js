@@ -66,43 +66,6 @@ const DEFAULT_BOOKS = [
     tag: '专项训练',
     url: ''
   },
-  {
-    id: 'b3',
-    title: '点读绘本 38（待补全书名）',
-    author: '书牛',
-    emoji: 'book',
-    color: ['#FFC371', '#FF5F6D'],
-    tag: '点读绘本',
-    url: 'https://n4.bookniu.com/pages/bookold/detail?type=20&id=38&random2=3418'
-  },
-  {
-    id: 'b4',
-    title: '绘本 423629（待补全书名）',
-    author: 'bookln',
-    emoji: 'rainbow',
-    color: ['#A18CD1', '#FBC2EB'],
-    tag: '有声绘本',
-    url: 'https://mp.bookln.cn/webappv2/book/home-tpgxcc.htm?id=423629&sign=6dd13f&_wxId=423629&_wxType=1&_wxSrc=1&_rand=1796299212399',
-    coverUrl: 'https://ytpan.bookln.cn/btpan/secure/stand/product/organize/4/23/275374044_20241104171244_0apq7.png'
-  },
-  {
-    id: 'b5',
-    title: '绘本 423630（待补全书名）',
-    author: 'bookln',
-    emoji: 'rocket',
-    color: ['#4FACFE', '#00F2FE'],
-    tag: '有声绘本',
-    url: 'https://mp.bookln.cn/webappv2/book/home-tpgxcu.htm?id=423630&sign=6ccbbf&_wxId=423630&_wxType=1&_wxSrc=1&_rand=1796299230735'
-  },
-  {
-    id: 'b6',
-    title: '绘本 423626（待补全书名）',
-    author: 'bookln',
-    emoji: 'star',
-    color: ['#F6D365', '#FDA085'],
-    tag: '有声绘本',
-    url: 'https://mp.bookln.cn/webappv2/book/home-tpgxd4.htm?id=423626&sign=d53800&_wxId=423626&_wxType=1&_wxSrc=1&_rand=1796299240823'
-  }
 ];
 
 // ---------- 2. 拼音数据：speech 字段是给浏览器 TTS 用的谐音汉字，保证读音准确 ----------

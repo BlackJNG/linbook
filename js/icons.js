@@ -20,6 +20,7 @@ const P = {
   book:'<path d="M12 6c-2-1.5-4.7-2-7-1.5v13c2.3-.5 5 .1 7 1.5 2-1.4 4.7-2 7-1.5v-13c-2.3-.5-5 .1-7 1.5z" fill="#FF9A5B"/><path d="M12 6v14" stroke="#fff" stroke-width="1.1"/>',
   star:'<path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9L12 2.5z" fill="#FFC93C"/>',
   heart:'<path d="M12 21s-8-4.9-8-10.5C4 7.5 6.2 5 9 5c1.3 0 2.4.6 3 1.5.6-.9 1.7-1.5 3-1.5 2.8 0 5 2.5 5 5.5C20 16.1 12 21 12 21z" fill="#FF5E8A"/>',
+  'heart-o':'<path d="M12 20.3s-7.3-4.5-7.3-9.8C4.7 8 6.6 6.2 9 6.2c1.3 0 2.4.6 3 1.5.6-.9 1.7-1.5 3-1.5 2.4 0 4.3 1.8 4.3 4.3 0 5.3-7.3 9.8-7.3 9.8z" fill="none" stroke="#FF5E8A" stroke-width="1.7" stroke-linejoin="round"/>',
   calendar:'<rect x="3" y="5" width="18" height="16" rx="3" fill="#43CEA2"/><path d="M7 3v4M17 3v4" stroke="#2FA37E" stroke-width="2" stroke-linecap="round"/><path d="M3 10h18" stroke="#fff" stroke-width="1.5"/><rect x="7" y="13" width="4" height="3" rx="1" fill="#fff"/><rect x="13" y="13" width="4" height="3" rx="1" fill="#fff"/>',
   rocket:'<path d="M12 2c3 2 4.5 5.5 4.5 9l-2 3h-5l-2-3C7.5 7.5 9 4 12 2z" fill="#4FACFE"/><circle cx="12" cy="9" r="2" fill="#fff" stroke="#3B82D6" stroke-width="1"/><path d="M9.5 14l-2 4 3-1.5M14.5 14l2 4-3-1.5" fill="#FF6B3D"/><path d="M11 17h2l-1 4z" fill="#FFC93C"/>',
   trophy:'<path d="M7 3h10v5c0 3-2 5-5 5s-5-2-5-5V3z" fill="#FFC93C"/><path d="M7 5H4v2c0 2 1.5 3.2 3 3.2M17 5h3v2c0 2-1.5 3.2-3 3.2" fill="none" stroke="#FF9A3C" stroke-width="1.6"/><path d="M10.5 13h3v3h-3zM8 19h8v2H8z" fill="#FF9A3C"/>',
