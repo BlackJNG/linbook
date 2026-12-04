@@ -27,7 +27,7 @@ async function loadData(){
 
 // ---------- 顶部导航 ----------
 function renderTabs(){
-  const tabs=[['books','书架'],['games','游戏'],['pinyin','拼音']];
+  const tabs=[['books','书架'],['games','学习'],['pinyin','拼音']];
   $('#tabs').innerHTML=tabs.map(([k,n])=>`<div class="tab ${k===state.view?'active':''}" data-tab="${k}">${n}</div>`).join('');
 }
 function switchView(v){
@@ -109,8 +109,8 @@ function renderGames(){
   $$('#gamesGrid .gcard').forEach(el=>el.onclick=()=>{
     const g=GAMES[+el.dataset.i];
     if(g.file)location.href=g.file;
-    else if(g.remote)window.open(g.remote,'_blank');
-    else toast('游戏资源未找到');
+    else if(g.remote||g.url)window.open(g.remote||g.url,'_blank');
+    else toast('工具资源未找到');
   });
   focusables=$$('.view.active .focus-target');state.focus=0;setFocus(0);
 }
