@@ -1,0 +1,3070 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="format-detection" content="telephone=no,email=no,address=no">
+  <title>斗兽棋 Jungle Chess</title>
+  <style>
+    :root {
+      --bg-paper: #f6efdf;
+      --bg-moss: #dbe5b1;
+      --bg-sun: #f0cf8b;
+      --panel: rgba(255, 248, 232, 0.9);
+      --ink: #2c2822;
+      --muted: #6e6557;
+      --wood: #6b4a36;
+      --wood-deep: #4f3628;
+      --land: #b9cf88;
+      --land-deep: #99b162;
+      --water: #79c6e3;
+      --water-deep: #4289aa;
+      --trap-blue: #9ec3d8;
+      --trap-red: #e6b18c;
+      --den-blue: #345f7c;
+      --den-red: #8a4d37;
+      --blue: #2f648a;
+      --blue-deep: #193f5b;
+      --red: #b85b40;
+      --red-deep: #7e3626;
+      --gold: #ffd768;
+      --line: rgba(72, 54, 42, 0.16);
+      --shadow: 0 18px 40px rgba(76, 55, 31, 0.16);
+      --radius-lg: 28px;
+      --radius-md: 20px;
+      --radius-sm: 14px;
+      --transition: 180ms ease;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      min-height: 100%;
+      width: 100%;
+      background-color: var(--bg-paper);
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+      width: 100%;
+      overflow-x: hidden;
+      font-family: "Avenir Next", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(255, 238, 190, 0.9), transparent 34%),
+        radial-gradient(circle at bottom right, rgba(121, 198, 227, 0.3), transparent 24%),
+        linear-gradient(180deg, var(--bg-paper), #efe5cf 44%, #e2d7be 100%);
+    }
+
+    body {
+      min-height: 100vh;
+      min-height: 100svh;
+      min-height: 100dvh;
+      padding:
+        max(18px, env(safe-area-inset-top))
+        10px
+        max(28px, env(safe-area-inset-bottom))
+        10px;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    body.modal-open {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    button,
+    summary {
+      font: inherit;
+      -webkit-tap-highlight-color: transparent;
+      tap-highlight-color: transparent;
+    }
+
+    .page {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      display: grid;
+      gap: 12px;
+    }
+
+    .hero,
+    .panel,
+    .board-shell {
+      background: var(--panel);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(113, 90, 63, 0.12);
+      box-shadow: var(--shadow);
+      border-radius: var(--radius-lg);
+    }
+
+    .hero {
+      padding: 20px 18px 18px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      right: -18%;
+      bottom: -52%;
+      width: 220px;
+      height: 220px;
+      border-radius: 999px;
+      background: radial-gradient(circle, rgba(255, 215, 104, 0.34), transparent 72%);
+      pointer-events: none;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: "Baskerville", "Times New Roman", "Source Han Serif SC", serif;
+      font-size: 32px;
+      line-height: 1.05;
+      letter-spacing: 0.01em;
+    }
+
+    .hero-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .rule-icon-btn {
+      width: 24px;
+      height: 24px;
+      flex: 0 0 auto;
+      border: 2px solid #aa5411;
+      border-radius: 999px;
+      background: rgba(255, 248, 232, 0.78);
+      color: #aa5411;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 10px 20px rgba(121, 102, 71, 0.12);
+      transition: transform var(--transition), box-shadow var(--transition), background var(--transition);
+      touch-action: manipulation;
+    }
+
+    .rule-icon-btn:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .rule-icon-mark {
+      font-size: 14px;
+      line-height: 1;
+      font-weight: 500;
+    }
+
+    .turn-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      width: fit-content;
+      background: rgba(255, 245, 218, 0.88);
+      color: var(--wood-deep);
+      box-shadow: inset 0 0 0 1px rgba(123, 90, 47, 0.1);
+      font-weight: 700;
+      transition: background var(--transition), color var(--transition), box-shadow var(--transition);
+    }
+
+    .turn-chip.user-turn {
+      background: linear-gradient(180deg, #fff2d9, #ffe2b8);
+      color: var(--red-deep);
+      box-shadow:
+        inset 0 0 0 1px rgba(186, 91, 64, 0.18),
+        0 8px 18px rgba(184, 91, 64, 0.14);
+    }
+
+    .turn-chip.ai-turn {
+      background: linear-gradient(180deg, #eef7fb, #d8ebf5);
+      color: var(--blue-deep);
+      box-shadow:
+        inset 0 0 0 1px rgba(47, 100, 138, 0.12),
+        0 8px 18px rgba(47, 100, 138, 0.12);
+    }
+
+    .turn-chip.end-turn {
+      background: linear-gradient(180deg, #f4eee3, #eadfcb);
+      color: var(--wood-deep);
+    }
+
+    .turn-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--gold);
+      box-shadow: 0 0 0 6px rgba(255, 215, 104, 0.18);
+    }
+
+    .status-grid {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .side-card {
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(180deg, rgba(255, 251, 241, 0.94), rgba(247, 238, 219, 0.9));
+      border: 1px solid rgba(106, 79, 53, 0.08);
+      min-height: 112px;
+      min-width: 0;
+    }
+
+    .side-card.active {
+      box-shadow: inset 0 0 0 2px rgba(255, 215, 104, 0.72);
+      transform: translateY(-1px);
+    }
+
+    .side-name {
+      margin: 0 0 8px;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .side-name.blue {
+      color: var(--blue);
+    }
+
+    .side-name.red {
+      color: var(--red);
+    }
+
+    .captured-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-height: 36px;
+    }
+
+    .captured-chip {
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      color: #fffef8;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+    }
+
+    .captured-chip.blue {
+      background: linear-gradient(180deg, var(--blue), var(--blue-deep));
+    }
+
+    .captured-chip.red {
+      background: linear-gradient(180deg, var(--red), var(--red-deep));
+    }
+
+    .stat-line {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .empty-captured {
+      margin: 0;
+      font-size: 12px;
+      color: rgba(110, 101, 87, 0.76);
+    }
+
+    .board-shell {
+      padding: 14px 12px 16px;
+    }
+
+    .board-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: start;
+      gap: 12px;
+      margin-bottom: 8px;
+      min-width: 0;
+    }
+
+    .board-head-copy {
+      min-width: 0;
+    }
+
+    .board-head-side {
+      display: flex;
+      justify-content: flex-end;
+      align-items: flex-start;
+      min-width: 0;
+    }
+
+    .board-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .board-subtitle {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .board-legend {
+      margin: 0 0 12px;
+    }
+
+    .legend-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(255, 251, 239, 0.84);
+      font-size: 11px;
+      color: var(--muted);
+      box-shadow: inset 0 0 0 1px rgba(111, 87, 62, 0.1);
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+    }
+
+    .legend-dot.water {
+      background: linear-gradient(180deg, var(--water), var(--water-deep));
+    }
+
+    .legend-dot.trap {
+      background: linear-gradient(180deg, #f5c38b, #d38a48);
+    }
+
+    .legend-dot.den {
+      background: linear-gradient(180deg, #704633, #45271f);
+    }
+
+    .board-frame {
+      position: relative;
+      padding: 6px;
+      border-radius: 26px;
+      background: linear-gradient(180deg, #8e684b, #5f402f);
+      box-shadow:
+        inset 0 3px 0 rgba(255, 236, 207, 0.24),
+        0 18px 24px rgba(71, 49, 34, 0.2);
+    }
+
+    .start-overlay {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      bottom: 6px;
+      left: 6px;
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(37, 26, 18, 0.34);
+      -webkit-backdrop-filter: blur(3px);
+      backdrop-filter: blur(3px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--transition);
+      z-index: 8;
+    }
+
+    .start-overlay.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .start-overlay-card {
+      display: grid;
+      gap: 10px;
+      justify-items: center;
+      text-align: center;
+      padding: 18px 18px 16px;
+      border-radius: 24px;
+      background: rgba(255, 248, 235, 0.92);
+      box-shadow: 0 16px 30px rgba(44, 30, 19, 0.18);
+    }
+
+    .start-overlay-copy {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--wood-deep);
+    }
+
+    .start-game-btn {
+      border: none;
+      padding: 12px 22px;
+      border-radius: 999px;
+      cursor: pointer;
+      color: #fffdf7;
+      font: inherit;
+      font-weight: 700;
+      background: linear-gradient(180deg, var(--red), var(--red-deep));
+      box-shadow: 0 10px 22px rgba(159, 74, 47, 0.26);
+      transition: transform var(--transition), box-shadow var(--transition);
+      touch-action: manipulation;
+    }
+
+    .start-game-btn:active {
+      transform: translateY(1px) scale(0.99);
+    }
+
+    .board-side-label {
+      display: flex;
+      justify-content: center;
+      font-size: 12px;
+      color: rgba(255, 249, 238, 0.82);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .board-side-label.top {
+      margin-bottom: 6px;
+    }
+
+    .board-side-label.bottom {
+      margin-top: 6px;
+    }
+
+    .board {
+      display: block;
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 18px;
+      overflow: hidden;
+      background: rgba(72, 56, 42, 0.45);
+    }
+
+    .board-ratio-box {
+      position: relative;
+      width: 100%;
+    }
+
+    .board-ratio-box::before {
+      content: "";
+      display: block;
+      padding-top: 128.5714286%;
+    }
+
+    .board-ratio-box > .board {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
+    }
+
+    .cell {
+      border: none;
+      padding: 0;
+      min-width: 0;
+      min-height: 0;
+      display: block;
+      cursor: pointer;
+      background: #b9cf88;
+      background: var(--land);
+      transition: transform var(--transition), filter var(--transition), box-shadow var(--transition);
+      touch-action: manipulation;
+      position: absolute;
+      overflow: hidden;
+      box-shadow: inset 0 0 0 1px rgba(75, 55, 38, 0.18);
+    }
+
+    .cell::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      background:
+        linear-gradient(135deg, rgba(255, 255, 255, 0.14), transparent 42%),
+        linear-gradient(315deg, rgba(64, 93, 51, 0.08), transparent 44%);
+      pointer-events: none;
+    }
+
+    .cell:active {
+      transform: scale(0.98);
+    }
+
+    .cell:disabled {
+      cursor: default;
+    }
+
+    .cell.land {
+      background: #b9cf88;
+      background:
+        linear-gradient(180deg, var(--land), var(--land-deep));
+    }
+
+    .cell.water {
+      background: #79c6e3;
+      background:
+        radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.18), transparent 32%),
+        linear-gradient(180deg, var(--water), var(--water-deep));
+    }
+
+    .cell.water::before {
+      content: "";
+      position: absolute;
+      top: 10%;
+      right: 12%;
+      bottom: 10%;
+      left: 12%;
+      border-radius: 999px;
+      background:
+        repeating-linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.16),
+          rgba(255, 255, 255, 0.16) 2px,
+          transparent 2px,
+          transparent 9px
+        );
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
+    .cell.trap-blue {
+      background: #9ec3d8;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.15), transparent 55%),
+        repeating-linear-gradient(
+          45deg,
+          rgba(50, 91, 125, 0.15) 0 8px,
+          rgba(126, 171, 197, 0.18) 8px 16px
+        ),
+        linear-gradient(180deg, var(--trap-blue), #79a8c1);
+    }
+
+    .cell.trap-red {
+      background: #e6b18c;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.15), transparent 55%),
+        repeating-linear-gradient(
+          45deg,
+          rgba(151, 91, 61, 0.15) 0 8px,
+          rgba(226, 177, 140, 0.18) 8px 16px
+        ),
+        linear-gradient(180deg, var(--trap-red), #d99965);
+    }
+
+    .cell.den-blue {
+      background: #345f7c;
+      background:
+        radial-gradient(circle at center, rgba(255, 220, 160, 0.2), transparent 34%),
+        linear-gradient(180deg, #4f7f9f, var(--den-blue));
+    }
+
+    .cell.den-red {
+      background: #8a4d37;
+      background:
+        radial-gradient(circle at center, rgba(255, 220, 160, 0.2), transparent 34%),
+        linear-gradient(180deg, #ad6a51, var(--den-red));
+    }
+
+    .cell-label {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      padding: 2px 5px;
+      border-radius: 999px;
+      font-size: 9px;
+      line-height: 1;
+      color: rgba(255, 252, 245, 0.84);
+      background: rgba(55, 36, 27, 0.22);
+      pointer-events: none;
+    }
+
+    .cell.selected {
+      box-shadow: inset 0 0 0 3px rgba(255, 216, 107, 0.96);
+      filter: saturate(1.05);
+    }
+
+    .cell.move-target::before,
+    .cell.capture-target::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .cell.move-target::before {
+      width: 18%;
+      height: 18%;
+      border-radius: 999px;
+      background: rgba(255, 248, 214, 0.86);
+      box-shadow: 0 0 0 8px rgba(255, 248, 214, 0.22);
+    }
+
+    .cell.capture-target::before {
+      width: 62%;
+      height: 62%;
+      border-radius: 18px;
+      border: 2px solid rgba(255, 240, 207, 0.86);
+      box-shadow: 0 0 0 4px rgba(255, 137, 98, 0.26);
+    }
+
+    .move-badge {
+      position: absolute;
+      right: 6px;
+      top: 6px;
+      z-index: 2;
+      padding: 3px 6px;
+      border-radius: 999px;
+      font-size: 10px;
+      line-height: 1;
+      color: #fffaf0;
+      background: rgba(91, 57, 40, 0.72);
+      pointer-events: none;
+    }
+
+    .piece {
+      position: absolute;
+      top: 11%;
+      right: 11%;
+      bottom: 11%;
+      left: 11%;
+      display: grid;
+      place-items: center;
+      border-radius: 999px;
+      border: 2px solid rgba(255, 255, 255, 0.22);
+      box-shadow:
+        inset 0 3px 6px rgba(255, 255, 255, 0.18),
+        0 8px 14px rgba(63, 38, 26, 0.22);
+      z-index: 2;
+    }
+
+    .piece.blue {
+      background: #2f648a;
+      background: linear-gradient(180deg, var(--blue), var(--blue-deep));
+      color: #f4fbff;
+    }
+
+    .piece.red {
+      background: #b85b40;
+      background: linear-gradient(180deg, var(--red), var(--red-deep));
+      color: #fff8f2;
+    }
+
+    .piece-char {
+      font-size: clamp(18px, 5.1vw, 26px);
+      font-weight: 800;
+      line-height: 1;
+      text-shadow: 0 1px 1px rgba(0, 0, 0, 0.18);
+    }
+
+    .piece-rank {
+      position: absolute;
+      left: 8px;
+      top: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      opacity: 0.88;
+    }
+
+    .panels {
+      display: grid;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .play-stage {
+      display: grid;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .panel {
+      padding: 16px;
+    }
+
+    .panel-title {
+      margin: 0 0 8px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .panel-head-copy {
+      min-width: 0;
+    }
+
+    .panel-head .panel-title {
+      margin-bottom: 4px;
+    }
+
+    .panel-copy {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .panel-side-grid {
+      margin-top: 12px;
+    }
+
+    .meta-label {
+      margin: 0 0 4px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .meta-value {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+
+    .rule-item {
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: rgba(255, 251, 241, 0.92);
+      border: 1px solid rgba(114, 91, 66, 0.08);
+    }
+
+    .rule-item strong {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 14px;
+    }
+
+    .rule-item p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: max(22px, env(safe-area-inset-bottom));
+      transform: translate(-50%, 16px);
+      opacity: 0;
+      pointer-events: none;
+      background: rgba(46, 36, 28, 0.88);
+      color: #fff9ef;
+      padding: 11px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      line-height: 1.45;
+      transition: opacity var(--transition), transform var(--transition);
+      z-index: 20;
+      box-shadow: 0 18px 34px rgba(32, 18, 11, 0.24);
+      max-width: calc(100vw - 28px);
+      text-align: center;
+    }
+
+    .toast.rich {
+      width: min(calc(100vw - 28px), 360px);
+      padding: 16px 18px 14px;
+      border-radius: 24px;
+      text-align: left;
+      background: rgba(46, 36, 28, 0.95);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .toast-title {
+      margin: 0 0 8px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #ffe6a4;
+    }
+
+    .toast-copy {
+      margin: 0;
+      font-size: 13px;
+      color: rgba(255, 248, 235, 0.92);
+      line-height: 1.65;
+    }
+
+    .toast-hint {
+      margin-top: 10px;
+      font-size: 11px;
+      color: rgba(255, 240, 213, 0.72);
+      text-align: right;
+    }
+
+    .rules-modal-overlay {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding:
+        max(16px, env(safe-area-inset-top))
+        16px
+        max(16px, env(safe-area-inset-bottom))
+        16px;
+      background: rgba(38, 26, 17, 0.42);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--transition);
+      z-index: 30;
+      overscroll-behavior: contain;
+    }
+
+    .rules-modal-overlay.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .rules-modal {
+      width: min(100%, 380px);
+      max-height: min(76vh, 560px);
+      overflow: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      padding: 18px 18px 16px;
+      border-radius: 26px;
+      background: linear-gradient(180deg, rgba(255, 250, 239, 0.98), rgba(247, 237, 217, 0.96));
+      border: 1px solid rgba(113, 90, 63, 0.14);
+      box-shadow: 0 22px 46px rgba(44, 30, 19, 0.24);
+    }
+
+    .rules-modal-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .rules-modal-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--wood-deep);
+    }
+
+    .rules-modal-subtitle {
+      margin: 4px 0 0;
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .rules-modal-close {
+      width: 32px;
+      height: 32px;
+      flex: 0 0 auto;
+      border: none;
+      border-radius: 999px;
+      background: rgba(111, 87, 62, 0.12);
+      color: var(--wood-deep);
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform var(--transition), background var(--transition);
+      touch-action: manipulation;
+    }
+
+    .rules-modal-close:active {
+      transform: scale(0.96);
+    }
+
+    .rules-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .rules-card {
+      padding: 12px 14px;
+      border-radius: 18px;
+      background: rgba(255, 252, 245, 0.88);
+      border: 1px solid rgba(114, 91, 66, 0.08);
+    }
+
+    .rules-card-title {
+      margin: 0 0 4px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--wood-deep);
+    }
+
+    .rules-card-copy {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+
+    .result-modal-overlay {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding:
+        max(16px, env(safe-area-inset-top))
+        16px
+        max(16px, env(safe-area-inset-bottom))
+        16px;
+      background: rgba(38, 26, 17, 0.52);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--transition);
+      z-index: 40;
+    }
+
+    .result-modal-overlay.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .result-modal {
+      width: min(100%, 340px);
+      padding: 24px 22px 20px;
+      border-radius: 28px;
+      text-align: center;
+      background: linear-gradient(180deg, rgba(255, 250, 239, 0.99), rgba(247, 237, 217, 0.97));
+      border: 1px solid rgba(113, 90, 63, 0.16);
+      box-shadow: 0 24px 52px rgba(44, 30, 19, 0.28);
+    }
+
+    .result-badge {
+      width: 66px;
+      height: 66px;
+      margin: 0 auto 14px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      font-size: 30px;
+      background: linear-gradient(180deg, #ffe4a8, #f6c661);
+      box-shadow: inset 0 0 0 1px rgba(160, 113, 26, 0.12);
+    }
+
+    .result-badge.loss {
+      background: linear-gradient(180deg, #f0d9d1, #dba08e);
+    }
+
+    .result-badge.draw {
+      background: linear-gradient(180deg, #ece5d7, #d8ccb6);
+    }
+
+    .result-title {
+      margin: 0 0 8px;
+      font-size: 24px;
+      line-height: 1.15;
+      font-weight: 800;
+      color: var(--wood-deep);
+    }
+
+    .result-copy {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+
+    .result-modal-btn {
+      margin-top: 18px;
+      border: none;
+      padding: 12px 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      color: #fffdf7;
+      background: linear-gradient(180deg, var(--red), var(--red-deep));
+      box-shadow: 0 10px 22px rgba(159, 74, 47, 0.26);
+      transition: transform var(--transition), box-shadow var(--transition);
+      touch-action: manipulation;
+    }
+
+    .result-modal-btn:active {
+      transform: translateY(1px) scale(0.99);
+    }
+
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+      .hero,
+      .panel,
+      .board-shell {
+        background: rgba(255, 248, 232, 0.97);
+      }
+
+      .start-overlay {
+        background: rgba(37, 26, 18, 0.46);
+      }
+
+      .rules-modal-overlay {
+        background: rgba(38, 26, 17, 0.6);
+      }
+
+      .result-modal-overlay {
+        background: rgba(38, 26, 17, 0.68);
+      }
+    }
+
+    @media (min-width: 700px) {
+      body {
+        padding:
+          max(24px, env(safe-area-inset-top))
+          18px
+          max(34px, env(safe-area-inset-bottom))
+          18px;
+      }
+
+      .page {
+        gap: 16px;
+      }
+
+      .play-stage {
+        gap: 14px;
+      }
+
+      .hero {
+        padding: 24px 24px 20px;
+      }
+
+      h1 {
+        font-size: 40px;
+      }
+
+      .board-shell {
+        padding: 18px 16px 20px;
+      }
+
+      .board-title {
+        font-size: 18px;
+      }
+
+      .board-subtitle {
+        font-size: 13px;
+      }
+
+      .turn-chip {
+        padding: 9px 14px;
+      }
+
+      .board-legend {
+        margin-bottom: 14px;
+      }
+
+      .legend-chip {
+        padding: 7px 11px;
+        font-size: 12px;
+      }
+
+      .board-frame {
+        padding: 8px;
+        border-radius: 28px;
+      }
+
+      .board-side-label {
+        font-size: 13px;
+      }
+
+      .piece-char {
+        font-size: clamp(22px, 3vw, 30px);
+      }
+
+      .piece-rank {
+        font-size: 12px;
+      }
+
+      .start-overlay-card {
+        min-width: 250px;
+        padding: 20px 22px 18px;
+      }
+
+      .start-overlay-copy {
+        font-size: 14px;
+      }
+
+      .panel {
+        padding: 18px;
+      }
+
+      .panel-title {
+        font-size: 18px;
+      }
+
+      .panel-copy {
+        font-size: 15px;
+      }
+
+      .panel-side-grid {
+        margin-top: 14px;
+      }
+
+      .side-card {
+        min-height: 124px;
+      }
+
+      .stat-line {
+        font-size: 14px;
+      }
+
+      .toast.rich {
+        width: min(calc(100vw - 44px), 400px);
+      }
+
+      .rules-modal {
+        width: min(100%, 460px);
+        max-height: min(80vh, 680px);
+        max-height: min(80dvh, 680px);
+      }
+
+      .result-modal {
+        width: min(100%, 380px);
+      }
+    }
+
+    @media (min-width: 700px) and (orientation: portrait) {
+      .page {
+        max-width: 900px;
+      }
+
+      .play-stage,
+      .panels {
+        width: 100%;
+      }
+
+      .board-shell {
+        padding: 20px 18px 22px;
+      }
+
+      .board-frame {
+        max-width: 760px;
+        margin: 0 auto;
+      }
+    }
+
+    @media (min-width: 560px) and (max-width: 759px) and (orientation: portrait) {
+      body {
+        padding:
+          max(12px, env(safe-area-inset-top))
+          10px
+          max(18px, env(safe-area-inset-bottom))
+          10px;
+      }
+
+      .page {
+        gap: 10px;
+      }
+
+      .hero {
+        padding: 18px 18px 16px;
+      }
+
+      h1 {
+        font-size: 28px;
+      }
+
+      .board-shell {
+        padding: 14px 14px 16px;
+      }
+
+      .board-head {
+        gap: 8px;
+      }
+
+      .board-title {
+        font-size: 15px;
+      }
+
+      .board-subtitle {
+        font-size: 11px;
+      }
+
+      .board-legend {
+        margin-bottom: 10px;
+      }
+
+      .board-frame {
+        padding: 5px;
+        border-radius: 20px;
+      }
+
+      .board {
+        border-radius: 16px;
+      }
+
+      .panel {
+        padding: 14px;
+      }
+
+      .panel-copy {
+        font-size: 13px;
+      }
+
+      .side-card {
+        padding: 11px;
+        min-height: 0;
+      }
+
+      .captured-chip {
+        width: 26px;
+        height: 26px;
+        font-size: 13px;
+      }
+    }
+
+    @media (min-width: 700px) and (max-height: 560px) and (orientation: landscape) {
+      body {
+        padding:
+          max(12px, env(safe-area-inset-top))
+          10px
+          max(16px, env(safe-area-inset-bottom))
+          10px;
+      }
+
+      .page {
+        max-width: 980px;
+        gap: 10px;
+      }
+
+      .hero {
+        padding: 16px 18px 14px;
+      }
+
+      h1 {
+        font-size: 30px;
+      }
+
+      .play-stage {
+        grid-template-columns: minmax(0, 1.02fr) minmax(240px, 0.86fr);
+        align-items: start;
+        gap: 12px;
+      }
+
+      .board-shell {
+        padding: 14px 12px 16px;
+      }
+
+      .board-head {
+        gap: 10px;
+      }
+
+      .board-frame {
+        padding: 5px;
+        border-radius: 22px;
+      }
+
+      .panel {
+        padding: 14px;
+      }
+
+      .panel-title {
+        font-size: 16px;
+      }
+
+      .panel-copy {
+        font-size: 13px;
+        line-height: 1.5;
+      }
+
+      .panels {
+        align-content: start;
+      }
+
+      .panels .status-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .panels .side-card {
+        min-height: 0;
+      }
+    }
+
+    @media (min-width: 820px) and (min-height: 600px) and (orientation: landscape) {
+      body {
+        padding:
+          max(28px, env(safe-area-inset-top))
+          24px
+          max(40px, env(safe-area-inset-bottom))
+          24px;
+      }
+
+      .page {
+        gap: 18px;
+      }
+
+      .hero {
+        width: 100%;
+        padding: 26px 28px 22px;
+      }
+
+      .play-stage {
+        grid-template-columns: minmax(0, 1fr) clamp(300px, 31vw, 360px);
+        align-items: start;
+        gap: 18px;
+      }
+
+      .board-shell {
+        padding: 20px 18px 22px;
+      }
+
+      .panels {
+        position: sticky;
+        top: max(20px, env(safe-area-inset-top));
+        align-content: start;
+      }
+
+      .panels .status-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .panels .side-card {
+        min-height: 132px;
+      }
+    }
+
+    @media (max-width: 520px) {
+      body {
+        padding:
+          max(14px, env(safe-area-inset-top))
+          6px
+          max(22px, env(safe-area-inset-bottom))
+          6px;
+      }
+
+      .page {
+        width: 100%;
+        gap: 10px;
+      }
+
+      .hero,
+      .board-shell,
+      .panel {
+        border-radius: 24px;
+      }
+
+      .status-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+
+      .side-card {
+        padding: 12px 12px 13px;
+      }
+
+      .side-name {
+        font-size: 16px;
+      }
+
+      .stat-line {
+        font-size: 12px;
+      }
+
+      .captured-row {
+        min-height: 30px;
+      }
+
+      .captured-chip {
+        width: 28px;
+        height: 28px;
+        font-size: 14px;
+      }
+
+      .board-shell {
+        padding: 12px 10px 14px;
+      }
+
+      .board-head {
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: start;
+        gap: 10px;
+      }
+
+      .board-head-copy {
+        min-width: 0;
+      }
+
+      .board-head-side {
+        width: auto;
+      }
+
+      .board-title {
+        font-size: 15px;
+      }
+
+      .board-subtitle {
+        font-size: 11px;
+        line-height: 1.4;
+      }
+
+      .board-legend {
+        margin-bottom: 10px;
+      }
+
+      .legend-chip {
+        padding: 5px 8px;
+        font-size: 10px;
+      }
+
+      .board-frame {
+        padding: 5px;
+        border-radius: 22px;
+      }
+
+      .board-side-label {
+        font-size: 10px;
+        letter-spacing: 0.06em;
+      }
+
+      .start-overlay {
+        top: 5px;
+        right: 5px;
+        bottom: 5px;
+        left: 5px;
+      }
+
+      .start-overlay-card {
+        padding: 16px 14px 14px;
+        border-radius: 20px;
+      }
+
+      .start-game-btn {
+        padding: 11px 18px;
+      }
+
+      .rules-modal-overlay {
+        padding:
+          max(10px, env(safe-area-inset-top))
+          10px
+          max(12px, env(safe-area-inset-bottom))
+          10px;
+      }
+
+      .rules-modal {
+        width: 100%;
+        max-height: min(82vh, 620px);
+        padding: 16px 14px 14px;
+        border-radius: 22px;
+      }
+
+      .rules-modal-title {
+        font-size: 17px;
+      }
+
+      .rules-modal-subtitle {
+        font-size: 11px;
+      }
+
+      .result-modal {
+        width: 100%;
+        padding: 22px 18px 18px;
+        border-radius: 24px;
+      }
+
+      .result-title {
+        font-size: 22px;
+      }
+
+      .result-copy {
+        font-size: 13px;
+      }
+    }
+
+    @media (max-width: 360px) {
+      h1 {
+        font-size: 28px;
+      }
+
+      .hero {
+        padding: 16px 14px 14px;
+      }
+
+      .hero-head {
+        gap: 10px;
+      }
+
+      h1 {
+        font-size: 26px;
+      }
+
+      .status-band {
+        padding: 10px;
+      }
+
+      .side-card,
+      .center-card {
+        padding: 11px;
+      }
+
+      .center-value {
+        font-size: 28px;
+      }
+
+      .turn-chip {
+        padding: 7px 10px;
+        font-size: 14px;
+      }
+
+      .board-shell {
+        padding: 10px 8px 12px;
+      }
+
+      .legend {
+        gap: 5px;
+      }
+
+      .legend-chip {
+        font-size: 10px;
+      }
+
+      .board-frame {
+        padding: 4px;
+      }
+
+      .start-overlay {
+        top: 4px;
+        right: 4px;
+        bottom: 4px;
+        left: 4px;
+      }
+    }
+
+    @media (max-width: 699px) and (orientation: landscape) {
+      body {
+        padding:
+          max(10px, env(safe-area-inset-top))
+          8px
+          max(12px, env(safe-area-inset-bottom))
+          8px;
+      }
+
+      .page {
+        gap: 8px;
+        max-width: 980px;
+      }
+
+      .hero {
+        padding: 14px 16px 12px;
+      }
+
+      h1 {
+        font-size: 24px;
+      }
+
+      .board-shell {
+        padding: 10px 10px 12px;
+      }
+
+      .board-head {
+        gap: 8px;
+        margin-bottom: 6px;
+      }
+
+      .board-title {
+        font-size: 14px;
+      }
+
+      .board-subtitle {
+        font-size: 10px;
+        line-height: 1.3;
+      }
+
+      .board-legend {
+        margin-bottom: 8px;
+      }
+
+      .legend-chip {
+        padding: 4px 7px;
+        font-size: 9px;
+      }
+
+      .board-frame {
+        padding: 4px;
+        border-radius: 18px;
+      }
+
+      .play-stage {
+        gap: 8px;
+      }
+
+      .panel {
+        padding: 12px;
+      }
+
+      .panel-title {
+        font-size: 15px;
+      }
+
+      .panel-copy {
+        font-size: 12px;
+        line-height: 1.45;
+      }
+
+      .side-card {
+        padding: 10px;
+        min-height: 0;
+      }
+
+      .side-name {
+        font-size: 15px;
+      }
+
+      .stat-line {
+        font-size: 11px;
+      }
+
+      .captured-row {
+        min-height: 24px;
+      }
+
+      .captured-chip {
+        width: 24px;
+        height: 24px;
+        font-size: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="hero">
+      <div class="hero-head">
+        <h1>斗兽棋</h1>
+        <button id="rulesBtn" class="rule-icon-btn" type="button" aria-label="查看规则" title="查看规则">
+          <span class="rule-icon-mark">?</span>
+        </button>
+      </div>
+    </section>
+
+    <div class="play-stage">
+      <section class="board-shell">
+        <div class="board-head">
+          <div class="board-head-copy">
+            <p class="board-title">棋盘</p>
+            <p class="board-subtitle">你执红方，点红棋走子。</p>
+          </div>
+          <div class="board-head-side">
+            <div class="turn-chip">
+              <span class="turn-dot"></span>
+              <span id="turnText">蓝方回合</span>
+            </div>
+          </div>
+        </div>
+        <div class="board-legend legend" aria-hidden="true">
+          <span class="legend-chip"><span class="legend-dot water"></span>水域</span>
+          <span class="legend-chip"><span class="legend-dot trap"></span>陷阱</span>
+          <span class="legend-chip"><span class="legend-dot den"></span>兽穴</span>
+        </div>
+        <div class="board-frame">
+          <div class="board-side-label top">BLUE DEN</div>
+          <div class="board-ratio-box">
+            <div id="board" class="board" aria-label="斗兽棋棋盘"></div>
+          </div>
+          <div class="board-side-label bottom">RED DEN</div>
+          <div id="startOverlay" class="start-overlay" aria-hidden="true">
+            <div class="start-overlay-card">
+              <p class="start-overlay-copy">准备好后开始这一局</p>
+              <button id="startGameBtn" class="start-game-btn" type="button">开始游戏</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panels">
+        <article class="panel">
+          <div class="panel-head">
+            <div class="panel-head-copy">
+              <h3 class="panel-title">对局提示</h3>
+              <p id="lastMoveText" class="panel-copy">开局建议先抢河岸与陷阱入口，避免高等级棋子被对方借陷阱反吃。</p>
+            </div>
+          </div>
+          <div class="status-grid panel-side-grid">
+            <article id="blueCard" class="side-card">
+              <h2 class="side-name blue">蓝方</h2>
+              <p id="blueStat" class="stat-line"></p>
+              <div id="blueCaptured" class="captured-row" aria-label="蓝方已失去棋子"></div>
+            </article>
+            <article id="redCard" class="side-card">
+              <h2 class="side-name red">红方</h2>
+              <p id="redStat" class="stat-line"></p>
+              <div id="redCaptured" class="captured-row" aria-label="红方已失去棋子"></div>
+            </article>
+          </div>
+        </article>
+      </section>
+    </div>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="rulesModalOverlay" class="rules-modal-overlay" aria-hidden="true">
+    <section class="rules-modal" role="dialog" aria-modal="true" aria-labelledby="rulesModalTitle">
+      <div class="rules-modal-head">
+        <div>
+          <h2 id="rulesModalTitle" class="rules-modal-title">游戏规则</h2>
+          <p class="rules-modal-subtitle">标准斗兽棋规则简版，点右上角 x 可关闭。</p>
+        </div>
+        <button id="rulesModalClose" class="rules-modal-close" type="button" aria-label="关闭规则弹窗">x</button>
+      </div>
+      <div class="rules-list">
+        <article class="rules-card">
+          <h3 class="rules-card-title">走法</h3>
+          <p class="rules-card-copy">所有棋子上下左右走 1 格，己方不能进入己方兽穴，也不能吃己方棋子。</p>
+        </article>
+        <article class="rules-card">
+          <h3 class="rules-card-title">大小与吃子</h3>
+          <p class="rules-card-copy">动物等级从高到低依次为：象、狮、虎、豹、狼、狗、猫、鼠。通常等级高的棋子可以吃等级低的棋子，同级可互吃；特殊规则是鼠能吃象，象不能反吃鼠。</p>
+        </article>
+        <article class="rules-card">
+          <h3 class="rules-card-title">水域与跳河</h3>
+          <p class="rules-card-copy">只有鼠能下水。狮和虎不能下水，但能跨越整块水域跳河；只要水路上有鼠挡住，就不能跳。</p>
+        </article>
+        <article class="rules-card">
+          <h3 class="rules-card-title">陷阱与胜负</h3>
+          <p class="rules-card-copy">进入敌方陷阱后战斗力视为 0。进入对方兽穴、吃光对方棋子，或让对方无合法走法即可获胜。</p>
+        </article>
+      </div>
+    </section>
+  </div>
+  <div id="resultModalOverlay" class="result-modal-overlay" aria-hidden="true">
+    <section class="result-modal" role="dialog" aria-modal="true" aria-labelledby="resultModalTitle">
+      <div id="resultBadge" class="result-badge" aria-hidden="true">🏆</div>
+      <h2 id="resultModalTitle" class="result-title">恭喜你获胜啦！</h2>
+      <p id="resultModalCopy" class="result-copy">这一局你下得很漂亮，我们再来一局吧。</p>
+      <button id="resultRestartBtn" class="result-modal-btn" type="button">再来一局</button>
+    </section>
+  </div>
+
+  <script>
+    const COLS = 7;
+    const ROWS = 9;
+    const MAX_IDLE_HALF_MOVES = 100;
+    const AI_SIDE = "blue";
+    const HUMAN_SIDE = "red";
+    const AI_DELAY_MS = 700;
+
+    const SIDE_META = {
+      blue: { name: "蓝方", short: "蓝" },
+      red: { name: "红方", short: "红" }
+    };
+
+    const PIECE_META = {
+      rat: { label: "鼠", rank: 1 },
+      cat: { label: "猫", rank: 2 },
+      dog: { label: "狗", rank: 3 },
+      wolf: { label: "狼", rank: 4 },
+      leopard: { label: "豹", rank: 5 },
+      tiger: { label: "虎", rank: 6 },
+      lion: { label: "狮", rank: 7 },
+      elephant: { label: "象", rank: 8 }
+    };
+
+    const DIRECTIONS = [
+      { dr: -1, dc: 0 },
+      { dr: 1, dc: 0 },
+      { dr: 0, dc: -1 },
+      { dr: 0, dc: 1 }
+    ];
+
+    const WATER = new Set([
+      "3,1", "3,2", "4,1", "4,2", "5,1", "5,2",
+      "3,4", "3,5", "4,4", "4,5", "5,4", "5,5"
+    ]);
+
+    const DENS = {
+      blue: { row: 0, col: 3 },
+      red: { row: 8, col: 3 }
+    };
+
+    const TRAPS = {
+      blue: [
+        { row: 0, col: 2 },
+        { row: 0, col: 4 },
+        { row: 1, col: 3 }
+      ],
+      red: [
+        { row: 8, col: 2 },
+        { row: 8, col: 4 },
+        { row: 7, col: 3 }
+      ]
+    };
+
+    const INITIAL_PIECES = [
+      { id: "blue-lion", side: "blue", type: "lion", row: 0, col: 0, alive: true },
+      { id: "blue-tiger", side: "blue", type: "tiger", row: 0, col: 6, alive: true },
+      { id: "blue-dog", side: "blue", type: "dog", row: 1, col: 1, alive: true },
+      { id: "blue-cat", side: "blue", type: "cat", row: 1, col: 5, alive: true },
+      { id: "blue-rat", side: "blue", type: "rat", row: 2, col: 0, alive: true },
+      { id: "blue-leopard", side: "blue", type: "leopard", row: 2, col: 2, alive: true },
+      { id: "blue-wolf", side: "blue", type: "wolf", row: 2, col: 4, alive: true },
+      { id: "blue-elephant", side: "blue", type: "elephant", row: 2, col: 6, alive: true },
+      { id: "red-elephant", side: "red", type: "elephant", row: 6, col: 0, alive: true },
+      { id: "red-wolf", side: "red", type: "wolf", row: 6, col: 2, alive: true },
+      { id: "red-leopard", side: "red", type: "leopard", row: 6, col: 4, alive: true },
+      { id: "red-rat", side: "red", type: "rat", row: 6, col: 6, alive: true },
+      { id: "red-cat", side: "red", type: "cat", row: 7, col: 1, alive: true },
+      { id: "red-dog", side: "red", type: "dog", row: 7, col: 5, alive: true },
+      { id: "red-tiger", side: "red", type: "tiger", row: 8, col: 0, alive: true },
+      { id: "red-lion", side: "red", type: "lion", row: 8, col: 6, alive: true }
+    ];
+
+    const colLetters = ["A", "B", "C", "D", "E", "F", "G"];
+
+    const boardEl = document.getElementById("board");
+    const turnTextEl = document.getElementById("turnText");
+    const lastMoveTextEl = document.getElementById("lastMoveText");
+    const blueCapturedEl = document.getElementById("blueCaptured");
+    const redCapturedEl = document.getElementById("redCaptured");
+    const blueStatEl = document.getElementById("blueStat");
+    const redStatEl = document.getElementById("redStat");
+    const blueCardEl = document.getElementById("blueCard");
+    const redCardEl = document.getElementById("redCard");
+    const toastEl = document.getElementById("toast");
+    const rulesModalOverlayEl = document.getElementById("rulesModalOverlay");
+    const rulesModalCloseEl = document.getElementById("rulesModalClose");
+    const resultModalOverlayEl = document.getElementById("resultModalOverlay");
+    const resultBadgeEl = document.getElementById("resultBadge");
+    const resultModalTitleEl = document.getElementById("resultModalTitle");
+    const resultModalCopyEl = document.getElementById("resultModalCopy");
+    const resultRestartBtnEl = document.getElementById("resultRestartBtn");
+    const startOverlayEl = document.getElementById("startOverlay");
+    const startGameBtnEl = document.getElementById("startGameBtn");
+    const VICTORY_SOUND_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/6d71f347ebe6bf97e11f961527166402.mp3";
+    const LOSS_SOUND_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/e0d8293343dda11554b5af0dcf6305e6.mp3";
+    const TIGER_CAPTURE_SOUND_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/eabf8d27830ccc57de450a96e2737e0b.mp3";
+    const WOLF_CAPTURE_SOUND_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/2000143fe6e721aa70546d242dd4ffaa.mp3";
+    const ELEPHANT_CAPTURE_SOUND_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/d434a196d04c30067d9ef8d855b3a327.mp3";
+    const LION_CAPTURE_SOUND_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/f10266465a174aa2a0281f6ad0b3d13c.mp3";
+    const LEOPARD_CAPTURE_SOUND_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/af4ab15c9dcc74ffd70b8a570211e58e.mp3";
+    const CAT_CAPTURE_SOUND_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/4ef3f3b7134c60de7a788fd880db0753.mp3";
+    const DOG_CAPTURE_SOUND_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/02e9642d7dd2f44a688bb4c32206adb7.mp3";
+    const RAT_CAPTURE_SOUND_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/f546819608373b623f2dfe9e54eb3bef.mp3";
+    const MOVE_SOUND_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/ac3098ea609d4156da1db5228bd9a645.mp3";
+    const MOVE_SOUND_DELAY_MS = 220;
+
+    let toastTimer = null;
+    let aiTimer = null;
+    let moveResolveTimer = null;
+    let lockedScrollY = 0;
+    let victoryAudio = null;
+    let lossAudio = null;
+    let tigerCaptureAudio = null;
+    let wolfCaptureAudio = null;
+    let elephantCaptureAudio = null;
+    let lionCaptureAudio = null;
+    let leopardCaptureAudio = null;
+    let catCaptureAudio = null;
+    let dogCaptureAudio = null;
+    let ratCaptureAudio = null;
+    let moveAudio = null;
+    let state = createInitialState({ started: false });
+
+    function getVictoryAudio() {
+      if (!victoryAudio) {
+        victoryAudio = new Audio(VICTORY_SOUND_URL);
+        victoryAudio.preload = "auto";
+        victoryAudio.playsInline = true;
+      }
+      return victoryAudio;
+    }
+
+    function getLossAudio() {
+      if (!lossAudio) {
+        lossAudio = new Audio(LOSS_SOUND_URL);
+        lossAudio.preload = "auto";
+        lossAudio.playsInline = true;
+      }
+      return lossAudio;
+    }
+
+    function getTigerCaptureAudio() {
+      if (!tigerCaptureAudio) {
+        tigerCaptureAudio = new Audio(TIGER_CAPTURE_SOUND_URL);
+        tigerCaptureAudio.preload = "auto";
+        tigerCaptureAudio.playsInline = true;
+      }
+      return tigerCaptureAudio;
+    }
+
+    function getWolfCaptureAudio() {
+      if (!wolfCaptureAudio) {
+        wolfCaptureAudio = new Audio(WOLF_CAPTURE_SOUND_URL);
+        wolfCaptureAudio.preload = "auto";
+        wolfCaptureAudio.playsInline = true;
+      }
+      return wolfCaptureAudio;
+    }
+
+    function getElephantCaptureAudio() {
+      if (!elephantCaptureAudio) {
+        elephantCaptureAudio = new Audio(ELEPHANT_CAPTURE_SOUND_URL);
+        elephantCaptureAudio.preload = "auto";
+        elephantCaptureAudio.playsInline = true;
+      }
+      return elephantCaptureAudio;
+    }
+
+    function getLionCaptureAudio() {
+      if (!lionCaptureAudio) {
+        lionCaptureAudio = new Audio(LION_CAPTURE_SOUND_URL);
+        lionCaptureAudio.preload = "auto";
+        lionCaptureAudio.playsInline = true;
+      }
+      return lionCaptureAudio;
+    }
+
+    function getLeopardCaptureAudio() {
+      if (!leopardCaptureAudio) {
+        leopardCaptureAudio = new Audio(LEOPARD_CAPTURE_SOUND_URL);
+        leopardCaptureAudio.preload = "auto";
+        leopardCaptureAudio.playsInline = true;
+      }
+      return leopardCaptureAudio;
+    }
+
+    function getCatCaptureAudio() {
+      if (!catCaptureAudio) {
+        catCaptureAudio = new Audio(CAT_CAPTURE_SOUND_URL);
+        catCaptureAudio.preload = "auto";
+        catCaptureAudio.playsInline = true;
+      }
+      return catCaptureAudio;
+    }
+
+    function getDogCaptureAudio() {
+      if (!dogCaptureAudio) {
+        dogCaptureAudio = new Audio(DOG_CAPTURE_SOUND_URL);
+        dogCaptureAudio.preload = "auto";
+        dogCaptureAudio.playsInline = true;
+      }
+      return dogCaptureAudio;
+    }
+
+    function getRatCaptureAudio() {
+      if (!ratCaptureAudio) {
+        ratCaptureAudio = new Audio(RAT_CAPTURE_SOUND_URL);
+        ratCaptureAudio.preload = "auto";
+        ratCaptureAudio.playsInline = true;
+      }
+      return ratCaptureAudio;
+    }
+
+    function getMoveAudio() {
+      if (!moveAudio) {
+        moveAudio = new Audio(MOVE_SOUND_URL);
+        moveAudio.preload = "auto";
+        moveAudio.playsInline = true;
+      }
+      return moveAudio;
+    }
+
+    function resetAudio(audio) {
+      if (!audio) {
+        return;
+      }
+
+      audio.pause();
+      try {
+        audio.currentTime = 0;
+      } catch (error) {
+      }
+    }
+
+    function stopAllSounds() {
+      resetAudio(victoryAudio);
+      resetAudio(lossAudio);
+      resetAudio(tigerCaptureAudio);
+      resetAudio(wolfCaptureAudio);
+      resetAudio(elephantCaptureAudio);
+      resetAudio(lionCaptureAudio);
+      resetAudio(leopardCaptureAudio);
+      resetAudio(catCaptureAudio);
+      resetAudio(dogCaptureAudio);
+      resetAudio(ratCaptureAudio);
+      resetAudio(moveAudio);
+    }
+
+    function playVictorySound() {
+      const audio = getVictoryAudio();
+      stopAllSounds();
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(() => {});
+      }
+    }
+
+    function playLossSound() {
+      const audio = getLossAudio();
+      stopAllSounds();
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(() => {});
+      }
+    }
+
+    function playTigerCaptureSound() {
+      const audio = getTigerCaptureAudio();
+      stopAllSounds();
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(() => {});
+      }
+    }
+
+    function playWolfCaptureSound() {
+      const audio = getWolfCaptureAudio();
+      stopAllSounds();
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(() => {});
+      }
+    }
+
+    function playElephantCaptureSound() {
+      const audio = getElephantCaptureAudio();
+      stopAllSounds();
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(() => {});
+      }
+    }
+
+    function playLionCaptureSound() {
+      const audio = getLionCaptureAudio();
+      stopAllSounds();
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(() => {});
+      }
+    }
+
+    function playLeopardCaptureSound() {
+      const audio = getLeopardCaptureAudio();
+      stopAllSounds();
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(() => {});
+      }
+    }
+
+    function playCatCaptureSound() {
+      const audio = getCatCaptureAudio();
+      stopAllSounds();
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(() => {});
+      }
+    }
+
+    function playDogCaptureSound() {
+      const audio = getDogCaptureAudio();
+      stopAllSounds();
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(() => {});
+      }
+    }
+
+    function playRatCaptureSound() {
+      const audio = getRatCaptureAudio();
+      stopAllSounds();
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(() => {});
+      }
+    }
+
+    function playMoveSound() {
+      const audio = getMoveAudio();
+      stopAllSounds();
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(() => {});
+      }
+    }
+
+    function getRandomStartingSide() {
+      return Math.random() < 0.5 ? AI_SIDE : HUMAN_SIDE;
+    }
+
+    function clonePiece(piece) {
+      return {
+        id: piece.id,
+        side: piece.side,
+        type: piece.type,
+        row: piece.row,
+        col: piece.col,
+        alive: piece.alive
+      };
+    }
+
+    function createInitialState(options) {
+      options = options || {};
+      const started = typeof options.started === "boolean" ? options.started : true;
+      const startingSide = getRandomStartingSide();
+      return {
+        pieces: INITIAL_PIECES.map(function(piece) {
+          return clonePiece(piece);
+        }),
+        currentSide: startingSide,
+        started,
+        selectedId: null,
+        validMoves: [],
+        winner: null,
+        draw: false,
+        aiThinking: false,
+        isResolvingMove: false,
+        halfMoves: 0,
+        noCaptureHalfMoves: 0,
+        message: started
+          ? (startingSide === HUMAN_SIDE ? "这局你先手，点红棋走子。" : "这局我先手，你执红方。")
+          : "点击开始游戏。",
+        lastMove: null
+      };
+    }
+
+    function keyOf(row, col) {
+      return row + "," + col;
+    }
+
+    function inBounds(row, col) {
+      return row >= 0 && row < ROWS && col >= 0 && col < COLS;
+    }
+
+    function isWater(row, col) {
+      return WATER.has(keyOf(row, col));
+    }
+
+    function isSameCell(a, b) {
+      return a.row === b.row && a.col === b.col;
+    }
+
+    function trapOwnerAt(row, col) {
+      if (TRAPS.blue.some((trap) => trap.row === row && trap.col === col)) {
+        return "blue";
+      }
+      if (TRAPS.red.some((trap) => trap.row === row && trap.col === col)) {
+        return "red";
+      }
+      return null;
+    }
+
+    function denOwnerAt(row, col) {
+      if (isSameCell(DENS.blue, { row, col })) {
+        return "blue";
+      }
+      if (isSameCell(DENS.red, { row, col })) {
+        return "red";
+      }
+      return null;
+    }
+
+    function terrainAt(row, col) {
+      const denOwner = denOwnerAt(row, col);
+      if (denOwner) {
+        return "den-" + denOwner;
+      }
+      const trapOwner = trapOwnerAt(row, col);
+      if (trapOwner) {
+        return "trap-" + trapOwner;
+      }
+      if (isWater(row, col)) {
+        return "water";
+      }
+      return "land";
+    }
+
+    function labelAt(row, col) {
+      const denOwner = denOwnerAt(row, col);
+      if (denOwner) {
+        return "兽穴";
+      }
+      const trapOwner = trapOwnerAt(row, col);
+      if (trapOwner) {
+        return "陷阱";
+      }
+      if (isWater(row, col)) {
+        return "水";
+      }
+      return "";
+    }
+
+    function getPieceById(id) {
+      return state.pieces.find((piece) => piece.id === id) || null;
+    }
+
+    function getPieceAt(row, col) {
+      return state.pieces.find((piece) => piece.alive && piece.row === row && piece.col === col) || null;
+    }
+
+    function otherSide(side) {
+      return side === "blue" ? "red" : "blue";
+    }
+
+    function isOwnDen(piece, row, col) {
+      const denOwner = denOwnerAt(row, col);
+      return denOwner === piece.side;
+    }
+
+    function isEnemyDen(piece, row, col) {
+      const denOwner = denOwnerAt(row, col);
+      return denOwner && denOwner !== piece.side;
+    }
+
+    function effectiveRank(piece) {
+      const trapOwner = trapOwnerAt(piece.row, piece.col);
+      if (trapOwner && trapOwner !== piece.side) {
+        return 0;
+      }
+      return PIECE_META[piece.type].rank;
+    }
+
+    function canCapture(attacker, defender, destinationRow, destinationCol) {
+      if (!attacker || !defender || attacker.side === defender.side) {
+        return false;
+      }
+
+      const attackerInWater = isWater(attacker.row, attacker.col);
+      const defenderInWater = isWater(destinationRow, destinationCol);
+
+      if (attackerInWater !== defenderInWater) {
+        return false;
+      }
+
+      if (attackerInWater && defenderInWater) {
+        return attacker.type === "rat" && defender.type === "rat";
+      }
+
+      const defenderRank = trapOwnerAt(destinationRow, destinationCol) === attacker.side ? 0 : effectiveRank(defender);
+      const attackerRank = effectiveRank(attacker);
+
+      if (defenderRank === 0) {
+        return true;
+      }
+
+      if (attacker.type === "elephant" && defender.type === "rat") {
+        return false;
+      }
+
+      if (attacker.type === "rat" && defender.type === "elephant") {
+        return true;
+      }
+
+      return attackerRank >= defenderRank;
+    }
+
+    function getJumpMove(piece, dr, dc) {
+      let row = piece.row + dr;
+      let col = piece.col + dc;
+
+      if (!inBounds(row, col) || !isWater(row, col)) {
+        return null;
+      }
+
+      while (inBounds(row, col) && isWater(row, col)) {
+        const blocker = getPieceAt(row, col);
+        if (blocker && blocker.type === "rat") {
+          return null;
+        }
+        row += dr;
+        col += dc;
+      }
+
+      if (!inBounds(row, col) || isOwnDen(piece, row, col)) {
+        return null;
+      }
+
+      const occupant = getPieceAt(row, col);
+      if (!occupant) {
+        return {
+          pieceId: piece.id,
+          row,
+          col,
+          jump: true,
+          from: { row: piece.row, col: piece.col }
+        };
+      }
+
+      if (occupant.side !== piece.side && canCapture(piece, occupant, row, col)) {
+        return {
+          pieceId: piece.id,
+          row,
+          col,
+          jump: true,
+          captureId: occupant.id,
+          from: { row: piece.row, col: piece.col }
+        };
+      }
+
+      return null;
+    }
+
+    function getLegalMovesForPiece(piece) {
+      if (!piece || !piece.alive) {
+        return [];
+      }
+
+      const moves = [];
+
+      for (let directionIndex = 0; directionIndex < DIRECTIONS.length; directionIndex += 1) {
+        const direction = DIRECTIONS[directionIndex];
+        const dr = direction.dr;
+        const dc = direction.dc;
+        const row = piece.row + dr;
+        const col = piece.col + dc;
+
+        if (!inBounds(row, col)) {
+          continue;
+        }
+
+        if ((piece.type === "lion" || piece.type === "tiger") && isWater(row, col)) {
+          const jumpMove = getJumpMove(piece, dr, dc);
+          if (jumpMove) {
+            moves.push(jumpMove);
+          }
+          continue;
+        }
+
+        if (isWater(row, col) && piece.type !== "rat") {
+          continue;
+        }
+
+        if (isOwnDen(piece, row, col)) {
+          continue;
+        }
+
+        const occupant = getPieceAt(row, col);
+
+        if (!occupant) {
+          moves.push({
+            pieceId: piece.id,
+            row,
+            col,
+            jump: false,
+            from: { row: piece.row, col: piece.col }
+          });
+          continue;
+        }
+
+        if (occupant.side !== piece.side && canCapture(piece, occupant, row, col)) {
+          moves.push({
+            pieceId: piece.id,
+            row,
+            col,
+            jump: false,
+            captureId: occupant.id,
+            from: { row: piece.row, col: piece.col }
+          });
+        }
+      }
+
+      return moves;
+    }
+
+    function getAllLegalMoves(side) {
+      const moves = [];
+      for (let pieceIndex = 0; pieceIndex < state.pieces.length; pieceIndex += 1) {
+        const piece = state.pieces[pieceIndex];
+        if (piece.alive && piece.side === side) {
+          const pieceMoves = getLegalMovesForPiece(piece);
+          for (let moveIndex = 0; moveIndex < pieceMoves.length; moveIndex += 1) {
+            moves.push(pieceMoves[moveIndex]);
+          }
+        }
+      }
+      return moves;
+    }
+
+    function getLivingPieces(side) {
+      return state.pieces.filter((piece) => piece.alive && piece.side === side);
+    }
+
+    function coordText(row, col) {
+      return colLetters[col] + (row + 1);
+    }
+
+    function manhattanDistance(fromRow, fromCol, toRow, toCol) {
+      return Math.abs(fromRow - toRow) + Math.abs(fromCol - toCol);
+    }
+
+    function clonePieces() {
+      return state.pieces.map(function(piece) {
+        return clonePiece(piece);
+      });
+    }
+
+    function withPieces(pieces, callback) {
+      const originalPieces = state.pieces;
+      state.pieces = pieces;
+      try {
+        return callback();
+      } finally {
+        state.pieces = originalPieces;
+      }
+    }
+
+    function simulateMove(pieceId, move) {
+      const pieces = clonePieces();
+      const piece = pieces.find((item) => item.id === pieceId);
+      const capturedPiece = move.captureId ? pieces.find((item) => item.id === move.captureId) : null;
+
+      if (capturedPiece) {
+        capturedPiece.alive = false;
+        capturedPiece.row = -1;
+        capturedPiece.col = -1;
+      }
+
+      piece.row = move.row;
+      piece.col = move.col;
+
+      return { pieces, piece, capturedPiece };
+    }
+
+    function hideToast() {
+      clearTimeout(toastTimer);
+      toastEl.classList.remove("rich");
+      toastEl.classList.remove("show");
+    }
+
+    function showToast(content, options) {
+      options = options || {};
+      const duration = typeof options.duration === "number" ? options.duration : 1700;
+      const rich = Boolean(options.rich);
+
+      clearTimeout(toastTimer);
+      if (rich) {
+        toastEl.classList.add("rich");
+      } else {
+        toastEl.classList.remove("rich");
+      }
+      if (rich) {
+        toastEl.innerHTML = content;
+      } else {
+        toastEl.textContent = content;
+      }
+
+      toastEl.classList.add("show");
+      if (duration > 0) {
+        toastTimer = setTimeout(function() {
+          hideToast();
+        }, duration);
+      }
+    }
+
+    function openRulesModal() {
+      lockedScrollY = window.scrollY || window.pageYOffset || 0;
+      document.body.classList.add("modal-open");
+      document.body.style.top = "-" + lockedScrollY + "px";
+      rulesModalOverlayEl.classList.add("show");
+      rulesModalOverlayEl.setAttribute("aria-hidden", "false");
+    }
+
+    function closeRulesModal() {
+      rulesModalOverlayEl.classList.remove("show");
+      rulesModalOverlayEl.setAttribute("aria-hidden", "true");
+      document.body.classList.remove("modal-open");
+      document.body.style.top = "";
+      window.scrollTo(0, lockedScrollY);
+    }
+
+    function openResultModal(kind) {
+      let title = "恭喜你获胜啦！";
+      let copy = "这一局你下得很漂亮，我们再来一局吧。";
+      let badge = "🏆";
+      let badgeClass = "";
+
+      if (kind === "loss") {
+        title = "哎呀 失败了";
+        copy = "这局被我抓住机会了，再来一局继续挑战。";
+        badge = "💥";
+        badgeClass = "loss";
+      } else if (kind === "draw") {
+        title = "这局打平啦";
+        copy = "双方都很稳，再来一局分出胜负。";
+        badge = "🤝";
+        badgeClass = "draw";
+      }
+
+      resultModalTitleEl.textContent = title;
+      resultModalCopyEl.textContent = copy;
+      resultBadgeEl.textContent = badge;
+      resultBadgeEl.className = "result-badge" + (badgeClass ? " " + badgeClass : "");
+      resultModalOverlayEl.classList.add("show");
+      resultModalOverlayEl.setAttribute("aria-hidden", "false");
+      if (kind === "win") {
+        playVictorySound();
+      } else if (kind === "loss") {
+        playLossSound();
+      } else {
+        stopAllSounds();
+      }
+    }
+
+    function closeResultModal() {
+      resultModalOverlayEl.classList.remove("show");
+      resultModalOverlayEl.setAttribute("aria-hidden", "true");
+    }
+
+    function startCurrentGame() {
+      if (state.started) {
+        return;
+      }
+
+      clearTimeout(moveResolveTimer);
+      stopAllSounds();
+      state.started = true;
+      state.isResolvingMove = false;
+      state.message = state.currentSide === HUMAN_SIDE ? "这局你先手，点红棋走子。" : "这局我先手，你执红方。";
+      render();
+      scheduleAiMoveIfNeeded();
+    }
+
+    function restartGame(options) {
+      options = options || {};
+      const showToastOnRestart = typeof options.showToast === "boolean" ? options.showToast : true;
+      clearTimeout(aiTimer);
+      clearTimeout(moveResolveTimer);
+      stopAllSounds();
+      closeResultModal();
+      state = createInitialState({ started: true });
+      render();
+      if (showToastOnRestart) {
+        showToast("已重新开局，" + (state.currentSide === HUMAN_SIDE ? "这局你先手" : "这局我先手"));
+      }
+      scheduleAiMoveIfNeeded();
+    }
+
+    function selectPiece(piece) {
+      if (piece.side !== HUMAN_SIDE || state.currentSide !== HUMAN_SIDE || state.aiThinking) {
+        return;
+      }
+      const moves = getLegalMovesForPiece(piece);
+      if (moves.length === 0) {
+        state.selectedId = null;
+        state.validMoves = [];
+        state.message = PIECE_META[piece.type].label + " 现在不能走。";
+        render();
+        showToast("这枚棋子现在动不了");
+        return;
+      }
+      state.selectedId = piece.id;
+      state.validMoves = moves;
+      state.message = "已选中" + PIECE_META[piece.type].label + "，可走 " + moves.length + " 处。";
+      render();
+    }
+
+    function clearSelection(withRender) {
+      if (typeof withRender === "undefined") {
+        withRender = true;
+      }
+      state.selectedId = null;
+      state.validMoves = [];
+      if (withRender) {
+        render();
+      }
+    }
+
+    function finalizeTurn(piece, move, capturedPiece) {
+      state.isResolvingMove = false;
+      const moverName = SIDE_META[piece.side].name + PIECE_META[piece.type].label;
+      const targetSide = otherSide(piece.side);
+      const actionWord = move.jump ? (capturedPiece ? "跳吃" : "跳至") : (capturedPiece ? "吃掉" : "走到");
+      state.lastMove =
+        moverName +
+        " 从 " +
+        coordText(move.from.row, move.from.col) +
+        " " +
+        actionWord +
+        " " +
+        coordText(move.row, move.col) +
+        (capturedPiece ? "，拿下 " + SIDE_META[capturedPiece.side].name + PIECE_META[capturedPiece.type].label : "") +
+        "。";
+
+      if (isEnemyDen(piece, piece.row, piece.col)) {
+        state.winner = piece.side;
+        state.message = SIDE_META[piece.side].name + " 进入兽穴，获胜。";
+        render();
+        openResultModal(piece.side === HUMAN_SIDE ? "win" : "loss");
+        return;
+      }
+
+      if (getLivingPieces(targetSide).length === 0) {
+        state.winner = piece.side;
+        state.message = SIDE_META[piece.side].name + " 吃光对方，获胜。";
+        render();
+        openResultModal(piece.side === HUMAN_SIDE ? "win" : "loss");
+        return;
+      }
+
+      if (state.noCaptureHalfMoves >= MAX_IDLE_HALF_MOVES) {
+        state.draw = true;
+        state.message = "连续 " + MAX_IDLE_HALF_MOVES + " 步未吃子，判和。";
+        render();
+        openResultModal("draw");
+        return;
+      }
+
+      state.currentSide = targetSide;
+      const nextMoves = getAllLegalMoves(targetSide);
+      if (nextMoves.length === 0) {
+        state.winner = piece.side;
+        state.message = SIDE_META[targetSide].name + " 无路可走，" + SIDE_META[piece.side].name + " 获胜。";
+        render();
+        openResultModal(piece.side === HUMAN_SIDE ? "win" : "loss");
+        return;
+      }
+
+      if (capturedPiece && piece.type === "tiger") {
+        playTigerCaptureSound();
+      } else if (capturedPiece && piece.type === "wolf") {
+        playWolfCaptureSound();
+      } else if (capturedPiece && piece.type === "elephant") {
+        playElephantCaptureSound();
+      } else if (capturedPiece && piece.type === "lion") {
+        playLionCaptureSound();
+      } else if (capturedPiece && piece.type === "leopard") {
+        playLeopardCaptureSound();
+      } else if (capturedPiece && piece.type === "cat") {
+        playCatCaptureSound();
+      } else if (capturedPiece && piece.type === "dog") {
+        playDogCaptureSound();
+      } else if (capturedPiece && piece.type === "rat") {
+        playRatCaptureSound();
+      }
+
+      if (targetSide === HUMAN_SIDE) {
+        state.message = capturedPiece
+          ? "轮到你了，注意防守。"
+          : "轮到你了。";
+      } else {
+        state.message = capturedPiece
+          ? "我来走一步。"
+          : "我想想。";
+      }
+      render();
+      scheduleAiMoveIfNeeded();
+    }
+
+    function performMove(move, pieceId) {
+      if (typeof pieceId === "undefined") {
+        pieceId = state.selectedId;
+      }
+      const piece = getPieceById(pieceId);
+      if (!piece || state.winner || state.draw || state.isResolvingMove) {
+        return;
+      }
+
+      clearTimeout(moveResolveTimer);
+      let capturedPiece = null;
+      if (move.captureId) {
+        capturedPiece = getPieceById(move.captureId);
+        if (capturedPiece) {
+          capturedPiece.alive = false;
+          capturedPiece.row = -1;
+          capturedPiece.col = -1;
+        }
+      }
+
+      piece.row = move.row;
+      piece.col = move.col;
+      state.halfMoves += 1;
+      state.noCaptureHalfMoves = capturedPiece ? 0 : state.noCaptureHalfMoves + 1;
+      state.aiThinking = false;
+      state.selectedId = null;
+      state.validMoves = [];
+
+      if (capturedPiece) {
+        finalizeTurn(piece, move, capturedPiece);
+        return;
+      }
+
+      state.isResolvingMove = true;
+      render();
+      playMoveSound();
+      moveResolveTimer = window.setTimeout(function() {
+        finalizeTurn(piece, move, null);
+      }, MOVE_SOUND_DELAY_MS);
+    }
+
+    function scoreAiMove(move) {
+      const piece = getPieceById(move.pieceId);
+      const enemyDen = DENS[HUMAN_SIDE];
+      const currentRank = PIECE_META[piece.type].rank;
+      const distanceBefore = manhattanDistance(piece.row, piece.col, enemyDen.row, enemyDen.col);
+      const distanceAfter = manhattanDistance(move.row, move.col, enemyDen.row, enemyDen.col);
+      let score = (distanceBefore - distanceAfter) * 14;
+
+      if (isEnemyDen(piece, move.row, move.col)) {
+        return 100000;
+      }
+
+      if (move.captureId) {
+        const capturedPiece = getPieceById(move.captureId);
+        score += 80 + PIECE_META[capturedPiece.type].rank * 20 - currentRank * 2;
+      }
+
+      if (move.jump) {
+        score += 10;
+      }
+
+      if (piece.type === "rat" && isWater(move.row, move.col)) {
+        score += 5;
+      }
+
+      if (trapOwnerAt(piece.row, piece.col) === HUMAN_SIDE && trapOwnerAt(move.row, move.col) !== HUMAN_SIDE) {
+        score += 28;
+      }
+
+      if (trapOwnerAt(move.row, move.col) === HUMAN_SIDE) {
+        score += distanceAfter <= 1 ? 12 : -22;
+      }
+
+      if (distanceAfter === 1) {
+        score += 34;
+      }
+
+      if (move.row >= 6) {
+        score += 8;
+      }
+
+      const { pieces, piece: simulatedPiece } = simulateMove(move.pieceId, move);
+      const opponentMoves = withPieces(pieces, () => getAllLegalMoves(HUMAN_SIDE));
+
+      if (opponentMoves.some((reply) => reply.row === DENS[AI_SIDE].row && reply.col === DENS[AI_SIDE].col)) {
+        score -= 90000;
+      }
+
+      if (opponentMoves.some((reply) => reply.captureId === simulatedPiece.id)) {
+        score -= 45 + currentRank * 16;
+      }
+
+      const ownFollowUps = withPieces(pieces, () => getAllLegalMoves(AI_SIDE));
+      if (ownFollowUps.some((reply) => reply.row === enemyDen.row && reply.col === enemyDen.col)) {
+        score += 220;
+      }
+
+      score += Math.min(20, ownFollowUps.filter((reply) => reply.captureId).length * 4);
+      score += Math.random() * 2;
+
+      return score;
+    }
+
+    function chooseAiMove() {
+      const moves = getAllLegalMoves(AI_SIDE);
+      if (moves.length === 0) {
+        return null;
+      }
+
+      const scoredMoves = moves
+        .map((move) => ({ move, score: scoreAiMove(move) }))
+        .sort((left, right) => right.score - left.score);
+
+      const bestScore = scoredMoves[0].score;
+      const shortlist = scoredMoves.filter((item) => item.score >= bestScore - 6);
+      return shortlist[Math.floor(Math.random() * shortlist.length)].move;
+    }
+
+    function scheduleAiMoveIfNeeded() {
+      clearTimeout(aiTimer);
+
+      if (!state.started || state.winner || state.draw || state.currentSide !== AI_SIDE || state.aiThinking || state.isResolvingMove) {
+        return;
+      }
+
+      state.aiThinking = true;
+      state.selectedId = null;
+      state.validMoves = [];
+      state.message = state.halfMoves === 0 ? "你执红方，我执蓝方。我先走一步。" : "我在思考这一手……";
+      render();
+
+      aiTimer = window.setTimeout(() => {
+        const bestMove = chooseAiMove();
+        if (!bestMove) {
+          state.aiThinking = false;
+          state.winner = HUMAN_SIDE;
+          state.message = "蓝方无路可走，你赢了。";
+          render();
+          openResultModal("win");
+          return;
+        }
+
+        performMove(bestMove, bestMove.pieceId);
+      }, AI_DELAY_MS);
+    }
+
+    function handleCellClick(row, col) {
+      if (!state.started) {
+        showToast("请先点击开始游戏");
+        return;
+      }
+
+      if (state.winner || state.draw) {
+        showToast("本局已结束，点击再来一局开始新对局");
+        return;
+      }
+
+      if (state.isResolvingMove) {
+        showToast("棋子正在移动中");
+        return;
+      }
+
+      if (state.aiThinking || state.currentSide === AI_SIDE) {
+        showToast("轮到我走，我想想");
+        return;
+      }
+
+      const selectedMove = state.validMoves.find((move) => move.row === row && move.col === col);
+      if (selectedMove) {
+        performMove(selectedMove);
+        return;
+      }
+
+      const occupant = getPieceAt(row, col);
+      if (!occupant) {
+        if (state.selectedId) {
+          state.message = "已取消选择。";
+          clearSelection();
+        }
+        return;
+      }
+
+      if (occupant.side !== state.currentSide) {
+        showToast("现在该你操作红方棋子");
+        return;
+      }
+
+      selectPiece(occupant);
+    }
+
+    function syncBoardSize() {
+      if (!boardEl) {
+        return;
+      }
+      const width = boardEl.clientWidth;
+      if (!width) {
+        return;
+      }
+      boardEl.style.height = (width * 9) / 7 + "px";
+    }
+
+    function renderCaptured(side, targetEl) {
+      const lost = INITIAL_PIECES
+        .filter((piece) => piece.side === side)
+        .filter((piece) => {
+          const current = getPieceById(piece.id);
+          return current && !current.alive;
+        });
+
+      if (lost.length === 0) {
+        targetEl.innerHTML = '<span class="empty-captured">未失子</span>';
+        return;
+      }
+
+      targetEl.innerHTML = lost
+        .map((piece) => {
+          const meta = PIECE_META[piece.type];
+          return '<span class="captured-chip ' + side + '" title="' + SIDE_META[side].name + meta.label + '">' + meta.label + "</span>";
+        })
+        .join("");
+    }
+
+    function renderBoard() {
+      const cells = [];
+      const cellWidth = 100 / COLS;
+      const cellHeight = 100 / ROWS;
+
+      for (let row = 0; row < ROWS; row += 1) {
+        for (let col = 0; col < COLS; col += 1) {
+          const terrain = terrainAt(row, col);
+          const cellLabel = labelAt(row, col);
+          const piece = getPieceAt(row, col);
+          let move = null;
+          for (let moveIndex = 0; moveIndex < state.validMoves.length; moveIndex += 1) {
+            const currentMove = state.validMoves[moveIndex];
+            if (currentMove.row === row && currentMove.col === col) {
+              move = currentMove;
+              break;
+            }
+          }
+          const classes = ["cell", terrain];
+
+          if (state.selectedId && piece && piece.id === state.selectedId) {
+            classes.push("selected");
+          }
+
+          if (move && move.captureId) {
+            classes.push("capture-target");
+          } else if (move) {
+            classes.push("move-target");
+          }
+
+          const pieceMarkup = piece
+            ? '<div class="piece ' + piece.side + '">' +
+                '<span class="piece-rank">' + PIECE_META[piece.type].rank + "</span>" +
+                '<span class="piece-char">' + PIECE_META[piece.type].label + "</span>" +
+              "</div>"
+            : "";
+
+          const moveBadge = move ? '<span class="move-badge">' + (move.jump ? "跳" : move.captureId ? "吃" : "走") + "</span>" : "";
+          const labelMarkup = cellLabel ? '<span class="cell-label">' + cellLabel + "</span>" : "";
+          const ariaLabel = [coordText(row, col), cellLabel, piece ? SIDE_META[piece.side].name + PIECE_META[piece.type].label : "空格"]
+            .filter(Boolean)
+            .join("，");
+          const isLocked = !state.started || state.aiThinking || state.isResolvingMove || state.currentSide === AI_SIDE || state.winner || state.draw;
+          const inlineStyle =
+            "left:" + (col * cellWidth) + "%;" +
+            "top:" + (row * cellHeight) + "%;" +
+            "width:" + cellWidth + "%;" +
+            "height:" + cellHeight + "%;";
+
+          cells.push(
+            '<button type="button" class="' + classes.join(" ") + '" style="' + inlineStyle + '" data-row="' + row + '" data-col="' + col + '" aria-label="' + ariaLabel + '"' + (isLocked ? " disabled" : "") + '>' +
+              labelMarkup +
+              moveBadge +
+              pieceMarkup +
+            "</button>"
+          );
+        }
+      }
+
+      boardEl.innerHTML = cells.join("");
+
+      const cellEls = boardEl.querySelectorAll(".cell");
+      for (let cellIndex = 0; cellIndex < cellEls.length; cellIndex += 1) {
+        const cell = cellEls[cellIndex];
+        cell.addEventListener("click", function() {
+          const row = Number(cell.getAttribute("data-row"));
+          const col = Number(cell.getAttribute("data-col"));
+          handleCellClick(row, col);
+        });
+      }
+    }
+
+    function render() {
+      const activeSide = !state.started || state.winner || state.draw ? null : state.currentSide;
+      const livingBlue = getLivingPieces("blue").length;
+      const livingRed = getLivingPieces("red").length;
+      lastMoveTextEl.textContent = !state.started
+        ? "点击开始游戏后开启新一局。"
+        : (state.lastMove || "开局建议先占据河岸与陷阱口，避免高等级棋子贸然压前。");
+
+      blueStatEl.textContent = "剩余 " + livingBlue + " 子";
+      redStatEl.textContent = "剩余 " + livingRed + " 子";
+
+      let turnText = "";
+      let statusClass = "end-turn";
+      if (!state.started) {
+        turnText = "待开始";
+      } else if (state.draw) {
+        turnText = "本局判和";
+      } else if (state.winner) {
+        turnText = SIDE_META[state.winner].name + " 获胜";
+      } else if (state.isResolvingMove) {
+        turnText = "落子中";
+        statusClass = state.currentSide === HUMAN_SIDE ? "user-turn" : "ai-turn";
+      } else if (state.currentSide === HUMAN_SIDE) {
+        turnText = "轮到你了";
+        statusClass = "user-turn";
+      } else {
+        turnText = state.aiThinking ? "我在思考" : "蓝方回合";
+        statusClass = "ai-turn";
+      }
+
+      turnTextEl.textContent = turnText;
+      const turnChipEl = turnTextEl.parentElement;
+      turnChipEl.classList.remove("user-turn", "ai-turn", "end-turn");
+      turnChipEl.classList.add(statusClass);
+
+      if (activeSide === "blue") {
+        blueCardEl.classList.add("active");
+      } else {
+        blueCardEl.classList.remove("active");
+      }
+      if (activeSide === "red") {
+        redCardEl.classList.add("active");
+      } else {
+        redCardEl.classList.remove("active");
+      }
+      if (!state.started) {
+        startOverlayEl.classList.add("show");
+      } else {
+        startOverlayEl.classList.remove("show");
+      }
+      startOverlayEl.setAttribute("aria-hidden", state.started ? "true" : "false");
+
+      renderCaptured("blue", blueCapturedEl);
+      renderCaptured("red", redCapturedEl);
+      renderBoard();
+      syncBoardSize();
+    }
+
+    document.getElementById("rulesBtn").addEventListener("click", function() {
+      openRulesModal();
+    });
+
+    toastEl.addEventListener("click", hideToast);
+    rulesModalCloseEl.addEventListener("click", closeRulesModal);
+    resultRestartBtnEl.addEventListener("click", function() {
+      restartGame({ showToast: false });
+    });
+    startGameBtnEl.addEventListener("click", function() {
+      startCurrentGame();
+    });
+    rulesModalOverlayEl.addEventListener("click", function(event) {
+      if (event.target === rulesModalOverlayEl) {
+        closeRulesModal();
+      }
+    });
+    document.addEventListener("keydown", function(event) {
+      if (event.key === "Escape" && rulesModalOverlayEl.classList.contains("show")) {
+        closeRulesModal();
+      }
+    });
+    window.addEventListener("resize", syncBoardSize);
+    window.addEventListener("orientationchange", syncBoardSize);
+
+    render();
+    scheduleAiMoveIfNeeded();
+  </script>
+</body>
+</html>

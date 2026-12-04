@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "packageName": "com.blackjng.linbookapp",
+  "versionName": "1.0.0",
+  "versionCode": 1,
+  "tag": "v1.0.0",
+  "notes": "布克AI TV 版首个版本：书架 / 18 个思维训练游戏 / 拼音真人发音，适配遥控器。",
+  "apk": {
+    "name": "linbookapp.apk",
+    "size": 0,
+    "sha256": ""
+  },
+  "updateUrl": "https://github.com/BlackJNG/linbookapp/releases/latest/download/update.json"
+}

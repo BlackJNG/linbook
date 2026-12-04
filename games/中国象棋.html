@@ -1,0 +1,5003 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>中国象棋</title>
+  <style>
+    :root {
+      --paper: #f5ecda;
+      --paper-deep: #ead8bc;
+      --panel: rgba(253, 246, 233, 0.92);
+      --ink: #241b16;
+      --muted: #7f6a56;
+      --line: #7b4d2d;
+      --board: #ead4ac;
+      --board-shadow: #bb9569;
+      --river: #d6e4f1;
+      --river-deep: #8aa5bd;
+      --red: #c43a36;
+      --red-deep: #8a211e;
+      --black: #232629;
+      --black-deep: #101214;
+      --gold: #d7ac57;
+      --gold-soft: rgba(215, 172, 87, 0.24);
+      --green: rgba(50, 205, 50, 0.56);
+      --orange: rgba(255, 112, 67, 0.64);
+      --danger: #bc473f;
+      --success: #486f50;
+      --shadow: 0 18px 44px rgba(64, 38, 16, 0.14);
+      --radius-xl: 28px;
+      --radius-lg: 22px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+      --transition: 180ms ease;
+      --board-width: 100;
+      --board-height: 112;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+      color: var(--ink);
+      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(253, 236, 205, 0.9), transparent 28%),
+        radial-gradient(circle at bottom right, rgba(140, 165, 189, 0.22), transparent 24%),
+        linear-gradient(180deg, #fbf6ec, #efe1c9 48%, #efe6d6);
+    }
+
+    body {
+      padding: 16px 12px 18px;
+      padding:
+        max(16px, env(safe-area-inset-top))
+        12px
+        max(18px, env(safe-area-inset-bottom))
+        12px;
+    }
+
+    button,
+    select {
+      font: inherit;
+    }
+
+    button {
+      border: none;
+      cursor: pointer;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 860px;
+      margin: 0 auto;
+      display: grid;
+      gap: 14px;
+      animation: rise-in 420ms ease both;
+    }
+
+    @keyframes rise-in {
+      from {
+        opacity: 0;
+        transform: translateY(16px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .hero,
+    .board-shell,
+    .panel {
+      border-radius: var(--radius-xl);
+      background: var(--panel);
+      border: 1px solid rgba(121, 88, 54, 0.1);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .hero {
+      padding: 18px 18px 16px;
+      display: grid;
+      gap: 14px;
+      background:
+        linear-gradient(145deg, rgba(255, 250, 239, 0.96), rgba(245, 232, 204, 0.9)),
+        var(--panel);
+    }
+
+    .hero::before,
+    .hero::after {
+      content: "";
+      position: absolute;
+      border-radius: 999px;
+      pointer-events: none;
+    }
+
+    .hero::before {
+      width: 180px;
+      height: 180px;
+      right: -60px;
+      top: -72px;
+      background: radial-gradient(circle, rgba(215, 172, 87, 0.25), transparent 72%);
+    }
+
+    .hero::after {
+      width: 220px;
+      height: 220px;
+      left: -80px;
+      bottom: -120px;
+      background: radial-gradient(circle, rgba(138, 165, 189, 0.22), transparent 70%);
+    }
+
+    .hero-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .eyebrow {
+      margin: 0;
+      font-size: 12px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    h1 {
+      margin: 8px 0 0;
+      font-family: "STKaiti", "KaiTi", "Songti SC", serif;
+      font-size: 36px;
+      font-size: clamp(30px, 5vw, 44px);
+      line-height: 1;
+      letter-spacing: 0.06em;
+    }
+
+    .hero-copy {
+      margin: 10px 0 0;
+      max-width: 40ch;
+      line-height: 1.6;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .hero-intro {
+      display: grid;
+      gap: 0;
+    }
+
+    .hero-help-btn {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      z-index: 2;
+      width: 46px;
+      height: 46px;
+      padding: 0;
+      border-radius: 999px;
+      display: grid;
+      align-items: center;
+      justify-items: center;
+      place-items: center;
+      font-size: 24px;
+      line-height: 1;
+      font-weight: 800;
+      box-shadow: 0 10px 20px rgba(101, 72, 43, 0.08);
+    }
+
+    .hero-actions,
+    .toolbar-actions,
+    .panel-actions,
+    .overlay-actions,
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .ghost-btn,
+    .solid-btn,
+    .tiny-btn,
+    .mode-btn,
+    .puzzle-card,
+    .action-btn {
+      transition:
+        transform var(--transition),
+        box-shadow var(--transition),
+        opacity var(--transition),
+        background var(--transition),
+        border-color var(--transition),
+        color var(--transition);
+    }
+
+    .solid-btn,
+    .ghost-btn,
+    .tiny-btn,
+    .action-btn {
+      border-radius: 999px;
+      font-weight: 700;
+    }
+
+    .solid-btn,
+    .action-btn.primary {
+      padding: 11px 16px;
+      color: #fffcf4;
+      background: linear-gradient(180deg, var(--red), var(--red-deep));
+      box-shadow: 0 12px 24px rgba(196, 58, 54, 0.22);
+    }
+
+    .solid-btn.alt,
+    .action-btn.alt {
+      background: linear-gradient(180deg, #d4e1ea, #b8cad7);
+      box-shadow: 0 10px 18px rgba(97, 122, 141, 0.14);
+    }
+
+    .solid-btn.safe,
+    .action-btn.safe {
+      background: linear-gradient(180deg, #d7e4cf, #b8cfad);
+      box-shadow: 0 10px 18px rgba(95, 125, 88, 0.14);
+    }
+
+    .ghost-btn,
+    .action-btn.ghost {
+      padding: 11px 16px;
+      color: var(--ink);
+      background: rgba(106, 75, 45, 0.08);
+      border: 1px solid rgba(106, 75, 45, 0.12);
+    }
+
+    .tiny-btn {
+      padding: 8px 12px;
+      font-size: 12px;
+      color: var(--ink);
+      background: rgba(106, 75, 45, 0.08);
+      border: 1px solid rgba(106, 75, 45, 0.12);
+    }
+
+    .solid-btn:hover,
+    .ghost-btn:hover,
+    .tiny-btn:hover,
+    .mode-btn:hover,
+    .puzzle-card:hover,
+    .action-btn:hover {
+      transform: translateY(-1px);
+    }
+
+    .solid-btn:active,
+    .ghost-btn:active,
+    .tiny-btn:active,
+    .mode-btn:active,
+    .puzzle-card:active,
+    .action-btn:active {
+      transform: translateY(0) scale(0.98);
+    }
+
+    .solid-btn:disabled,
+    .ghost-btn:disabled,
+    .tiny-btn:disabled,
+    .action-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .status-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .chip {
+      border-radius: var(--radius-lg);
+      padding: 12px 12px 10px;
+      background: rgba(255, 251, 243, 0.82);
+      border: 1px solid rgba(120, 90, 58, 0.08);
+    }
+
+    .chip-label {
+      margin: 0 0 4px;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+    }
+
+    .chip-value {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 800;
+      line-height: 1.4;
+    }
+
+    .board-shell {
+      --board-shell-pad: 14px;
+      padding: 14px;
+      padding: var(--board-shell-pad);
+      display: grid;
+      gap: 12px;
+      background:
+        linear-gradient(180deg, rgba(255, 250, 241, 0.92), rgba(247, 236, 212, 0.9)),
+        var(--panel);
+    }
+
+    .toolbar,
+    .mode-strip,
+    .mood-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .board-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .board-heading {
+      min-width: 0;
+    }
+
+    .board-title-row {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .board-meta-text {
+      margin-left: auto;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    .board-subtitle {
+      margin: 5px 0 0;
+      line-height: 1.5;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .toolbar-actions {
+      justify-content: flex-end;
+      align-items: center;
+    }
+
+    .picker-trigger {
+      min-width: 112px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(120, 90, 58, 0.18);
+      background:
+        linear-gradient(180deg, rgba(255, 252, 246, 0.96), rgba(247, 236, 212, 0.92));
+      color: var(--ink);
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 8px 16px rgba(101, 72, 43, 0.08);
+    }
+
+    .picker-trigger::after {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-right: 2px solid rgba(127, 106, 86, 0.95);
+      border-bottom: 2px solid rgba(127, 106, 86, 0.95);
+      transform: rotate(45deg) translateY(-1px);
+      flex: 0 0 auto;
+    }
+
+    .badge {
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #fffdf6;
+      background: linear-gradient(180deg, #657d8f, #405565);
+      box-shadow: 0 10px 20px rgba(64, 85, 101, 0.18);
+    }
+
+    .side-banner {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .side-card {
+      border-radius: var(--radius-lg);
+      padding: 12px 14px;
+      background: rgba(255, 251, 243, 0.8);
+      border: 1px solid rgba(120, 90, 58, 0.08);
+      display: grid;
+      gap: 6px;
+      min-height: 90px;
+    }
+
+    .side-card.red {
+      box-shadow: inset 0 0 0 1px rgba(196, 58, 54, 0.08);
+    }
+
+    .side-card.black {
+      box-shadow: inset 0 0 0 1px rgba(35, 38, 41, 0.08);
+    }
+
+    .side-label {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .side-title {
+      font-size: 17px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .side-title .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      display: inline-block;
+    }
+
+    .dot.red {
+      background: var(--red);
+      box-shadow: 0 0 0 6px rgba(196, 58, 54, 0.1);
+    }
+
+    .dot.black {
+      background: var(--black);
+      box-shadow: 0 0 0 6px rgba(35, 38, 41, 0.08);
+    }
+
+    .side-meta {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .board-stage {
+      position: relative;
+      width: 100%;
+      margin-left: calc(0px - var(--board-shell-pad));
+      margin-right: calc(0px - var(--board-shell-pad));
+      margin-inline: calc(0px - var(--board-shell-pad));
+      width: calc(100% + var(--board-shell-pad) + var(--board-shell-pad));
+      min-height: 320px;
+      aspect-ratio: 100 / 112;
+      border-radius: 24px;
+      overflow: hidden;
+      background:
+        linear-gradient(180deg, rgba(127, 88, 45, 0.18), rgba(95, 67, 37, 0.16)),
+        linear-gradient(180deg, var(--board), #e8cf9e);
+      box-shadow:
+        inset 0 2px 0 rgba(255, 248, 236, 0.5),
+        inset 0 -18px 30px rgba(122, 77, 42, 0.12),
+        0 18px 30px rgba(77, 50, 23, 0.2);
+    }
+
+    .board-stage::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      inset: 0;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.14), transparent 18%, transparent 82%, rgba(0, 0, 0, 0.05)),
+        radial-gradient(circle at 50% 42%, rgba(255, 246, 225, 0.18), transparent 30%);
+      pointer-events: none;
+    }
+
+    .board-stage::after {
+      content: "";
+      display: block;
+      height: 0;
+      padding-top: 112%;
+      pointer-events: none;
+      visibility: hidden;
+    }
+
+    @supports (aspect-ratio: 1 / 1) {
+      .board-stage {
+        min-height: 0;
+      }
+
+      .board-stage::after {
+        display: none;
+      }
+    }
+
+    .board-svg,
+    .board-decor,
+    .move-layer,
+    .piece-layer,
+    .marker-layer,
+    .overlay-layer {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      inset: 0;
+    }
+
+    .board-svg,
+    .board-decor,
+    .marker-layer,
+    .overlay-layer {
+      pointer-events: none;
+    }
+
+    .board-line {
+      stroke: rgba(127, 95, 62, 0.72);
+      stroke-width: 0.72;
+      stroke-linecap: round;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .board-line.outer {
+      stroke: rgba(118, 86, 54, 0.76);
+      stroke-width: 1.12;
+    }
+
+    .board-mark {
+      stroke: rgba(128, 95, 62, 0.7);
+      stroke-width: 0.54;
+      stroke-linecap: square;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .river-band {
+      fill: rgba(214, 228, 241, 0.9);
+      stroke: rgba(104, 138, 165, 0.6);
+      stroke-width: 0.6;
+    }
+
+    .river-label {
+      font-family: "STKaiti", "KaiTi", serif;
+      font-size: 4.2px;
+      fill: rgba(69, 97, 124, 0.84);
+      letter-spacing: 0.7px;
+    }
+
+    .corner-ornament {
+      stroke: rgba(123, 77, 45, 0.48);
+      stroke-width: 0.68;
+      fill: none;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .piece-layer,
+    .move-layer {
+      pointer-events: auto;
+    }
+
+    .piece,
+    .target-dot {
+      position: absolute;
+      transform: translate(-50%, -50%);
+    }
+
+    .piece {
+      width: 44px;
+      height: 44px;
+      width: clamp(36px, 9vw, 52px);
+      height: clamp(36px, 9vw, 52px);
+      border-radius: 999px;
+      display: grid;
+      align-items: center;
+      justify-items: center;
+      place-items: center;
+      font-family: "STKaiti", "KaiTi", "Songti SC", serif;
+      font-size: 24px;
+      font-size: clamp(21px, 4vw, 28px);
+      font-weight: 700;
+      background:
+        radial-gradient(circle at 35% 30%, rgba(255, 250, 238, 1), rgba(243, 225, 190, 0.98) 62%, rgba(224, 198, 149, 1));
+      border: 2px solid rgba(144, 99, 45, 0.38);
+      box-shadow:
+        0 8px 16px rgba(77, 50, 23, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.75),
+        inset 0 -4px 8px rgba(138, 105, 51, 0.16);
+      transition:
+        left 220ms ease,
+        top 220ms ease,
+        transform var(--transition),
+        box-shadow var(--transition),
+        filter var(--transition);
+      z-index: 4;
+    }
+
+    .piece::before {
+      content: "";
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      bottom: 4px;
+      left: 4px;
+      inset: 4px;
+      border-radius: 999px;
+      border: 1px solid rgba(143, 100, 51, 0.2);
+      pointer-events: none;
+    }
+
+    .piece.red {
+      color: var(--red);
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+    }
+
+    .piece.black {
+      color: var(--black);
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+    }
+
+    .piece:hover {
+      transform: translate(-50%, -50%) scale(1.02);
+    }
+
+    .piece:active {
+      transform: translate(-50%, -50%) scale(0.98);
+    }
+
+    .piece.selected {
+      transform: translate(-50%, -50%) scale(1.08);
+      box-shadow:
+        0 0 0 4px rgba(215, 172, 87, 0.84),
+        0 12px 24px rgba(77, 50, 23, 0.2);
+      z-index: 7;
+    }
+
+    .piece.threatened-target {
+      border-color: rgba(188, 71, 63, 0.44);
+      box-shadow:
+        0 0 0 2px rgba(196, 58, 54, 0.18),
+        0 8px 16px rgba(77, 50, 23, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.75),
+        inset 0 -4px 8px rgba(138, 105, 51, 0.16);
+      filter: saturate(1.04);
+    }
+
+    .piece.threatened-target::after {
+      content: "";
+      position: absolute;
+      inset: -4px;
+      border-radius: 999px;
+      border: 2px solid rgba(196, 58, 54, 0.2);
+      pointer-events: none;
+    }
+
+    .piece.last-move {
+      box-shadow:
+        0 0 0 3px rgba(215, 172, 87, 0.56),
+        0 8px 16px rgba(77, 50, 23, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.75),
+        inset 0 -4px 8px rgba(138, 105, 51, 0.16);
+    }
+
+    .piece.last-move.threatened-target {
+      box-shadow:
+        0 0 0 3px rgba(215, 172, 87, 0.48),
+        0 0 0 6px rgba(196, 58, 54, 0.16),
+        0 8px 16px rgba(77, 50, 23, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.75),
+        inset 0 -4px 8px rgba(138, 105, 51, 0.16);
+    }
+
+    .piece.in-check {
+      animation: pulse-check 1000ms ease infinite;
+    }
+
+    @keyframes pulse-check {
+      0%, 100% {
+        box-shadow:
+          0 0 0 0 rgba(196, 58, 54, 0.15),
+          0 8px 16px rgba(77, 50, 23, 0.18),
+          inset 0 1px 0 rgba(255, 255, 255, 0.75),
+          inset 0 -4px 8px rgba(138, 105, 51, 0.16);
+      }
+      50% {
+        box-shadow:
+          0 0 0 10px rgba(196, 58, 54, 0.26),
+          0 8px 16px rgba(77, 50, 23, 0.18),
+          inset 0 1px 0 rgba(255, 255, 255, 0.75),
+          inset 0 -4px 8px rgba(138, 105, 51, 0.16);
+      }
+    }
+
+    .target-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: var(--green);
+      border: 2px solid rgba(255, 255, 255, 0.78);
+      box-shadow: 0 10px 18px rgba(50, 205, 50, 0.18);
+      z-index: 3;
+    }
+
+    .target-dot.capture {
+      width: 30px;
+      height: 30px;
+      background: transparent;
+      border: 4px solid var(--orange);
+      box-shadow: 0 0 0 6px rgba(255, 112, 67, 0.16);
+    }
+
+    .target-dot:active {
+      transform: translate(-50%, -50%) scale(0.96);
+    }
+
+    .last-marker,
+    .hint-marker {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border-radius: 6px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .last-marker {
+      border: 2px solid rgba(215, 172, 87, 0.95);
+      background: rgba(215, 172, 87, 0.18);
+      box-shadow: 0 0 0 4px rgba(215, 172, 87, 0.12);
+    }
+
+    .hint-marker {
+      width: 44px;
+      height: 44px;
+      border-radius: 999px;
+      border: 3px solid rgba(75, 110, 201, 0.94);
+      background: radial-gradient(circle, rgba(113, 152, 240, 0.18), rgba(75, 110, 201, 0.08));
+      box-shadow:
+        0 0 0 10px rgba(75, 110, 201, 0.1),
+        0 0 26px rgba(75, 110, 201, 0.2);
+      animation: hint-pulse 1200ms ease infinite;
+    }
+
+    .hint-marker::after {
+      content: attr(data-label);
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 6px);
+      transform: translateX(-50%);
+      min-width: 24px;
+      height: 24px;
+      padding: 0 7px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: #fffaf1;
+      background: linear-gradient(180deg, rgba(58, 88, 161, 0.96), rgba(45, 69, 128, 0.96));
+      box-shadow: 0 8px 16px rgba(45, 69, 128, 0.2);
+      white-space: nowrap;
+    }
+
+    .hint-marker.from {
+      border-style: dashed;
+      background: radial-gradient(circle, rgba(113, 152, 240, 0.22), rgba(75, 110, 201, 0.08));
+    }
+
+    .hint-marker.to {
+      width: 52px;
+      height: 52px;
+      border-color: rgba(215, 172, 87, 0.96);
+      background: radial-gradient(circle, rgba(255, 220, 128, 0.28), rgba(215, 172, 87, 0.1));
+      box-shadow:
+        0 0 0 12px rgba(215, 172, 87, 0.12),
+        0 0 30px rgba(215, 172, 87, 0.24);
+    }
+
+    .hint-marker.to::after {
+      background: linear-gradient(180deg, rgba(197, 147, 44, 0.98), rgba(150, 106, 26, 0.98));
+      box-shadow: 0 8px 16px rgba(150, 106, 26, 0.22);
+    }
+
+    @keyframes hint-pulse {
+      0%, 100% {
+        transform: translate(-50%, -50%) scale(0.94);
+      }
+      50% {
+        transform: translate(-50%, -50%) scale(1.06);
+      }
+    }
+
+    .check-flash {
+      position: absolute;
+      left: 50%;
+      top: 13%;
+      transform: translateX(-50%);
+      padding: 10px 18px;
+      border-radius: 999px;
+      color: #fff9ef;
+      background: linear-gradient(180deg, rgba(196, 58, 54, 0.96), rgba(138, 33, 30, 0.96));
+      box-shadow: 0 12px 24px rgba(138, 33, 30, 0.24);
+      font-family: "STKaiti", "KaiTi", serif;
+      font-size: 22px;
+      letter-spacing: 0.18em;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 8;
+      transition: opacity 180ms ease, transform 180ms ease;
+    }
+
+    .check-flash.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .board-overlay {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(49, 30, 17, 0.3);
+      backdrop-filter: blur(4px);
+      z-index: 9;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms ease;
+    }
+
+    .board-overlay.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .overlay-card {
+      width: 100%;
+      max-width: 320px;
+      width: min(100%, 320px);
+      padding: 20px 18px 18px;
+      border-radius: 26px;
+      background:
+        linear-gradient(180deg, rgba(255, 249, 238, 0.96), rgba(245, 231, 201, 0.96)),
+        #fff8ea;
+      border: 1px solid rgba(120, 90, 58, 0.14);
+      box-shadow: 0 20px 30px rgba(46, 29, 15, 0.2);
+      text-align: center;
+    }
+
+    .overlay-kicker {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+      letter-spacing: 0.14em;
+    }
+
+    .overlay-title {
+      margin: 8px 0 0;
+      font-family: "STKaiti", "KaiTi", serif;
+      font-size: 28px;
+      letter-spacing: 0.08em;
+    }
+
+    .overlay-copy {
+      margin: 10px 0 0;
+      color: var(--muted);
+      line-height: 1.6;
+      font-size: 14px;
+    }
+
+    .overlay-data {
+      margin: 14px 0 0;
+      display: grid;
+      gap: 8px;
+      text-align: left;
+    }
+
+    .overlay-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-radius: 14px;
+      padding: 10px 12px;
+      background: rgba(255, 252, 245, 0.84);
+      border: 1px solid rgba(120, 90, 58, 0.08);
+      font-size: 13px;
+    }
+
+    .overlay-item span:first-child {
+      color: var(--muted);
+    }
+
+    .overlay-item strong {
+      font-size: 14px;
+    }
+
+    .overlay-actions {
+      margin-top: 16px;
+      justify-content: center;
+    }
+
+    .mood-strip {
+      flex-wrap: wrap;
+      justify-content: flex-start;
+    }
+
+    .mood-pill {
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(255, 251, 243, 0.8);
+      border: 1px solid rgba(120, 90, 58, 0.08);
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .panel {
+      padding: 16px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .panel[hidden] {
+      display: none !important;
+    }
+
+    .panel-head h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .panel-head p {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .panel-actions {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .action-btn {
+      min-height: 52px;
+      padding: 10px 12px;
+      font-size: 14px;
+    }
+
+    .action-btn span {
+      display: block;
+      font-size: 11px;
+      opacity: 0.82;
+      margin-top: 2px;
+      font-weight: 500;
+    }
+
+    .mode-switch {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      padding: 6px;
+      border-radius: 20px;
+      background: rgba(108, 76, 44, 0.08);
+      border: 1px solid rgba(120, 90, 58, 0.08);
+    }
+
+    .mode-showcase {
+      padding: 0;
+    }
+
+    .mode-btn {
+      min-height: 46px;
+      padding: 10px 14px;
+      border-radius: 16px;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 800;
+      text-align: left;
+    }
+
+    .mode-btn strong {
+      display: block;
+      color: var(--ink);
+      font-size: 14px;
+    }
+
+    .mode-btn.active {
+      background: linear-gradient(180deg, rgba(255, 249, 238, 0.96), rgba(246, 234, 208, 0.98));
+      box-shadow: 0 12px 20px rgba(85, 56, 28, 0.08);
+      color: var(--ink);
+    }
+
+    .puzzle-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+    }
+
+    .puzzle-card {
+      width: 100%;
+      text-align: left;
+      border-radius: 20px;
+      padding: 14px;
+      background: rgba(255, 252, 246, 0.86);
+      border: 1px solid rgba(120, 90, 58, 0.08);
+      box-shadow: 0 14px 24px rgba(73, 44, 18, 0.08);
+    }
+
+    .puzzle-card.active {
+      border-color: rgba(215, 172, 87, 0.72);
+      box-shadow:
+        0 0 0 3px rgba(215, 172, 87, 0.18),
+        0 14px 24px rgba(73, 44, 18, 0.08);
+    }
+
+    .puzzle-card.locked {
+      opacity: 0.5;
+      cursor: not-allowed;
+      filter: grayscale(0.2);
+    }
+
+    .puzzle-card-top,
+    .puzzle-card-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .puzzle-name {
+      margin: 8px 0 0;
+      font-size: 16px;
+      font-weight: 800;
+      line-height: 1.4;
+    }
+
+    .puzzle-meta {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .star-badge {
+      padding: 6px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: rgba(215, 172, 87, 0.16);
+      color: #835b23;
+    }
+
+    .lock-chip {
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(35, 38, 41, 0.08);
+      color: var(--muted);
+    }
+
+    .move-log {
+      display: grid;
+      gap: 8px;
+      max-height: 220px;
+      overflow: auto;
+      padding-right: 4px;
+    }
+
+    .record-meta {
+      border-radius: 16px;
+      padding: 12px;
+      background: rgba(255, 252, 246, 0.9);
+      border: 1px solid rgba(120, 90, 58, 0.08);
+    }
+
+    .record-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .record-meta-item {
+      min-width: 0;
+    }
+
+    .record-meta-item span {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .record-meta-item strong {
+      display: block;
+      margin-top: 4px;
+      font-size: 13px;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+
+    .move-seq-head,
+    .move-seq-row {
+      display: grid;
+      grid-template-columns: 42px minmax(0, 1fr) minmax(0, 1fr);
+      gap: 8px;
+      align-items: start;
+    }
+
+    .move-seq-head {
+      padding: 0 4px;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--muted);
+    }
+
+    .move-seq-row {
+      border-radius: 14px;
+      padding: 10px 12px;
+      background: rgba(255, 252, 246, 0.84);
+      border: 1px solid rgba(120, 90, 58, 0.08);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .move-seq-index {
+      font-weight: 800;
+      color: var(--muted);
+    }
+
+    .move-seq-cell {
+      min-width: 0;
+      font-weight: 700;
+      word-break: break-word;
+    }
+
+    .move-seq-cell.empty {
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .move-row {
+      display: grid;
+      grid-template-columns: 40px 1fr;
+      gap: 10px;
+      align-items: start;
+      border-radius: 14px;
+      padding: 10px 12px;
+      background: rgba(255, 252, 246, 0.84);
+      border: 1px solid rgba(120, 90, 58, 0.08);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .move-row-index {
+      font-weight: 800;
+      color: var(--muted);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px 16px 18px 16px;
+      padding:
+        max(18px, env(safe-area-inset-top))
+        16px
+        max(18px, env(safe-area-inset-bottom))
+        16px;
+      background: rgba(30, 21, 15, 0.42);
+      backdrop-filter: blur(6px);
+      z-index: 30;
+    }
+
+    .modal-backdrop.sheet-mode {
+      align-items: flex-end;
+      padding: 14px 0 0 0;
+      padding:
+        max(14px, env(safe-area-inset-top))
+        0
+        0
+        0;
+    }
+
+    .modal-backdrop[hidden] {
+      display: none;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 680px;
+      width: min(100%, 680px);
+      max-height: 86vh;
+      max-height: min(86vh, 860px);
+      overflow: auto;
+      background: linear-gradient(180deg, rgba(255, 249, 238, 0.98), rgba(245, 231, 201, 0.98));
+      border-radius: 28px;
+      border: 1px solid rgba(120, 90, 58, 0.14);
+      box-shadow: 0 24px 42px rgba(46, 29, 15, 0.26);
+      position: relative;
+      padding: 22px 20px 20px;
+    }
+
+    .modal-card.sheet-card {
+      width: 100%;
+      max-width: 560px;
+      width: min(100%, 560px);
+      max-height: 82vh;
+      max-height: min(82vh, 720px);
+      border-radius: 28px 28px 0 0;
+      padding: 10px 18px 30px;
+      padding: 10px 18px calc(max(20px, env(safe-area-inset-bottom)) + 10px);
+      margin: 0 auto;
+      box-shadow: 0 -16px 36px rgba(46, 29, 15, 0.22);
+    }
+
+    .modal-close {
+      position: sticky;
+      top: 0;
+      margin-left: auto;
+      display: grid;
+      align-items: center;
+      justify-items: center;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 999px;
+      background: rgba(106, 75, 45, 0.08);
+      color: var(--ink);
+      font-size: 20px;
+      z-index: 1;
+    }
+
+    .modal-block + .modal-block {
+      margin-top: 18px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-family: "STKaiti", "KaiTi", serif;
+      font-size: 28px;
+      letter-spacing: 0.05em;
+    }
+
+    .modal-copy {
+      margin: 10px 0 0;
+      color: var(--muted);
+      line-height: 1.7;
+      font-size: 14px;
+    }
+
+    .rule-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .rule-card {
+      border-radius: 18px;
+      padding: 14px;
+      background: rgba(255, 252, 246, 0.84);
+      border: 1px solid rgba(120, 90, 58, 0.08);
+    }
+
+    .rule-card h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .rule-card p {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .confirm-text {
+      margin: 12px 0 0;
+      color: var(--muted);
+      line-height: 1.7;
+      font-size: 14px;
+    }
+
+    .modal-actions {
+      margin-top: 18px;
+      justify-content: flex-start;
+      gap: 12px;
+    }
+
+    .modal-actions .action-btn {
+      min-width: 84px;
+      padding-left: 20px;
+      padding-right: 20px;
+    }
+
+    .sheet-handle {
+      width: 54px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(127, 106, 86, 0.24);
+      margin: 0 auto 12px;
+    }
+
+    .sheet-head {
+      display: grid;
+      gap: 6px;
+      padding: 0 4px 8px;
+    }
+
+    .sheet-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+
+    .sheet-copy {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .sheet-options {
+      display: grid;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    .sheet-option {
+      width: 100%;
+      text-align: left;
+      border-radius: 18px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: rgba(255, 252, 246, 0.88);
+      border: 1px solid rgba(120, 90, 58, 0.08);
+      box-shadow: 0 10px 18px rgba(85, 56, 28, 0.06);
+    }
+
+    .sheet-option.active {
+      background:
+        linear-gradient(180deg, rgba(255, 251, 240, 0.98), rgba(247, 236, 212, 0.98));
+      border-color: rgba(196, 58, 54, 0.22);
+      box-shadow:
+        0 0 0 3px rgba(196, 58, 54, 0.1),
+        0 12px 22px rgba(85, 56, 28, 0.08);
+    }
+
+    .sheet-option-main {
+      display: grid;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .sheet-option-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .sheet-option-copy {
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    .sheet-option-check {
+      flex: 0 0 auto;
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(120, 90, 58, 0.14);
+      background: rgba(255, 250, 242, 0.92);
+      color: transparent;
+      font-size: 15px;
+      font-weight: 900;
+    }
+
+    .sheet-option.active .sheet-option-check {
+      color: #fffaf2;
+      background: linear-gradient(180deg, var(--red), var(--red-deep));
+      border-color: rgba(138, 33, 30, 0.4);
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 30px;
+      bottom: calc(max(18px, env(safe-area-inset-bottom)) + 12px);
+      transform: translateX(-50%);
+      padding: 11px 16px;
+      border-radius: 999px;
+      color: #fff9f1;
+      background: rgba(36, 27, 22, 0.92);
+      box-shadow: 0 14px 22px rgba(36, 27, 22, 0.24);
+      z-index: 40;
+      font-size: 13px;
+      line-height: 1.4;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms ease, transform 180ms ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(-2px);
+    }
+
+    @media (min-width: 768px) and (max-width: 1024px) and (orientation: portrait) {
+      body {
+        padding-left: 18px;
+        padding-right: 18px;
+      }
+
+      .app {
+        max-width: 940px;
+        gap: 18px;
+      }
+
+      .hero,
+      .panel {
+        padding: 20px;
+      }
+
+      .hero-help-btn {
+        top: 20px;
+        right: 20px;
+      }
+
+      .board-shell {
+        --board-shell-pad: 18px;
+        gap: 14px;
+      }
+
+      .hero-head {
+        align-items: center;
+      }
+
+      .status-strip,
+      .side-banner,
+      .panel-actions,
+      .puzzle-grid {
+        gap: 12px;
+      }
+
+      .chip {
+        padding: 14px 14px 12px;
+      }
+
+      .chip-value {
+        font-size: 16px;
+      }
+
+      .picker-trigger,
+      .action-btn,
+      .mode-btn {
+        min-height: 54px;
+      }
+
+      .side-card {
+        min-height: 104px;
+      }
+
+      .mood-pill {
+        font-size: 13px;
+      }
+
+      .puzzle-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .move-log {
+        max-height: 300px;
+      }
+    }
+
+    @media (min-width: 768px) and (max-width: 1366px) and (orientation: landscape) {
+      body {
+        padding-left: 18px;
+        padding-right: 18px;
+      }
+
+      .app {
+        max-width: 1280px;
+        gap: 18px;
+      }
+
+      .board-shell {
+        --board-shell-pad: 18px;
+        gap: 14px;
+        grid-template-columns: minmax(0, 1.18fr) minmax(260px, 320px);
+        grid-template-areas:
+          "toolbar toolbar"
+          "board board"
+          "side side"
+          "mood mood";
+        align-items: start;
+      }
+
+      .hero-head {
+        align-items: center;
+      }
+
+      .toolbar {
+        grid-area: toolbar;
+      }
+
+      .status-strip {
+        gap: 12px;
+      }
+
+      .chip {
+        padding: 14px 14px 12px;
+      }
+
+      .side-banner {
+        grid-area: side;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .side-card {
+        min-height: 100px;
+      }
+
+      .board-stage {
+        grid-area: board;
+        margin-left: 0;
+        margin-right: 0;
+        margin-inline: 0;
+        width: 100%;
+      }
+
+      .mood-strip {
+        grid-area: mood;
+        flex-direction: row;
+        align-items: stretch;
+      }
+
+      .picker-trigger,
+      .action-btn,
+      .mode-btn {
+        min-height: 54px;
+      }
+
+      .puzzle-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .move-log {
+        max-height: 44vh;
+        max-height: min(44vh, 420px);
+      }
+    }
+
+    @media (max-width: 720px) {
+      .hero-head,
+      .toolbar {
+        grid-template-columns: 1fr;
+        display: grid;
+      }
+
+      .side-banner {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .side-card {
+        min-height: 84px;
+        padding: 10px 12px;
+      }
+
+      .side-title {
+        font-size: 15px;
+        gap: 6px;
+      }
+
+      .side-meta {
+        font-size: 12px;
+      }
+
+      .toolbar-actions {
+        justify-content: flex-start;
+      }
+
+      .panel-actions {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .modal-card.sheet-card {
+        width: 100%;
+      }
+    }
+
+    @media (max-width: 520px) {
+      body {
+        padding-left: 10px;
+        padding-right: 10px;
+      }
+
+      .hero-help-btn {
+        top: 16px;
+        right: 16px;
+        width: 42px;
+        height: 42px;
+        font-size: 22px;
+      }
+
+      .hero,
+      .board-shell,
+      .panel {
+        border-radius: 24px;
+      }
+
+      .status-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .status-strip .chip:last-child {
+        grid-column: 1 / -1;
+      }
+
+      .puzzle-grid {
+        grid-template-columns: 1fr;
+      }
+
+    }
+  </style>
+</head>
+<body>
+  <div id="appRoot" class="app">
+    <section class="hero">
+      <div class="hero-head">
+        <div>
+          <div class="hero-intro">
+            <h1>楚河汉界</h1>
+          </div>
+        </div>
+      </div>
+      <button id="heroRulesBtn" class="ghost-btn hero-help-btn" type="button" aria-label="规则说明" title="规则说明">?</button>
+    </section>
+
+    <section class="mode-showcase">
+      <div id="modeSwitch" class="mode-switch"></div>
+    </section>
+
+    <section class="board-shell">
+      <div class="toolbar">
+        <div class="board-heading">
+          <div class="board-title-row">
+            <p id="boardTitle" class="board-title"></p>
+            <span id="puzzleBadge" class="board-meta-text" hidden></span>
+          </div>
+          <p id="boardSubtitle" class="board-subtitle"></p>
+        </div>
+        <div class="toolbar-actions">
+          <button id="difficultyTrigger" class="picker-trigger" type="button" aria-label="选择AI难度">新手</button>
+        </div>
+      </div>
+
+      <div id="boardStage" class="board-stage">
+        <svg id="boardSvg" class="board-svg" viewBox="0 0 100 112" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <div id="markerLayer" class="marker-layer"></div>
+        <div id="moveLayer" class="move-layer"></div>
+        <div id="pieceLayer" class="piece-layer"></div>
+        <div id="checkFlash" class="check-flash" aria-hidden="true">将军！</div>
+        <div id="boardOverlay" class="board-overlay"></div>
+      </div>
+
+      <div class="side-banner">
+        <article id="redInfo" class="side-card red"></article>
+        <article id="blackInfo" class="side-card black"></article>
+      </div>
+
+      <div class="mood-strip">
+        <div id="meterA" class="mood-pill"></div>
+        <div id="meterB" class="mood-pill"></div>
+        <div id="meterC" class="mood-pill"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>行棋操作</h2>
+        <p id="controlsCopy"></p>
+      </div>
+      <div class="panel-actions">
+        <button id="undoBtn" class="action-btn ghost">
+          悔棋
+          <span id="undoMeta">剩余 3 次</span>
+        </button>
+        <button id="resignBtn" class="action-btn alt">
+          认输
+          <span>全部模式可用</span>
+        </button>
+        <button id="drawBtn" class="action-btn safe">
+          和棋
+          <span id="drawMeta">标准模式可用</span>
+        </button>
+        <button id="hintBtn" class="action-btn ghost">
+          提示
+          <span id="hintMeta">残局每局限 1 次 · 自动引导</span>
+        </button>
+      </div>
+    </section>
+
+    <section id="puzzlePanel" class="panel" hidden>
+      <div class="panel-head">
+        <h2>残局库</h2>
+        <p id="puzzlePanelCopy"></p>
+      </div>
+      <div id="puzzleGrid" class="puzzle-grid"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>对局记录</h2>
+        <p id="journalCopy"></p>
+      </div>
+      <div id="moveLog" class="move-log"></div>
+    </section>
+  </div>
+
+  <div id="modalBackdrop" class="modal-backdrop" hidden>
+    <div class="modal-card">
+      <button id="modalCloseBtn" class="modal-close" aria-label="关闭弹窗">×</button>
+      <div id="modalContent"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      if (!Object.assign) {
+        Object.assign = function (target) {
+          if (target == null) {
+            throw new TypeError("Cannot convert undefined or null to object");
+          }
+          const to = Object(target);
+          for (let index = 1; index < arguments.length; index += 1) {
+            const source = arguments[index];
+            if (source == null) {
+              continue;
+            }
+            for (const key in source) {
+              if (Object.prototype.hasOwnProperty.call(source, key)) {
+                to[key] = source[key];
+              }
+            }
+          }
+          return to;
+        };
+      }
+
+      if (!Array.from) {
+        Array.from = function (arrayLike) {
+          return Array.prototype.slice.call(arrayLike);
+        };
+      }
+
+      if (!Array.prototype.includes) {
+        Array.prototype.includes = function (searchElement, fromIndex) {
+          const list = Object(this);
+          const length = parseInt(list.length, 10) || 0;
+          if (!length) {
+            return false;
+          }
+          let start = fromIndex || 0;
+          if (start < 0) {
+            start = Math.max(length + start, 0);
+          }
+          for (let index = start; index < length; index += 1) {
+            const item = list[index];
+            if (item === searchElement || (item !== item && searchElement !== searchElement)) {
+              return true;
+            }
+          }
+          return false;
+        };
+      }
+
+      if (!Array.prototype.flatMap) {
+        Array.prototype.flatMap = function (callback, thisArg) {
+          return Array.prototype.concat.apply([], this.map(callback, thisArg));
+        };
+      }
+
+      if (!Object.entries) {
+        Object.entries = function (obj) {
+          const pairs = [];
+          Object.keys(obj).forEach((key) => {
+            pairs.push([key, obj[key]]);
+          });
+          return pairs;
+        };
+      }
+
+      const BOARD = {
+        viewWidth: 100,
+        viewHeight: 112,
+        left: 9.5,
+        top: 9.8,
+        gap: 10.12
+      };
+
+      const STORAGE_KEY = "codex.chinese.chess.state.v1";
+      const PROGRESS_KEY = "codex.chinese.chess.progress.v1";
+      const MOVE_SOUND_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/b5f2f9c19f1673c54f881d53419bd1db.mp3";
+      const CAPTURE_SOUND_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/752da46111d92a7faeb05b28c613406f.mp3";
+      const WIN_SOUND_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/6d71f347ebe6bf97e11f961527166402.mp3";
+      const LOSE_SOUND_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/e0d8293343dda11554b5af0dcf6305e6.mp3";
+      const DRAW_SOUND_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/c1f11fbafb899479946506f575da5654.mp3";
+      const CHECK_SOUND_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/a6923ea7f6bbf1572ff61e1286d4dbb2.mp3";
+
+      const DIFFICULTY_LABELS = {
+        novice: "新手",
+        amateur: "业余",
+        master: "大师"
+      };
+
+      const MODE_LABELS = {
+        standard: "人机对战",
+        offline: "线下对战",
+        puzzle: "残局挑战"
+      };
+
+      const PUZZLE_DIFFICULTY_LABELS = {
+        easy: "⭐ 简单",
+        medium: "⭐⭐ 中等",
+        hard: "⭐⭐⭐ 困难",
+        extreme: "⭐⭐⭐⭐ 极难"
+      };
+
+      const PIECE_LABELS = {
+        red: {
+          general: "帅",
+          advisor: "士",
+          elephant: "相",
+          horse: "马",
+          chariot: "车",
+          cannon: "炮",
+          soldier: "兵"
+        },
+        black: {
+          general: "将",
+          advisor: "仕",
+          elephant: "象",
+          horse: "馬",
+          chariot: "車",
+          cannon: "砲",
+          soldier: "卒"
+        }
+      };
+
+      const PIECE_VALUES = {
+        general: 10000,
+        advisor: 120,
+        elephant: 120,
+        horse: 300,
+        chariot: 640,
+        cannon: 340,
+        soldier: 90
+      };
+
+      const TYPE_LABELS = {
+        general: "将帅",
+        advisor: "士仕",
+        elephant: "象相",
+        horse: "马",
+        chariot: "车",
+        cannon: "炮",
+        soldier: "兵卒"
+      };
+
+      const RED_FILE_LABELS = ["九", "八", "七", "六", "五", "四", "三", "二", "一"];
+      const CN_NUMERALS = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九"];
+
+      const DEFAULT_CONFIG = {
+        mode: "standard",
+        difficulty: "novice",
+        puzzleId: 1,
+        puzzleSource: "builtin",
+        puzzleUrl: undefined,
+        puzzleData: undefined,
+        soundEnabled: true,
+        volume: 0.5,
+        restoreLastGame: false,
+        theme: undefined,
+        containerId: undefined,
+        callbacks: {}
+      };
+
+      const elements = {
+        appRoot: document.getElementById("appRoot"),
+        heroRulesBtn: document.getElementById("heroRulesBtn"),
+        chipMode: document.getElementById("chipMode"),
+        chipMidLabel: document.getElementById("chipMidLabel"),
+        chipMidValue: document.getElementById("chipMidValue"),
+        chipStatus: document.getElementById("chipStatus"),
+        boardTitle: document.getElementById("boardTitle"),
+        boardSubtitle: document.getElementById("boardSubtitle"),
+        difficultyTrigger: document.getElementById("difficultyTrigger"),
+        puzzleBadge: document.getElementById("puzzleBadge"),
+        redInfo: document.getElementById("redInfo"),
+        blackInfo: document.getElementById("blackInfo"),
+        boardStage: document.getElementById("boardStage"),
+        boardSvg: document.getElementById("boardSvg"),
+        markerLayer: document.getElementById("markerLayer"),
+        moveLayer: document.getElementById("moveLayer"),
+        pieceLayer: document.getElementById("pieceLayer"),
+        boardOverlay: document.getElementById("boardOverlay"),
+        checkFlash: document.getElementById("checkFlash"),
+        meterA: document.getElementById("meterA"),
+        meterB: document.getElementById("meterB"),
+        meterC: document.getElementById("meterC"),
+        controlsCopy: document.getElementById("controlsCopy"),
+        undoBtn: document.getElementById("undoBtn"),
+        undoMeta: document.getElementById("undoMeta"),
+        resignBtn: document.getElementById("resignBtn"),
+        drawBtn: document.getElementById("drawBtn"),
+        drawMeta: document.getElementById("drawMeta"),
+        hintBtn: document.getElementById("hintBtn"),
+        hintMeta: document.getElementById("hintMeta"),
+        modeSwitch: document.getElementById("modeSwitch"),
+        puzzlePanel: document.getElementById("puzzlePanel"),
+        puzzlePanelCopy: document.getElementById("puzzlePanelCopy"),
+        puzzleGrid: document.getElementById("puzzleGrid"),
+        journalCopy: document.getElementById("journalCopy"),
+        moveLog: document.getElementById("moveLog"),
+        modalBackdrop: document.getElementById("modalBackdrop"),
+        modalCloseBtn: document.getElementById("modalCloseBtn"),
+        modalContent: document.getElementById("modalContent"),
+        toast: document.getElementById("toast")
+      };
+
+      let appConfig = Object.assign({}, DEFAULT_CONFIG);
+      let audioContext = null;
+      let audioUnlocked = false;
+      let moveAudio = null;
+      let captureAudio = null;
+      let checkAudio = null;
+      let winAudio = null;
+      let loseAudio = null;
+      let drawAudio = null;
+      let toastTimer = null;
+      let checkFlashTimer = null;
+
+      const state = {
+        phase: "home",
+        mode: "standard",
+        difficulty: "novice",
+        soundEnabled: true,
+        volume: 0.5,
+        pieces: [],
+        turn: "red",
+        selectedPieceId: null,
+        legalMoves: [],
+        aiThinking: false,
+        checkedSide: null,
+        moveLog: [],
+        undoRemaining: 3,
+        undoStack: [],
+        turnStartSnapshot: null,
+        lastMove: null,
+        naturalMoveCounter: 0,
+        repetitionHistory: [],
+        moveRecords: [],
+        result: null,
+        modal: null,
+        currentStatus: "",
+        startedAt: null,
+        puzzleIndex: 0,
+        puzzles: [],
+        puzzleSource: "builtin",
+        puzzleHintUsed: false,
+        puzzleHintsVisible: [],
+        playerMoveCount: 0,
+        unlockedCount: 1,
+        pendingLoad: false,
+        hostLoaded: false
+      };
+
+      const BUILTIN_PUZZLES = buildBuiltinPuzzles();
+
+      function buildBuiltinPuzzles() {
+        const seeds = [
+          {
+            id: "basic_001",
+            title: "单车直取",
+            difficulty: "easy",
+            maxMoves: 1,
+            description: "中路已无阻挡，先手一步出车直取黑将。",
+            redPieces: [
+              { type: "general", col: 4, row: 9 },
+              { type: "horse", col: 3, row: 7 },
+              { type: "cannon", col: 5, row: 6 },
+              { type: "chariot", col: 4, row: 5 },
+              { type: "soldier", col: 4, row: 6 }
+            ],
+            blackPieces: [
+              { type: "general", col: 4, row: 0 },
+              { type: "advisor", col: 3, row: 0 },
+              { type: "advisor", col: 5, row: 0 },
+              { type: "elephant", col: 2, row: 0 },
+              { type: "elephant", col: 6, row: 0 }
+            ]
+          },
+          {
+            id: "basic_002",
+            title: "单车压宫",
+            difficulty: "easy",
+            maxMoves: 2,
+            description: "利用车控中线压缩将位，配合边子封锁退路。",
+            redPieces: [
+              { type: "general", col: 4, row: 9 },
+              { type: "chariot", col: 4, row: 4 },
+              { type: "horse", col: 2, row: 6 },
+              { type: "soldier", col: 5, row: 5 }
+            ],
+            blackPieces: [
+              { type: "general", col: 4, row: 0 },
+              { type: "advisor", col: 3, row: 0 },
+              { type: "advisor", col: 5, row: 0 },
+              { type: "soldier", col: 4, row: 2 }
+            ]
+          },
+          {
+            id: "classic_003",
+            title: "双车错杀",
+            difficulty: "medium",
+            maxMoves: 4,
+            description: "双车交错控线，考验对宫门与底线的联动判断。",
+            redPieces: [
+              { type: "general", col: 4, row: 9 },
+              { type: "chariot", col: 3, row: 3 },
+              { type: "chariot", col: 5, row: 5 },
+              { type: "horse", col: 4, row: 6 }
+            ],
+            blackPieces: [
+              { type: "general", col: 4, row: 0 },
+              { type: "advisor", col: 3, row: 0 },
+              { type: "advisor", col: 5, row: 0 },
+              { type: "elephant", col: 2, row: 0 }
+            ]
+          },
+          {
+            id: "classic_004",
+            title: "炮打金铃",
+            difficulty: "medium",
+            maxMoves: 3,
+            description: "中炮配合边马制造双重威胁，寻找黑将的唯一弱点。",
+            redPieces: [
+              { type: "general", col: 4, row: 9 },
+              { type: "cannon", col: 4, row: 5 },
+              { type: "horse", col: 5, row: 7 },
+              { type: "chariot", col: 2, row: 4 },
+              { type: "soldier", col: 4, row: 3 }
+            ],
+            blackPieces: [
+              { type: "general", col: 4, row: 0 },
+              { type: "advisor", col: 3, row: 0 },
+              { type: "advisor", col: 5, row: 0 },
+              { type: "elephant", col: 6, row: 0 }
+            ]
+          },
+          {
+            id: "practical_005",
+            title: "铁门栓",
+            difficulty: "hard",
+            maxMoves: 4,
+            description: "用车炮封死宫门，逼迫黑方在狭小空间内失去腾挪。",
+            redPieces: [
+              { type: "general", col: 4, row: 9 },
+              { type: "chariot", col: 4, row: 6 },
+              { type: "cannon", col: 3, row: 6 },
+              { type: "horse", col: 6, row: 7 },
+              { type: "soldier", col: 5, row: 5 }
+            ],
+            blackPieces: [
+              { type: "general", col: 4, row: 0 },
+              { type: "advisor", col: 3, row: 0 },
+              { type: "advisor", col: 5, row: 0 },
+              { type: "soldier", col: 4, row: 2 },
+              { type: "elephant", col: 0, row: 2 }
+            ]
+          },
+          {
+            id: "practical_006",
+            title: "七星聚会简化局",
+            difficulty: "extreme",
+            maxMoves: 5,
+            description: "多子力围杀练习，优先找出强制手与封线顺序。",
+            redPieces: [
+              { type: "general", col: 4, row: 9 },
+              { type: "chariot", col: 1, row: 4 },
+              { type: "chariot", col: 7, row: 4 },
+              { type: "cannon", col: 4, row: 5 },
+              { type: "horse", col: 3, row: 7 },
+              { type: "horse", col: 5, row: 7 }
+            ],
+            blackPieces: [
+              { type: "general", col: 4, row: 0 },
+              { type: "advisor", col: 3, row: 0 },
+              { type: "advisor", col: 5, row: 0 },
+              { type: "elephant", col: 2, row: 0 },
+              { type: "elephant", col: 6, row: 0 }
+            ]
+          }
+        ];
+
+        const mirrored = seeds.map((seed) => mirrorPuzzle(seed));
+        return seeds.concat(mirrored).map((puzzle, index) => Object.assign({}, puzzle, {
+          order: index + 1
+        }));
+      }
+
+      function mirrorPuzzle(puzzle) {
+        return Object.assign({}, puzzle, {
+          id: `${puzzle.id}_mirror`,
+          title: `${puzzle.title}·右势`,
+          redPieces: puzzle.redPieces.map((piece) => Object.assign({}, piece, { col: 8 - piece.col })),
+          blackPieces: puzzle.blackPieces.map((piece) => Object.assign({}, piece, { col: 8 - piece.col }))
+        });
+      }
+
+      function buildInitialPieces() {
+        return normalizePiecesFromSides(
+          [
+            { type: "general", col: 4, row: 9 },
+            { type: "advisor", col: 3, row: 9 },
+            { type: "advisor", col: 5, row: 9 },
+            { type: "elephant", col: 2, row: 9 },
+            { type: "elephant", col: 6, row: 9 },
+            { type: "horse", col: 1, row: 9 },
+            { type: "horse", col: 7, row: 9 },
+            { type: "chariot", col: 0, row: 9 },
+            { type: "chariot", col: 8, row: 9 },
+            { type: "cannon", col: 1, row: 7 },
+            { type: "cannon", col: 7, row: 7 },
+            { type: "soldier", col: 0, row: 6 },
+            { type: "soldier", col: 2, row: 6 },
+            { type: "soldier", col: 4, row: 6 },
+            { type: "soldier", col: 6, row: 6 },
+            { type: "soldier", col: 8, row: 6 }
+          ],
+          [
+            { type: "general", col: 4, row: 0 },
+            { type: "advisor", col: 3, row: 0 },
+            { type: "advisor", col: 5, row: 0 },
+            { type: "elephant", col: 2, row: 0 },
+            { type: "elephant", col: 6, row: 0 },
+            { type: "horse", col: 1, row: 0 },
+            { type: "horse", col: 7, row: 0 },
+            { type: "chariot", col: 0, row: 0 },
+            { type: "chariot", col: 8, row: 0 },
+            { type: "cannon", col: 1, row: 2 },
+            { type: "cannon", col: 7, row: 2 },
+            { type: "soldier", col: 0, row: 3 },
+            { type: "soldier", col: 2, row: 3 },
+            { type: "soldier", col: 4, row: 3 },
+            { type: "soldier", col: 6, row: 3 },
+            { type: "soldier", col: 8, row: 3 }
+          ]
+        );
+      }
+
+      function normalizePiecesFromSides(redPieces, blackPieces) {
+        const all = [];
+        const counters = {};
+
+        function pushPieces(side, list) {
+          list.forEach((piece) => {
+            const key = `${side}-${piece.type}`;
+            counters[key] = (counters[key] || 0) + 1;
+            all.push({
+              id: `${side}-${piece.type}-${counters[key]}`,
+              side,
+              type: piece.type,
+              col: piece.col,
+              row: piece.row
+            });
+          });
+        }
+
+        pushPieces("red", redPieces);
+        pushPieces("black", blackPieces);
+        return all;
+      }
+
+      function deepClone(obj) {
+        return JSON.parse(JSON.stringify(obj));
+      }
+
+      function isPuzzleMode(mode = state.mode) {
+        return mode === "puzzle";
+      }
+
+      function isOfflineMode(mode = state.mode) {
+        return mode === "offline";
+      }
+
+      function usesInitialBoard(mode = state.mode) {
+        return mode === "standard" || mode === "offline";
+      }
+
+      function usesStandardRuleSet(mode = state.mode) {
+        return mode === "standard" || mode === "offline";
+      }
+
+      function supportsDrawAction(mode = state.mode) {
+        return usesStandardRuleSet(mode);
+      }
+
+      function supportsUndoAction(mode = state.mode) {
+        return mode === "standard" || mode === "puzzle";
+      }
+
+      function getModeLabelByValue(mode) {
+        return MODE_LABELS[mode] || MODE_LABELS.standard;
+      }
+
+      function getModeKicker(mode = state.mode) {
+        return isPuzzleMode(mode) ? "残局模式" : getModeLabelByValue(mode);
+      }
+
+      function getModeStartButtonLabel(mode = state.mode) {
+        if (isPuzzleMode(mode)) {
+          return getCurrentPuzzle() ? "开始挑战" : "打开残局库";
+        }
+        return "开始游戏";
+      }
+
+      function getHomeStatusText(mode = state.mode) {
+        if (mode === "standard") {
+          return "点击开始进入人机对战。";
+        }
+        if (mode === "offline") {
+          return "点击开始进入线下对战。";
+        }
+        return "选择残局后即可开始挑战。";
+      }
+
+      function isHumanControlledSide(side, mode = state.mode) {
+        if (mode === "offline") {
+          return side === "red" || side === "black";
+        }
+        return side === "red";
+      }
+
+      function getInteractiveTurnSide() {
+        if (state.phase !== "playing" || state.aiThinking) {
+          return "";
+        }
+        return isHumanControlledSide(state.turn) ? state.turn : "";
+      }
+
+      function normalizeConfig(rawConfig) {
+        const config = Object.assign({}, DEFAULT_CONFIG, rawConfig || {});
+
+        if (!["standard", "offline", "puzzle"].includes(config.mode)) {
+          config.mode = "standard";
+        }
+
+        if (!["novice", "amateur", "master"].includes(config.difficulty)) {
+          config.difficulty = "novice";
+        }
+
+        if (!["builtin", "url", "data"].includes(config.puzzleSource)) {
+          config.puzzleSource = "builtin";
+        }
+
+        config.soundEnabled = typeof config.soundEnabled === "boolean" ? config.soundEnabled : true;
+        config.volume = typeof config.volume === "number" ? Math.max(0, Math.min(1, config.volume)) : 0.5;
+        config.restoreLastGame = Boolean(config.restoreLastGame);
+        config.callbacks = config.callbacks || {};
+
+        return config;
+      }
+
+      function applyTheme(theme) {
+        if (!theme) {
+          return;
+        }
+        const root = document.documentElement;
+        if (theme.boardBgColor) {
+          root.style.setProperty("--board", theme.boardBgColor);
+        }
+        if (theme.boardLineColor) {
+          root.style.setProperty("--line", theme.boardLineColor);
+        }
+        if (theme.redPieceColor) {
+          root.style.setProperty("--red", theme.redPieceColor);
+        }
+        if (theme.blackPieceColor) {
+          root.style.setProperty("--black", theme.blackPieceColor);
+        }
+        if (theme.backgroundImage) {
+          document.body.style.backgroundImage = `linear-gradient(180deg, rgba(251, 246, 236, 0.78), rgba(239, 225, 201, 0.88)), url("${theme.backgroundImage}")`;
+          document.body.style.backgroundSize = "cover";
+          document.body.style.backgroundPosition = "center";
+        }
+      }
+
+      function initBoardSvg() {
+        const lines = [];
+        const left = BOARD.left;
+        const top = BOARD.top;
+        const right = left + BOARD.gap * 8;
+        const bottom = top + BOARD.gap * 9;
+        const riverTop = top + BOARD.gap * 4 + 1.5;
+        const riverHeight = BOARD.gap - 3;
+        const palaceCols = [3, 5];
+        const redPalaceRows = [7, 9];
+        const blackPalaceRows = [0, 2];
+
+        lines.push(`<rect x="${left - 3}" y="${top - 3}" width="${right - left + 6}" height="${bottom - top + 6}" rx="3" ry="3" class="board-line outer" fill="none"></rect>`);
+        lines.push(`<rect x="${left}" y="${top}" width="${right - left}" height="${bottom - top}" class="board-line outer" fill="none"></rect>`);
+        lines.push(`<rect x="${left + 0.8}" y="${riverTop}" width="${right - left - 1.6}" height="${riverHeight}" rx="1.4" class="river-band"></rect>`);
+
+        for (let row = 0; row <= 9; row += 1) {
+          const y = top + row * BOARD.gap;
+          lines.push(`<line x1="${left}" y1="${y}" x2="${right}" y2="${y}" class="board-line"></line>`);
+        }
+
+        for (let col = 0; col <= 8; col += 1) {
+          const x = left + col * BOARD.gap;
+          if (col === 0 || col === 8) {
+            lines.push(`<line x1="${x}" y1="${top}" x2="${x}" y2="${bottom}" class="board-line"></line>`);
+          } else {
+            lines.push(`<line x1="${x}" y1="${top}" x2="${x}" y2="${top + BOARD.gap * 4}" class="board-line"></line>`);
+            lines.push(`<line x1="${x}" y1="${top + BOARD.gap * 5}" x2="${x}" y2="${bottom}" class="board-line"></line>`);
+          }
+        }
+
+        const palaceX1 = left + palaceCols[0] * BOARD.gap;
+        const palaceX2 = left + palaceCols[1] * BOARD.gap;
+        const blackY1 = top + blackPalaceRows[0] * BOARD.gap;
+        const blackY2 = top + blackPalaceRows[1] * BOARD.gap;
+        const redY1 = top + redPalaceRows[0] * BOARD.gap;
+        const redY2 = top + redPalaceRows[1] * BOARD.gap;
+
+        lines.push(`<line x1="${palaceX1}" y1="${blackY1}" x2="${palaceX2}" y2="${blackY2}" class="board-line"></line>`);
+        lines.push(`<line x1="${palaceX2}" y1="${blackY1}" x2="${palaceX1}" y2="${blackY2}" class="board-line"></line>`);
+        lines.push(`<line x1="${palaceX1}" y1="${redY1}" x2="${palaceX2}" y2="${redY2}" class="board-line"></line>`);
+        lines.push(`<line x1="${palaceX2}" y1="${redY1}" x2="${palaceX1}" y2="${redY2}" class="board-line"></line>`);
+
+        const markPositions = [
+          [1, 2], [7, 2],
+          [0, 3], [2, 3], [4, 3], [6, 3], [8, 3],
+          [0, 6], [2, 6], [4, 6], [6, 6], [8, 6],
+          [1, 7], [7, 7]
+        ];
+        markPositions.forEach(([col, row]) => {
+          lines.push(drawBoardMark(col, row));
+        });
+
+        lines.push(`<text x="${left + BOARD.gap * 2.15}" y="${riverTop + riverHeight * 0.72}" class="river-label">楚 河</text>`);
+        lines.push(`<text x="${left + BOARD.gap * 5.15}" y="${riverTop + riverHeight * 0.72}" class="river-label">汉 界</text>`);
+        lines.push(`<path d="M 8 8 q 4 -4 8 0 q -4 4 -8 0 Z" class="corner-ornament"></path>`);
+        lines.push(`<path d="M 92 8 q -4 -4 -8 0 q 4 4 8 0 Z" class="corner-ornament"></path>`);
+        lines.push(`<path d="M 8 104 q 4 4 8 0 q -4 -4 -8 0 Z" class="corner-ornament"></path>`);
+        lines.push(`<path d="M 92 104 q -4 4 -8 0 q 4 -4 8 0 Z" class="corner-ornament"></path>`);
+
+        elements.boardSvg.innerHTML = lines.join("");
+      }
+
+      function drawBoardMark(col, row) {
+        const x = BOARD.left + col * BOARD.gap;
+        const y = BOARD.top + row * BOARD.gap;
+        const d = 1.42;
+        const s = 1.58;
+        const arm = 1.74;
+        const stem = 1.52;
+        const isEdgeLeft = col === 0;
+        const isEdgeRight = col === 8;
+        let markup = "";
+        const drawTick = (tickX, tickY, side) => `
+          <path d="M ${tickX} ${tickY - stem / 2} V ${tickY + stem / 2}" class="board-mark"></path>
+          <path d="M ${side === "left" ? tickX - arm : tickX} ${tickY} H ${side === "left" ? tickX : tickX + arm}" class="board-mark"></path>
+        `;
+
+        if (!isEdgeLeft) {
+          markup += drawTick(x - d, y - s, "left");
+          markup += drawTick(x - d, y + s, "left");
+        }
+        if (!isEdgeRight) {
+          markup += drawTick(x + d, y - s, "right");
+          markup += drawTick(x + d, y + s, "right");
+        }
+        return markup;
+      }
+
+      function coordToPercent(col, row) {
+        const x = BOARD.left + col * BOARD.gap;
+        const y = BOARD.top + row * BOARD.gap;
+        return {
+          left: (x / BOARD.viewWidth) * 100,
+          top: (y / BOARD.viewHeight) * 100
+        };
+      }
+
+      function insideBoard(col, row) {
+        return col >= 0 && col <= 8 && row >= 0 && row <= 9;
+      }
+
+      function isInPalace(side, col, row) {
+        if (col < 3 || col > 5) {
+          return false;
+        }
+        return side === "red" ? row >= 7 && row <= 9 : row >= 0 && row <= 2;
+      }
+
+      function getPieceAt(pieces, col, row) {
+        return pieces.find((piece) => piece.col === col && piece.row === row) || null;
+      }
+
+      function clonePieces(pieces) {
+        return pieces.map((piece) => Object.assign({}, piece));
+      }
+
+      function getGeneral(pieces, side) {
+        return pieces.find((piece) => piece.side === side && piece.type === "general") || null;
+      }
+
+      function isGeneralsFacing(pieces) {
+        const red = getGeneral(pieces, "red");
+        const black = getGeneral(pieces, "black");
+        if (!red || !black || red.col !== black.col) {
+          return false;
+        }
+        const min = Math.min(red.row, black.row);
+        const max = Math.max(red.row, black.row);
+        for (let row = min + 1; row < max; row += 1) {
+          if (getPieceAt(pieces, red.col, row)) {
+            return false;
+          }
+        }
+        return true;
+      }
+
+      function otherSide(side) {
+        return side === "red" ? "black" : "red";
+      }
+
+      function applyMoveToPieces(pieces, move) {
+        const next = clonePieces(pieces).filter((piece) => piece.id !== move.captureId);
+        const movingPiece = next.find((piece) => piece.id === move.pieceId);
+        if (!movingPiece) {
+          return next;
+        }
+        movingPiece.col = move.toCol;
+        movingPiece.row = move.toRow;
+        return next;
+      }
+
+      function soldierForward(side) {
+        return side === "red" ? -1 : 1;
+      }
+
+      function crossedRiver(piece) {
+        return piece.side === "red" ? piece.row <= 4 : piece.row >= 5;
+      }
+
+      function getPseudoMovesForPiece(pieces, piece) {
+        const moves = [];
+        const addTarget = (toCol, toRow) => {
+          if (!insideBoard(toCol, toRow)) {
+            return;
+          }
+          const target = getPieceAt(pieces, toCol, toRow);
+          if (target && target.side === piece.side) {
+            return;
+          }
+          moves.push({
+            pieceId: piece.id,
+            fromCol: piece.col,
+            fromRow: piece.row,
+            toCol,
+            toRow,
+            captureId: target ? target.id : null
+          });
+        };
+
+        if (piece.type === "general") {
+          [
+            [0, -1],
+            [0, 1],
+            [-1, 0],
+            [1, 0]
+          ].forEach(([dx, dy]) => {
+            const toCol = piece.col + dx;
+            const toRow = piece.row + dy;
+            if (isInPalace(piece.side, toCol, toRow)) {
+              addTarget(toCol, toRow);
+            }
+          });
+
+          const enemyGeneral = getGeneral(pieces, otherSide(piece.side));
+          if (enemyGeneral && enemyGeneral.col === piece.col) {
+            let blocked = false;
+            const min = Math.min(enemyGeneral.row, piece.row);
+            const max = Math.max(enemyGeneral.row, piece.row);
+            for (let row = min + 1; row < max; row += 1) {
+              if (getPieceAt(pieces, piece.col, row)) {
+                blocked = true;
+                break;
+              }
+            }
+            if (!blocked) {
+              addTarget(enemyGeneral.col, enemyGeneral.row);
+            }
+          }
+        }
+
+        if (piece.type === "advisor") {
+          [
+            [-1, -1],
+            [1, -1],
+            [-1, 1],
+            [1, 1]
+          ].forEach(([dx, dy]) => {
+            const toCol = piece.col + dx;
+            const toRow = piece.row + dy;
+            if (isInPalace(piece.side, toCol, toRow)) {
+              addTarget(toCol, toRow);
+            }
+          });
+        }
+
+        if (piece.type === "elephant") {
+          [
+            [-2, -2, -1, -1],
+            [2, -2, 1, -1],
+            [-2, 2, -1, 1],
+            [2, 2, 1, 1]
+          ].forEach(([dx, dy, eyeX, eyeY]) => {
+            const toCol = piece.col + dx;
+            const toRow = piece.row + dy;
+            const eye = getPieceAt(pieces, piece.col + eyeX, piece.row + eyeY);
+            if (eye) {
+              return;
+            }
+            if (piece.side === "red" && toRow < 5) {
+              return;
+            }
+            if (piece.side === "black" && toRow > 4) {
+              return;
+            }
+            addTarget(toCol, toRow);
+          });
+        }
+
+        if (piece.type === "horse") {
+          [
+            [-2, -1, -1, 0],
+            [-2, 1, -1, 0],
+            [2, -1, 1, 0],
+            [2, 1, 1, 0],
+            [-1, -2, 0, -1],
+            [1, -2, 0, -1],
+            [-1, 2, 0, 1],
+            [1, 2, 0, 1]
+          ].forEach(([dx, dy, legX, legY]) => {
+            const leg = getPieceAt(pieces, piece.col + legX, piece.row + legY);
+            if (leg) {
+              return;
+            }
+            addTarget(piece.col + dx, piece.row + dy);
+          });
+        }
+
+        if (piece.type === "chariot") {
+          scanLines(piece, pieces, addTarget, false);
+        }
+
+        if (piece.type === "cannon") {
+          scanLines(piece, pieces, addTarget, true);
+        }
+
+        if (piece.type === "soldier") {
+          addTarget(piece.col, piece.row + soldierForward(piece.side));
+          if (crossedRiver(piece)) {
+            addTarget(piece.col - 1, piece.row);
+            addTarget(piece.col + 1, piece.row);
+          }
+        }
+
+        return moves;
+      }
+
+      function scanLines(piece, pieces, addTarget, isCannon) {
+        const directions = [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1]
+        ];
+
+        directions.forEach(([dx, dy]) => {
+          let col = piece.col + dx;
+          let row = piece.row + dy;
+          let screenFound = false;
+          while (insideBoard(col, row)) {
+            const target = getPieceAt(pieces, col, row);
+            if (!isCannon) {
+              if (!target) {
+                addTarget(col, row);
+              } else {
+                if (target.side !== piece.side) {
+                  addTarget(col, row);
+                }
+                break;
+              }
+            } else {
+              if (!screenFound) {
+                if (!target) {
+                  addTarget(col, row);
+                } else {
+                  screenFound = true;
+                }
+              } else if (target) {
+                if (target.side !== piece.side) {
+                  addTarget(col, row);
+                }
+                break;
+              }
+            }
+            col += dx;
+            row += dy;
+          }
+        });
+      }
+
+      function getLegalMovesForPiece(pieces, piece) {
+        const pseudo = getPseudoMovesForPiece(pieces, piece);
+        return pseudo.filter((move) => {
+          const nextPieces = applyMoveToPieces(pieces, move);
+          if (isGeneralsFacing(nextPieces)) {
+            return false;
+          }
+          return !isInCheck(nextPieces, piece.side);
+        });
+      }
+
+      function getLegalMoves(pieces, side) {
+        return pieces
+          .filter((piece) => piece.side === side)
+          .flatMap((piece) => getLegalMovesForPiece(pieces, piece));
+      }
+
+      function isInCheck(pieces, side) {
+        const general = getGeneral(pieces, side);
+        if (!general) {
+          return true;
+        }
+        if (isGeneralsFacing(pieces)) {
+          return true;
+        }
+        const enemyPieces = pieces.filter((piece) => piece.side !== side);
+        return enemyPieces.some((piece) => {
+          const attacks = getPseudoMovesForPiece(pieces, piece);
+          return attacks.some((move) => move.toCol === general.col && move.toRow === general.row);
+        });
+      }
+
+      function getBoardHash(pieces, turn) {
+        const sorted = clonePieces(pieces).sort((a, b) => a.id.localeCompare(b.id));
+        return `${turn}|${sorted.map((piece) => `${piece.id}:${piece.col},${piece.row}`).join(";")}`;
+      }
+
+      function countOccurrences(list, value) {
+        return list.filter((item) => item === value).length;
+      }
+
+      function isPieceDefended(pieces, targetPiece, defenderSide) {
+        return pieces
+          .filter((piece) => piece.side === defenderSide && piece.id !== targetPiece.id)
+          .some((piece) => {
+            const moves = getPseudoMovesForPiece(pieces, piece);
+            return moves.some((move) => move.toCol === targetPiece.col && move.toRow === targetPiece.row);
+          });
+      }
+
+      function detectThreatenedUndefendedTargets(pieces, move) {
+        const movedPiece = pieces.find((piece) => piece.id === move.pieceId);
+        if (!movedPiece) {
+          return [];
+        }
+        return getPseudoMovesForPiece(pieces, movedPiece)
+          .filter((targetMove) => targetMove.captureId)
+          .map((targetMove) => pieces.find((piece) => piece.id === targetMove.captureId))
+          .filter(Boolean)
+          .filter((targetPiece) => targetPiece.type !== "general")
+          .filter((targetPiece) => !isPieceDefended(pieces, targetPiece, targetPiece.side))
+          .map((targetPiece) => targetPiece.id);
+      }
+
+      function detectLongCheckOrChase(recordSet, side) {
+        const sameSide = recordSet.filter((record) => record.side === side);
+        if (sameSide.length < 3) {
+          return null;
+        }
+        const recent = sameSide.slice(-3);
+        const sameHash = new Set(recent.map((record) => record.hash)).size === 1;
+        if (sameHash && recent.every((record) => record.gaveCheck)) {
+          return "long-check";
+        }
+        const commonTargets = recent
+          .map((record) => record.threatenedTargets)
+          .reduce((carry, targets) => carry.filter((target) => targets.includes(target)));
+        if (sameHash && commonTargets.length > 0) {
+          return "long-chase";
+        }
+        return null;
+      }
+
+      function detectInsufficientMaterial(pieces) {
+        const redPieces = pieces.filter((piece) => piece.side === "red" && piece.type !== "general");
+        const blackPieces = pieces.filter((piece) => piece.side === "black" && piece.type !== "general");
+        const passive = ["advisor", "elephant"];
+
+        const redPassiveOnly = redPieces.every((piece) => passive.includes(piece.type));
+        const blackPassiveOnly = blackPieces.every((piece) => passive.includes(piece.type));
+        if (redPassiveOnly && blackPassiveOnly) {
+          return "双方均无进攻子力";
+        }
+
+        const onlyOneMinorVsGeneral = (attackers, defenders) => {
+          if (defenders.length !== 0) {
+            return false;
+          }
+          if (attackers.length !== 1) {
+            return false;
+          }
+          return ["horse", "cannon"].includes(attackers[0].type);
+        };
+
+        if (onlyOneMinorVsGeneral(redPieces, blackPieces) || onlyOneMinorVsGeneral(blackPieces, redPieces)) {
+          return "单马单炮难成杀";
+        }
+
+        const onlySingleMinor = (list) =>
+          list.length === 1 && ["horse", "cannon"].includes(list[0].type);
+        if (onlySingleMinor(redPieces) && onlySingleMinor(blackPieces)) {
+          return "单官难胜";
+        }
+
+        return "";
+      }
+
+      function evaluatePieces(pieces) {
+        return pieces.reduce((score, piece) => {
+          let value = PIECE_VALUES[piece.type] || 0;
+          if (piece.type === "soldier") {
+            const advance = piece.side === "red" ? 9 - piece.row : piece.row;
+            value += advance * 10;
+          }
+          if (piece.type === "horse" || piece.type === "cannon" || piece.type === "chariot") {
+            const centerDistance = Math.abs(4 - piece.col) + Math.abs(4.5 - piece.row);
+            value += Math.max(0, 8 - centerDistance * 1.2) * 4;
+          }
+          return score + (piece.side === "black" ? value : -value);
+        }, 0);
+      }
+
+      function evaluatePosition(pieces, sideToMove, mode, playerMoveCount) {
+        const blackMoves = getLegalMoves(pieces, "black").length;
+        const redMoves = getLegalMoves(pieces, "red").length;
+        let score = evaluatePieces(pieces);
+        score += (blackMoves - redMoves) * 1.8;
+
+        if (isInCheck(pieces, "red")) {
+          score += 42;
+        }
+        if (isInCheck(pieces, "black")) {
+          score -= 42;
+        }
+
+        if (mode === "puzzle") {
+          score -= (typeof playerMoveCount === "number" ? playerMoveCount : state.playerMoveCount) * 8;
+        }
+
+        if (sideToMove === "black") {
+          score += 4;
+        }
+
+        return score;
+      }
+
+      function getMoveHeuristic(pieces, move, side) {
+        const captured = move.captureId ? pieces.find((piece) => piece.id === move.captureId) : null;
+        const nextPieces = applyMoveToPieces(pieces, move);
+        let score = 0;
+        if (captured) {
+          score += (PIECE_VALUES[captured.type] || 0) + 60;
+        }
+        if (isInCheck(nextPieces, otherSide(side))) {
+          score += 70;
+        }
+        const mover = pieces.find((piece) => piece.id === move.pieceId);
+        if (mover && mover.type === "soldier") {
+          score += side === "black" ? move.toRow * 4 : (9 - move.toRow) * 4;
+        }
+        return score;
+      }
+
+      function getOrderedMoves(pieces, side, mode, cap) {
+        const legalMoves = getLegalMoves(pieces, side);
+        const scored = legalMoves
+          .map((move) => ({ move, score: getMoveHeuristic(pieces, move, side) }))
+          .sort((a, b) => b.score - a.score)
+          .slice(0, cap || legalMoves.length)
+          .map((item) => item.move);
+        return scored;
+      }
+
+      function alphaBetaSearch(pieces, sideToMove, depth, alpha, beta, ctx) {
+        if (Date.now() > ctx.deadline) {
+          throw new Error("AI_TIMEOUT");
+        }
+
+        const legalMoves = getOrderedMoves(pieces, sideToMove, ctx.mode, ctx.cap);
+        const opponent = otherSide(sideToMove);
+
+        if (legalMoves.length === 0) {
+          const inCheck = isInCheck(pieces, sideToMove);
+          if (sideToMove === "black") {
+            return inCheck ? -999999 : -880000;
+          }
+          return inCheck ? 999999 : 880000;
+        }
+
+        if (depth === 0) {
+          return evaluatePosition(pieces, sideToMove, ctx.mode, ctx.playerMoveCount);
+        }
+
+        if (sideToMove === "black") {
+          let best = -Infinity;
+          for (const move of legalMoves) {
+            const score = alphaBetaSearch(applyMoveToPieces(pieces, move), opponent, depth - 1, alpha, beta, ctx);
+            best = Math.max(best, score);
+            alpha = Math.max(alpha, best);
+            if (alpha >= beta) {
+              break;
+            }
+          }
+          return best;
+        }
+
+        let best = Infinity;
+        for (const move of legalMoves) {
+          const score = alphaBetaSearch(applyMoveToPieces(pieces, move), opponent, depth - 1, alpha, beta, ctx);
+          best = Math.min(best, score);
+          beta = Math.min(beta, best);
+          if (alpha >= beta) {
+            break;
+          }
+        }
+        return best;
+      }
+
+      function chooseAIMove() {
+        const settings = {
+          novice: { depth: 1, cap: 14, time: 600 },
+          amateur: { depth: 2, cap: 18, time: 1400 },
+          master: { depth: 3, cap: 22, time: 2200 }
+        };
+
+        const currentPuzzle = getCurrentPuzzle();
+        const difficulty = state.mode === "puzzle"
+          ? mapPuzzleDifficultyToAIDifficulty(currentPuzzle ? currentPuzzle.difficulty : null)
+          : state.difficulty;
+        const setup = settings[difficulty] || settings.novice;
+        const legalMoves = getOrderedMoves(state.pieces, "black", state.mode, setup.cap);
+        if (legalMoves.length === 0) {
+          return null;
+        }
+
+        if (difficulty === "novice") {
+          const sampled = legalMoves.slice(0, Math.min(5, legalMoves.length));
+          return sampled[Math.floor(Math.random() * sampled.length)];
+        }
+
+        let bestMove = legalMoves[0];
+        let bestScore = -Infinity;
+        const deadline = Date.now() + setup.time;
+
+        for (const move of legalMoves) {
+          try {
+            const score = alphaBetaSearch(
+              applyMoveToPieces(state.pieces, move),
+              "red",
+              Math.max(0, setup.depth - 1),
+              -Infinity,
+              Infinity,
+              { deadline, cap: setup.cap, mode: state.mode, playerMoveCount: state.playerMoveCount }
+            );
+            if (score > bestScore) {
+              bestScore = score;
+              bestMove = move;
+            }
+          } catch (error) {
+            if (error.message === "AI_TIMEOUT") {
+              break;
+            }
+            throw error;
+          }
+        }
+
+        return bestMove;
+      }
+
+      const PUZZLE_MATE_SEARCH_MS = 4000;
+
+      function getPuzzleMateKey(pieces, side, left) {
+        let key = `${side}${left}|`;
+        for (const piece of pieces) {
+          key += `${piece.id}${piece.col}${piece.row};`;
+        }
+        return key;
+      }
+
+      function findPuzzleForcedMate(pieces, maxDepth) {
+        if (!maxDepth || maxDepth < 1) {
+          return null;
+        }
+        const ctx = {
+          deadline: Date.now() + PUZZLE_MATE_SEARCH_MS,
+          table: new Map(),
+          timedOut: false
+        };
+        for (let depth = 1; depth <= maxDepth; depth += 1) {
+          const move = searchPuzzleMateAtDepth(pieces, depth, ctx);
+          if (move) {
+            return { move, mateIn: depth };
+          }
+          if (ctx.timedOut) {
+            break;
+          }
+        }
+        return null;
+      }
+
+      function searchPuzzleMateAtDepth(pieces, left, ctx) {
+        if (Date.now() > ctx.deadline) {
+          ctx.timedOut = true;
+          return null;
+        }
+        if (left < 1) {
+          return null;
+        }
+        const key = getPuzzleMateKey(pieces, "red", left);
+        if (ctx.table.has(key)) {
+          return ctx.table.get(key);
+        }
+        const moves = getOrderedMoves(pieces, "red", "puzzle");
+        for (const move of moves) {
+          const nextPieces = applyMoveToPieces(pieces, move);
+          const blackMoves = getLegalMoves(nextPieces, "black");
+          if (!blackMoves.length) {
+            ctx.table.set(key, move);
+            return move;
+          }
+          if (left > 1 && allBlackDefensesLose(nextPieces, left - 1, ctx)) {
+            ctx.table.set(key, move);
+            return move;
+          }
+          if (ctx.timedOut) {
+            return null;
+          }
+        }
+        ctx.table.set(key, null);
+        return null;
+      }
+
+      function allBlackDefensesLose(pieces, left, ctx) {
+        const blackMoves = getLegalMoves(pieces, "black");
+        if (!blackMoves.length) {
+          return true;
+        }
+        for (const move of blackMoves) {
+          const nextPieces = applyMoveToPieces(pieces, move);
+          if (!searchPuzzleMateAtDepth(nextPieces, left, ctx)) {
+            return false;
+          }
+          if (ctx.timedOut) {
+            return false;
+          }
+        }
+        return true;
+      }
+
+      function searchHintMove(pieces = state.pieces, playerMoveCount = state.playerMoveCount) {
+        const puzzle = getCurrentPuzzle();
+        const remainingMoves = puzzle ? puzzle.maxMoves - playerMoveCount : 0;
+        if (remainingMoves > 0) {
+          const forcedMate = findPuzzleForcedMate(pieces, remainingMoves);
+          if (forcedMate) {
+            return Object.assign({}, forcedMate, { forced: true });
+          }
+        }
+
+        const legalMoves = getOrderedMoves(pieces, "red", "puzzle", 16);
+        if (!legalMoves.length) {
+          return null;
+        }
+        let bestMove = legalMoves[0];
+        let bestScore = Infinity;
+        const deadline = Date.now() + 800;
+        for (const move of legalMoves) {
+          try {
+            const score = alphaBetaSearch(
+              applyMoveToPieces(pieces, move),
+              "black",
+              1,
+              -Infinity,
+              Infinity,
+              { deadline, cap: 12, mode: "puzzle", playerMoveCount }
+            );
+            if (score < bestScore) {
+              bestScore = score;
+              bestMove = move;
+            }
+          } catch (error) {
+            break;
+          }
+        }
+        return { move: bestMove, mateIn: 0, forced: false };
+      }
+
+      function mapPuzzleDifficultyToAIDifficulty(level) {
+        if (level === "hard" || level === "extreme") {
+          return "amateur";
+        }
+        return "novice";
+      }
+
+      function getAIMoveDelay() {
+        const currentPuzzle = getCurrentPuzzle();
+        const difficulty = state.mode === "puzzle"
+          ? mapPuzzleDifficultyToAIDifficulty(currentPuzzle ? currentPuzzle.difficulty : null)
+          : state.difficulty;
+        const delayMap = {
+          novice: 980,
+          amateur: 820,
+          master: 680
+        };
+        return delayMap[difficulty] || delayMap.novice;
+      }
+
+      function createSnapshot() {
+        return {
+          phase: state.phase,
+          mode: state.mode,
+          difficulty: state.difficulty,
+          soundEnabled: state.soundEnabled,
+          volume: state.volume,
+          pieces: deepClone(state.pieces),
+          turn: state.turn,
+          selectedPieceId: null,
+          legalMoves: [],
+          aiThinking: false,
+          checkedSide: state.checkedSide,
+          moveLog: deepClone(state.moveLog),
+          undoRemaining: state.undoRemaining,
+          naturalMoveCounter: state.naturalMoveCounter,
+          repetitionHistory: deepClone(state.repetitionHistory),
+          moveRecords: deepClone(state.moveRecords),
+          result: null,
+          currentStatus: state.currentStatus,
+          startedAt: state.startedAt,
+          puzzleIndex: state.puzzleIndex,
+          puzzleHintUsed: state.puzzleHintUsed,
+          puzzleHintsVisible: [],
+          playerMoveCount: state.playerMoveCount,
+          lastMove: state.lastMove ? Object.assign({}, state.lastMove) : null
+        };
+      }
+
+      function restoreSnapshot(snapshot, preserveUndoStack) {
+        const undoStack = preserveUndoStack ? state.undoStack : [];
+        Object.assign(state, deepClone(snapshot));
+        state.undoStack = undoStack;
+        state.turnStartSnapshot = null;
+        state.modal = null;
+        state.aiThinking = false;
+        render();
+      }
+
+      function saveProgress() {
+        const payload = {
+          unlockedCount: state.unlockedCount
+        };
+        localStorage.setItem(PROGRESS_KEY, JSON.stringify(payload));
+      }
+
+      function loadProgress() {
+        try {
+          const data = JSON.parse(localStorage.getItem(PROGRESS_KEY) || "{}");
+          state.unlockedCount = Math.max(1, data.unlockedCount || 1);
+        } catch (error) {
+          state.unlockedCount = 1;
+        }
+      }
+
+      function saveGameState() {
+        const payload = {
+          config: {
+            mode: state.mode,
+            difficulty: state.difficulty,
+            soundEnabled: state.soundEnabled,
+            volume: state.volume,
+            puzzleSource: state.puzzleSource
+          },
+          snapshot: createSnapshot()
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      }
+
+      function loadSavedGameState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            return null;
+          }
+          return JSON.parse(raw);
+        } catch (error) {
+          return null;
+        }
+      }
+
+      function clearSavedGameState() {
+        localStorage.removeItem(STORAGE_KEY);
+      }
+
+      function getCurrentPuzzle() {
+        return state.puzzles[state.puzzleIndex] || null;
+      }
+
+      function getPuzzleMoveLimitReason() {
+        const puzzle = getCurrentPuzzle();
+        if (!puzzle || state.playerMoveCount <= puzzle.maxMoves) {
+          return "";
+        }
+        return `超过限定步数（${puzzle.maxMoves}步），请重新挑战`;
+      }
+
+      function ensureAudioContext() {
+        if (!appConfig.soundEnabled || audioUnlocked) {
+          return;
+        }
+        try {
+          audioContext = audioContext || new (window.AudioContext || window.webkitAudioContext)();
+          audioUnlocked = true;
+        } catch (error) {
+          audioUnlocked = false;
+        }
+      }
+
+      function getCaptureAudio() {
+        if (captureAudio) {
+          captureAudio.volume = Math.max(0, Math.min(1, state.volume));
+          return captureAudio;
+        }
+
+        try {
+          captureAudio = new Audio(CAPTURE_SOUND_URL);
+          captureAudio.preload = "auto";
+          captureAudio.crossOrigin = "anonymous";
+          captureAudio.volume = Math.max(0, Math.min(1, state.volume));
+        } catch (error) {
+          captureAudio = null;
+        }
+
+        return captureAudio;
+      }
+
+      function getMoveAudio() {
+        if (moveAudio) {
+          moveAudio.volume = Math.max(0, Math.min(1, state.volume));
+          return moveAudio;
+        }
+
+        try {
+          moveAudio = new Audio(MOVE_SOUND_URL);
+          moveAudio.preload = "auto";
+          moveAudio.crossOrigin = "anonymous";
+          moveAudio.volume = Math.max(0, Math.min(1, state.volume));
+        } catch (error) {
+          moveAudio = null;
+        }
+
+        return moveAudio;
+      }
+
+      function getWinAudio() {
+        if (winAudio) {
+          winAudio.volume = Math.max(0, Math.min(1, state.volume));
+          return winAudio;
+        }
+
+        try {
+          winAudio = new Audio(WIN_SOUND_URL);
+          winAudio.preload = "auto";
+          winAudio.crossOrigin = "anonymous";
+          winAudio.volume = Math.max(0, Math.min(1, state.volume));
+        } catch (error) {
+          winAudio = null;
+        }
+
+        return winAudio;
+      }
+
+      function getLoseAudio() {
+        if (loseAudio) {
+          loseAudio.volume = Math.max(0, Math.min(1, state.volume));
+          return loseAudio;
+        }
+
+        try {
+          loseAudio = new Audio(LOSE_SOUND_URL);
+          loseAudio.preload = "auto";
+          loseAudio.crossOrigin = "anonymous";
+          loseAudio.volume = Math.max(0, Math.min(1, state.volume));
+        } catch (error) {
+          loseAudio = null;
+        }
+
+        return loseAudio;
+      }
+
+      function getDrawAudio() {
+        if (drawAudio) {
+          drawAudio.volume = Math.max(0, Math.min(1, state.volume));
+          return drawAudio;
+        }
+
+        try {
+          drawAudio = new Audio(DRAW_SOUND_URL);
+          drawAudio.preload = "auto";
+          drawAudio.crossOrigin = "anonymous";
+          drawAudio.volume = Math.max(0, Math.min(1, state.volume));
+        } catch (error) {
+          drawAudio = null;
+        }
+
+        return drawAudio;
+      }
+
+      function getCheckAudio() {
+        if (checkAudio) {
+          checkAudio.volume = Math.max(0, Math.min(1, state.volume));
+          return checkAudio;
+        }
+
+        try {
+          checkAudio = new Audio(CHECK_SOUND_URL);
+          checkAudio.preload = "auto";
+          checkAudio.crossOrigin = "anonymous";
+          checkAudio.volume = Math.max(0, Math.min(1, state.volume));
+        } catch (error) {
+          checkAudio = null;
+        }
+
+        return checkAudio;
+      }
+
+      function stopManagedAudio(exceptKind) {
+        const managedAudio = {
+          move: moveAudio,
+          capture: captureAudio,
+          check: checkAudio,
+          win: winAudio,
+          lose: loseAudio,
+          draw: drawAudio
+        };
+        Object.entries(managedAudio).forEach(([kind, audio]) => {
+          if (!audio || kind === exceptKind) {
+            return;
+          }
+          try {
+            audio.pause();
+            audio.currentTime = 0;
+          } catch (error) {
+            // Ignore media reset failures so the new sound can still play.
+          }
+        });
+      }
+
+      function playTone(kind) {
+        if (!state.soundEnabled) {
+          return;
+        }
+        ensureAudioContext();
+        if (!audioContext) {
+          return;
+        }
+        const now = audioContext.currentTime;
+        const gain = audioContext.createGain();
+        gain.connect(audioContext.destination);
+        gain.gain.value = Math.max(0.01, state.volume * 0.08);
+
+        const notes = {
+          move: [660, 0.08, "triangle"],
+          capture: [220, 0.16, "square"],
+          check: [880, 0.18, "sine"],
+          win: [784, 0.12, "triangle", 1047, 0.18],
+          lose: [330, 0.16, "sawtooth", 220, 0.22],
+          draw: [554, 0.12, "triangle", 659, 0.18]
+        };
+        const spec = notes[kind];
+        if (!spec) {
+          return;
+        }
+
+        const oscA = audioContext.createOscillator();
+        oscA.type = spec[2];
+        oscA.frequency.setValueAtTime(spec[0], now);
+        oscA.connect(gain);
+        oscA.start(now);
+        oscA.stop(now + spec[1]);
+
+        if (spec[3]) {
+          const oscB = audioContext.createOscillator();
+          oscB.type = spec[2];
+          oscB.frequency.setValueAtTime(spec[3], now + spec[1] * 0.8);
+          oscB.connect(gain);
+          oscB.start(now + spec[1] * 0.8);
+          oscB.stop(now + spec[1] + spec[4]);
+        }
+      }
+
+      function playSound(kind) {
+        if (!state.soundEnabled) {
+          return;
+        }
+
+        if (kind === "move" || kind === "capture" || kind === "check" || kind === "win" || kind === "lose" || kind === "draw") {
+          const audio = kind === "move"
+            ? getMoveAudio()
+            : kind === "capture"
+              ? getCaptureAudio()
+              : kind === "check"
+                ? getCheckAudio()
+                : kind === "win"
+                  ? getWinAudio()
+                  : kind === "lose"
+                    ? getLoseAudio()
+                    : getDrawAudio();
+          if (audio) {
+            try {
+              stopManagedAudio(kind);
+              audio.pause();
+              audio.currentTime = 0;
+              const playPromise = audio.play();
+              if (playPromise && typeof playPromise.catch === "function") {
+                playPromise.catch(() => {
+                  playTone(kind);
+                });
+              }
+              return;
+            } catch (error) {
+              playTone(kind);
+              return;
+            }
+          }
+        }
+
+        playTone(kind);
+      }
+
+      function showToast(message) {
+        elements.toast.textContent = message;
+        elements.toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          elements.toast.classList.remove("show");
+        }, 1800);
+      }
+
+      function flashCheck(text) {
+        elements.checkFlash.textContent = text || "将军！";
+        elements.checkFlash.classList.add("show");
+        clearTimeout(checkFlashTimer);
+        checkFlashTimer = setTimeout(() => {
+          elements.checkFlash.classList.remove("show");
+        }, 1000);
+      }
+
+      function setStatus(text) {
+        state.currentStatus = text;
+      }
+
+      function resetModeBase(mode) {
+        state.mode = mode;
+        state.phase = "home";
+        state.turn = "red";
+        state.selectedPieceId = null;
+        state.legalMoves = [];
+        state.aiThinking = false;
+        state.checkedSide = null;
+        state.moveLog = [];
+        state.undoRemaining = 3;
+        state.undoStack = [];
+        state.turnStartSnapshot = null;
+        state.lastMove = null;
+        state.naturalMoveCounter = 0;
+        state.repetitionHistory = [];
+        state.moveRecords = [];
+        state.result = null;
+        state.modal = null;
+        state.puzzleHintUsed = false;
+        state.puzzleHintsVisible = [];
+        state.playerMoveCount = 0;
+        state.startedAt = null;
+      }
+
+      function startStandardGame(preserveHome) {
+        resetModeBase("standard");
+        state.phase = preserveHome ? "playing" : "home";
+        state.startedAt = Date.now();
+        state.pieces = buildInitialPieces();
+        state.turn = "red";
+        state.checkedSide = null;
+        state.repetitionHistory = [getBoardHash(state.pieces, state.turn)];
+        state.turnStartSnapshot = createSnapshot();
+        setStatus("红方先行，点击己方棋子查看合法位置。");
+        render();
+        saveGameState();
+      }
+
+      function startOfflineGame(preserveHome) {
+        resetModeBase("offline");
+        state.phase = preserveHome ? "playing" : "home";
+        state.startedAt = Date.now();
+        state.pieces = buildInitialPieces();
+        state.turn = "red";
+        state.checkedSide = null;
+        state.repetitionHistory = [getBoardHash(state.pieces, state.turn)];
+        state.turnStartSnapshot = createSnapshot();
+        setStatus("红方先行，双方轮流点击己方棋子走棋。");
+        render();
+        saveGameState();
+      }
+
+      function loadPuzzle(index, autoStart) {
+        const puzzle = state.puzzles[index];
+        if (!puzzle) {
+          showToast("残局数据不存在");
+          return;
+        }
+        state.puzzleIndex = index;
+        resetModeBase("puzzle");
+        state.phase = autoStart ? "playing" : "home";
+        state.startedAt = Date.now();
+        state.pieces = normalizePiecesFromSides(puzzle.redPieces, puzzle.blackPieces);
+        state.turn = "red";
+        state.repetitionHistory = [getBoardHash(state.pieces, state.turn)];
+        state.turnStartSnapshot = createSnapshot();
+        setStatus(`目标：${puzzle.maxMoves} 步内将死黑方。`);
+        render();
+        saveGameState();
+      }
+
+      function getPuzzleOpeningState(index = state.puzzleIndex) {
+        const puzzle = state.puzzles[index];
+        if (!puzzle) {
+          return null;
+        }
+        return {
+          pieces: normalizePiecesFromSides(puzzle.redPieces, puzzle.blackPieces),
+          playerMoveCount: 0
+        };
+      }
+
+      function startCurrentMode() {
+        if (state.mode === "standard") {
+          startStandardGame(true);
+          return;
+        }
+        if (state.mode === "offline") {
+          startOfflineGame(true);
+          return;
+        }
+        if (!state.puzzles.length) {
+          showToast("残局尚未加载完成");
+          return;
+        }
+        const currentIndex = Math.min(state.puzzleIndex, state.puzzles.length - 1);
+        loadPuzzle(currentIndex, true);
+      }
+
+      function returnHome() {
+        state.phase = "home";
+        state.selectedPieceId = null;
+        state.legalMoves = [];
+        state.result = null;
+        state.modal = null;
+        state.aiThinking = false;
+        state.checkedSide = null;
+        state.lastMove = null;
+        state.puzzleHintsVisible = [];
+        state.puzzleHintUsed = false;
+        state.moveLog = [];
+        state.undoStack = [];
+        state.turnStartSnapshot = null;
+        state.undoRemaining = 3;
+        state.naturalMoveCounter = 0;
+        state.repetitionHistory = [];
+        state.moveRecords = [];
+        state.playerMoveCount = 0;
+        state.startedAt = null;
+
+        if (usesInitialBoard()) {
+          state.pieces = buildInitialPieces();
+        } else {
+          const puzzle = getCurrentPuzzle();
+          if (puzzle) {
+            state.pieces = normalizePiecesFromSides(puzzle.redPieces, puzzle.blackPieces);
+          }
+        }
+        state.turn = "red";
+        state.repetitionHistory = [getBoardHash(state.pieces, state.turn)];
+        setStatus(getHomeStatusText());
+        render();
+        saveGameState();
+      }
+
+      function getModeLabel() {
+        return getModeLabelByValue();
+      }
+
+      function getTurnLabel(side) {
+        return side === "red" ? "红方" : "黑方";
+      }
+
+      function getSideSummary(side) {
+        const pieces = state.pieces.filter((piece) => piece.side === side);
+        const material = pieces
+          .filter((piece) => piece.type !== "general")
+          .reduce((sum, piece) => sum + (PIECE_VALUES[piece.type] || 0), 0);
+        return {
+          count: pieces.length,
+          material
+        };
+      }
+
+      function formatCoord(col, row) {
+        const file = col + 1;
+        const rank = 10 - row;
+        return `${file}路${rank}线`;
+      }
+
+      function getSideFileLabel(side, col) {
+        return side === "red" ? RED_FILE_LABELS[col] : String(col + 1);
+      }
+
+      function getSideStepLabel(side, steps) {
+        return side === "red" ? CN_NUMERALS[steps] || String(steps) : String(steps);
+      }
+
+      function getMovePiecePrefix(piece, beforePieces) {
+        const name = PIECE_LABELS[piece.side][piece.type];
+        const sameTypePieces = beforePieces.filter((item) => item.side === piece.side && item.type === piece.type);
+        const sameFilePieces = sameTypePieces.filter((item) => item.col === piece.col);
+
+        if (sameFilePieces.length <= 1) {
+          return `${name}${getSideFileLabel(piece.side, piece.col)}`;
+        }
+
+        const ordered = sameFilePieces
+          .slice()
+          .sort((a, b) => piece.side === "red" ? a.row - b.row : b.row - a.row);
+        const index = ordered.findIndex((item) => item.id === piece.id);
+        const markers = sameFilePieces.length === 2
+          ? ["前", "后"]
+          : sameFilePieces.length === 3
+            ? ["前", "中", "后"]
+            : [];
+
+        return markers[index] ? `${markers[index]}${name}` : `${name}${getSideFileLabel(piece.side, piece.col)}`;
+      }
+
+      function isForwardMove(side, move) {
+        return side === "red" ? move.toRow < move.fromRow : move.toRow > move.fromRow;
+      }
+
+      function formatMove(move, beforePieces) {
+        const piece = beforePieces.find((item) => item.id === move.pieceId);
+        if (!piece) {
+          return `子 ${formatCoord(move.fromCol, move.fromRow)} → ${formatCoord(move.toCol, move.toRow)}`;
+        }
+
+        const prefix = getMovePiecePrefix(piece, beforePieces);
+        if (move.fromRow === move.toRow) {
+          return `${prefix}平${getSideFileLabel(piece.side, move.toCol)}`;
+        }
+
+        const action = isForwardMove(piece.side, move) ? "进" : "退";
+        if (piece.type === "horse" || piece.type === "advisor" || piece.type === "elephant") {
+          return `${prefix}${action}${getSideFileLabel(piece.side, move.toCol)}`;
+        }
+
+        return `${prefix}${action}${getSideStepLabel(piece.side, Math.abs(move.toRow - move.fromRow))}`;
+      }
+
+      function createMoveRecord(move, beforePieces, afterPieces, side) {
+        const gaveCheck = isInCheck(afterPieces, otherSide(side));
+        return {
+          hash: getBoardHash(afterPieces, otherSide(side)),
+          side,
+          move: formatMove(move, beforePieces),
+          gaveCheck,
+          threatenedTargets: detectThreatenedUndefendedTargets(afterPieces, move)
+        };
+      }
+
+      function appendMoveLog(moveRecord) {
+        state.moveLog.push({
+          side: moveRecord.side,
+          text: moveRecord.move
+        });
+        state.moveRecords.push(moveRecord);
+        if (state.moveRecords.length > 18) {
+          state.moveRecords.shift();
+        }
+      }
+
+      function pad2(value) {
+        return String(value).padStart(2, "0");
+      }
+
+      function formatStartedAt(timestamp) {
+        if (!timestamp) {
+          return "--";
+        }
+        const date = new Date(timestamp);
+        return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())} ${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
+      }
+
+      function getRecordResultText() {
+        if (!state.result) {
+          return state.phase === "playing" ? "进行中" : "待开局";
+        }
+        if (state.result.resultType === "draw") {
+          return `和棋 · ${state.result.reason}`;
+        }
+        return `${state.result.resultType === "win" ? "红胜" : "黑胜"} · ${state.result.reason}`;
+      }
+
+      function finalizePlayerTurnSnapshot() {
+        if (supportsUndoAction() && state.turnStartSnapshot) {
+          state.undoStack.push(deepClone(state.turnStartSnapshot));
+          state.turnStartSnapshot = null;
+        }
+      }
+
+      function afterMoveCommon({ sideMoved, move, beforePieces, captureOccurred }) {
+        const moveRecord = createMoveRecord(move, beforePieces, state.pieces, sideMoved);
+        appendMoveLog(moveRecord);
+        state.lastMove = Object.assign({}, move);
+        state.selectedPieceId = null;
+        state.legalMoves = [];
+        state.puzzleHintsVisible = [];
+        state.checkedSide = isInCheck(state.pieces, otherSide(sideMoved)) ? otherSide(sideMoved) : null;
+        state.repetitionHistory.push(getBoardHash(state.pieces, state.turn));
+        if (state.repetitionHistory.length > 20) {
+          state.repetitionHistory.shift();
+        }
+        state.naturalMoveCounter = captureOccurred ? 0 : state.naturalMoveCounter + 1;
+
+        if (state.checkedSide) {
+          flashCheck("将军！");
+          playSound("check");
+        } else {
+          playSound(captureOccurred ? "capture" : "move");
+        }
+
+        if (usesStandardRuleSet()) {
+          if (state.naturalMoveCounter === 100) {
+            showToast("已 50 回合未吃子，达 60 回合将判和");
+          }
+          if (state.naturalMoveCounter >= 120) {
+            endGame("draw", "自然限着判和：60回合未吃子");
+            return;
+          }
+
+          const drawReason = detectInsufficientMaterial(state.pieces);
+          if (drawReason) {
+            endGame("draw", drawReason);
+            return;
+          }
+
+          const currentHash = getBoardHash(state.pieces, state.turn);
+          const repetitionCount = countOccurrences(state.repetitionHistory.slice(-12), currentHash);
+          const checkOrChase = detectLongCheckOrChase(state.moveRecords.slice(-6), sideMoved);
+
+          if (checkOrChase === "long-check") {
+            endGame(sideMoved === "red" ? "lose" : "win", `${sideMoved === "red" ? "红方" : "黑方"}长将判负`);
+            return;
+          }
+
+          if (checkOrChase === "long-chase") {
+            endGame(sideMoved === "red" ? "lose" : "win", `${sideMoved === "red" ? "红方" : "黑方"}长捉判负`);
+            return;
+          }
+
+          if (repetitionCount >= 3) {
+            endGame("draw", "双方循环不变，判和棋");
+            return;
+          }
+        } else if (state.mode === "puzzle" && sideMoved === "red") {
+          const moveLimitReason = getPuzzleMoveLimitReason();
+          if (moveLimitReason) {
+            endPuzzle("lose", moveLimitReason);
+            return;
+          }
+
+          const longCheck = detectLongCheckOrChase(state.moveRecords.slice(-6), "red");
+          if (longCheck === "long-check") {
+            endPuzzle("lose", "连续长将判负");
+            return;
+          }
+        }
+
+        const opponent = state.turn;
+        const opponentMoves = getLegalMoves(state.pieces, opponent);
+        if (!opponentMoves.length) {
+          const inCheck = isInCheck(state.pieces, opponent);
+          if (state.mode === "puzzle") {
+            if (opponent === "black") {
+              endPuzzle("win", inCheck ? "将死AI" : "AI认输");
+            } else {
+              endPuzzle("lose", inCheck ? "红方被将死，请重新挑战" : "红方无子可走");
+            }
+            return;
+          }
+          endGame(sideMoved === "red" ? "win" : "lose", inCheck ? `${getTurnLabel(opponent)}被将死` : `${getTurnLabel(opponent)}无合规走法`);
+          return;
+        }
+
+        saveGameState();
+        render();
+      }
+
+      function handlePlayerMove(move) {
+        const activeSide = getInteractiveTurnSide();
+        if (!activeSide) {
+          return;
+        }
+
+        const beforePieces = clonePieces(state.pieces);
+        const captureOccurred = Boolean(move.captureId);
+        state.pieces = applyMoveToPieces(state.pieces, move);
+        state.turn = otherSide(activeSide);
+
+        if (state.mode === "puzzle" && activeSide === "red") {
+          state.playerMoveCount += 1;
+        }
+
+        afterMoveCommon({ sideMoved: activeSide, move, beforePieces, captureOccurred });
+
+        if (state.phase !== "playing") {
+          finalizePlayerTurnSnapshot();
+          render();
+          return;
+        }
+
+        if (state.mode === "offline") {
+          finalizePlayerTurnSnapshot();
+          state.turnStartSnapshot = createSnapshot();
+          setStatus(`${getTurnLabel(state.turn)}行棋，请点击${getTurnLabel(state.turn)}棋子。`);
+          saveGameState();
+          render();
+          return;
+        }
+
+        if (state.mode === "puzzle") {
+          const moveLimitReason = getPuzzleMoveLimitReason();
+          if (moveLimitReason) {
+            finalizePlayerTurnSnapshot();
+            endPuzzle("lose", moveLimitReason);
+            return;
+          }
+        }
+
+        state.aiThinking = true;
+        setStatus("黑方思考中...");
+        render();
+
+        setTimeout(() => {
+          try {
+            const aiMove = chooseAIMove();
+            if (!aiMove) {
+              finalizePlayerTurnSnapshot();
+              if (state.mode === "puzzle") {
+                endPuzzle("win", "AI认输");
+              } else {
+                endGame("win", "黑方无合规走法");
+              }
+              return;
+            }
+
+            const aiBeforePieces = clonePieces(state.pieces);
+            const aiCapture = Boolean(aiMove.captureId);
+            state.pieces = applyMoveToPieces(state.pieces, aiMove);
+            state.turn = "red";
+            state.aiThinking = false;
+            afterMoveCommon({ sideMoved: "black", move: aiMove, beforePieces: aiBeforePieces, captureOccurred: aiCapture });
+
+            finalizePlayerTurnSnapshot();
+            if (state.phase === "playing") {
+              state.turnStartSnapshot = createSnapshot();
+              if (state.mode === "puzzle" && state.puzzleHintUsed) {
+                syncPuzzleHintGuide();
+              } else {
+                setStatus("轮到红方，点击棋子走棋。");
+              }
+            }
+            saveGameState();
+            render();
+          } catch (error) {
+            state.aiThinking = false;
+            handleError(error);
+          }
+        }, getAIMoveDelay() + (captureOccurred ? 260 : 0));
+      }
+
+      function endGame(resultType, reason) {
+        state.phase = "ended";
+        state.aiThinking = false;
+        state.result = {
+          kind: state.mode,
+          resultType,
+          reason
+        };
+        const titleMap = isOfflineMode()
+          ? {
+              win: "红方胜",
+              lose: "黑方胜",
+              draw: "和棋"
+            }
+          : {
+              win: "你赢了！",
+              lose: "你输了",
+              draw: "和棋"
+            };
+        const summaryData = isOfflineMode()
+          ? [
+              ["对战形式", "本地双人"],
+              ["总步数", `${state.moveLog.length} 手`]
+            ]
+          : [
+              ["当前难度", DIFFICULTY_LABELS[state.difficulty]],
+              ["总步数", `${state.moveLog.length} 手`]
+            ];
+        const restartHandler = isOfflineMode()
+          ? () => startOfflineGame(true)
+          : () => startStandardGame(true);
+        setStatus(reason);
+        playSound(resultType === "win" ? "win" : resultType === "lose" ? "lose" : "draw");
+        safeCallback("onGameEnd", {
+          result: resultType,
+          reason,
+          movesCount: state.moveLog.length
+        });
+        render();
+        renderOverlay({
+          kicker: getModeKicker(),
+          title: titleMap[resultType] || "对局结束",
+          copy: reason,
+          data: summaryData,
+          actions: [
+            {
+              label: "再来一局",
+              className: "primary",
+              handler: restartHandler
+            },
+            {
+              label: "返回主页",
+              className: "ghost",
+              handler: () => returnHome()
+            }
+          ]
+        });
+      }
+
+      function endPuzzle(resultType, reason) {
+        state.phase = "ended";
+        state.aiThinking = false;
+        const puzzle = getCurrentPuzzle();
+        const isWin = resultType === "win";
+        if (isWin) {
+          state.unlockedCount = Math.max(state.unlockedCount, state.puzzleIndex + 2);
+          saveProgress();
+        }
+        state.result = {
+          kind: "puzzle",
+          resultType,
+          reason
+        };
+        setStatus(reason);
+        playSound(isWin ? "win" : "lose");
+        safeCallback("onGameEnd", {
+          result: resultType,
+          reason,
+          movesCount: state.playerMoveCount
+        });
+        render();
+
+        const actions = isWin
+          ? [
+              {
+                label: "下一关",
+                className: "primary",
+                disabled: state.puzzleIndex >= state.puzzles.length - 1,
+                handler: () => {
+                  const next = Math.min(state.puzzles.length - 1, state.puzzleIndex + 1);
+                  loadPuzzle(next, true);
+                }
+              },
+              {
+                label: "返回残局列表",
+                className: "ghost",
+                handler: () => {
+                  state.phase = "home";
+                  state.result = null;
+                  render();
+                }
+              }
+            ]
+          : [
+              {
+                label: "再来一局",
+                className: "primary",
+                handler: () => loadPuzzle(state.puzzleIndex, true)
+              },
+              {
+                label: "查看提示",
+                className: "safe",
+                handler: () => {
+                  loadPuzzle(state.puzzleIndex, true);
+                  revealHint({ force: true, base: "opening" });
+                }
+              },
+              {
+                label: "返回残局列表",
+                className: "ghost",
+                handler: () => {
+                  state.phase = "home";
+                  state.result = null;
+                  render();
+                }
+              }
+            ];
+
+        renderOverlay({
+          kicker: "残局挑战",
+          title: isWin ? "挑战成功！" : "挑战失败",
+          copy: reason,
+          data: [
+            ["当前残局", puzzle ? `${state.puzzleIndex + 1}. ${puzzle.title}` : "-"],
+            ["实际步数", `${state.playerMoveCount}/${puzzle ? puzzle.maxMoves : 0}`]
+          ],
+          actions
+        });
+      }
+
+      function renderOverlay(config) {
+        const card = document.createElement("div");
+        card.className = "overlay-card";
+
+        const actionsHtml = config.actions
+          .map((action, index) => `
+            <button
+              data-overlay-index="${index}"
+              class="${action.className === "primary" ? "action-btn primary" : action.className === "safe" ? "action-btn safe" : action.className === "alt" ? "action-btn alt" : "action-btn ghost"}"
+              ${action.disabled ? "disabled" : ""}
+            >${action.label}</button>
+          `)
+          .join("");
+
+        card.innerHTML = `
+          <p class="overlay-kicker">${config.kicker}</p>
+          <h2 class="overlay-title">${config.title}</h2>
+          <p class="overlay-copy">${config.copy}</p>
+          <div class="overlay-data">
+            ${config.data.map((item) => `<div class="overlay-item"><span>${item[0]}</span><strong>${item[1]}</strong></div>`).join("")}
+          </div>
+          <div class="overlay-actions">${actionsHtml}</div>
+        `;
+
+        elements.boardOverlay.innerHTML = "";
+        elements.boardOverlay.appendChild(card);
+        elements.boardOverlay.classList.add("show");
+        card.querySelectorAll("[data-overlay-index]").forEach((button) => {
+          button.addEventListener("click", () => {
+            const action = config.actions[Number(button.dataset.overlayIndex)];
+            if (!action || action.disabled) {
+              return;
+            }
+            elements.boardOverlay.classList.remove("show");
+            elements.boardOverlay.innerHTML = "";
+            action.handler();
+          });
+        });
+      }
+
+      function renderHomeOverlay() {
+        const puzzle = getCurrentPuzzle();
+        const copy = state.mode === "standard"
+          ? "标准模式默认红方先行，支持悔棋、认输与和棋，落子后由 AI 自动应对。"
+          : state.mode === "offline"
+            ? "线下对战为本地双人同屏，红黑双方轮流走棋，支持认输与和棋。"
+            : puzzle
+              ? `当前默认选中「${puzzle.title}」，目标是在 ${puzzle.maxMoves} 步内将死黑方。`
+              : "进入残局模式后可从残局库中选择一个局面开始挑战。";
+
+        const title = isPuzzleMode() ? "进入残局" : "开始对战";
+        const kicker = getModeKicker();
+        const buttonLabel = getModeStartButtonLabel();
+
+        elements.boardOverlay.innerHTML = `
+          <div class="overlay-card">
+            <p class="overlay-kicker">${kicker}</p>
+            <h2 class="overlay-title">${title}</h2>
+            <p class="overlay-copy">${copy}</p>
+            <div class="overlay-actions">
+              <button id="overlayStartBtn" class="action-btn primary">${buttonLabel}</button>
+            </div>
+          </div>
+        `;
+        elements.boardOverlay.classList.add("show");
+        document.getElementById("overlayStartBtn").addEventListener("click", () => {
+          if (state.mode === "puzzle" && !state.puzzles.length) {
+            showToast("残局还在加载中");
+            return;
+          }
+          startCurrentMode();
+        });
+      }
+
+      function clearOverlay() {
+        if (state.phase === "playing") {
+          elements.boardOverlay.classList.remove("show");
+          elements.boardOverlay.innerHTML = "";
+        }
+      }
+
+      function selectPiece(pieceId) {
+        const activeSide = getInteractiveTurnSide();
+        if (!activeSide) {
+          return;
+        }
+        const piece = state.pieces.find((item) => item.id === pieceId);
+        if (!piece) {
+          return;
+        }
+        if (state.selectedPieceId && piece.side !== activeSide) {
+          const captureMove = state.legalMoves.find((move) => move.captureId === piece.id);
+          if (captureMove) {
+            handlePlayerMove(captureMove);
+          }
+          return;
+        }
+        if (piece.side !== activeSide) {
+          return;
+        }
+        if (state.selectedPieceId === pieceId) {
+          state.selectedPieceId = null;
+          state.legalMoves = [];
+          render();
+          return;
+        }
+        const legalMoves = getLegalMovesForPiece(state.pieces, piece);
+        state.selectedPieceId = pieceId;
+        state.legalMoves = legalMoves;
+        render();
+      }
+
+      function revealHint(options) {
+        const optionsIsObject = options && typeof options === "object";
+        const force = typeof options === "boolean" ? options : Boolean(optionsIsObject && options.force);
+        const base = optionsIsObject && options.base ? options.base : "current";
+        if (state.mode !== "puzzle") {
+          showToast("提示功能仅残局模式可用");
+          return;
+        }
+        if (state.phase !== "playing" || state.aiThinking || state.turn !== "red") {
+          showToast("请等待红方回合再使用提示");
+          return;
+        }
+        if (state.puzzleHintUsed && !force) {
+          showToast("提示已开启，会自动标记每一步的制胜着法");
+          return;
+        }
+        const openingState = base === "opening" ? getPuzzleOpeningState() : null;
+        if (base === "opening" && !openingState) {
+          showToast("当前残局没有可用开局提示");
+          return;
+        }
+        const hint = base === "opening"
+          ? searchHintMove(openingState.pieces, openingState.playerMoveCount)
+          : searchHintMove();
+        if (!hint) {
+          showToast(base === "opening" ? "当前残局没有可用开局提示" : "当前没有可用提示");
+          return;
+        }
+        state.puzzleHintUsed = true;
+        applyPuzzleHint(hint, base);
+      }
+
+      function applyPuzzleHint(hint, base) {
+        const hintMove = hint.move;
+        state.selectedPieceId = hintMove.pieceId;
+        state.legalMoves = [hintMove];
+        state.puzzleHintsVisible = [
+          { col: hintMove.fromCol, row: hintMove.fromRow, cls: "hint-marker from", label: "起手" },
+          { col: hintMove.toCol, row: hintMove.toRow, cls: "hint-marker to", label: "落点" }
+        ];
+        const moveText = formatMove(hintMove, state.pieces);
+        const prefix = base === "opening" ? "已回到残局开局：" : "";
+        setStatus(
+          hint.mateIn
+            ? `${prefix}提示：${moveText}，${hint.mateIn} 步内将死黑方。`
+            : `${prefix}提示：${moveText}，先走高亮棋子，再落到金色提示圈。`
+        );
+        render();
+      }
+
+      function syncPuzzleHintGuide() {
+        if (state.mode !== "puzzle" || !state.puzzleHintUsed) {
+          return;
+        }
+        if (state.phase !== "playing" || state.aiThinking) {
+          return;
+        }
+        const hint = searchHintMove();
+        if (!hint || !hint.mateIn) {
+          state.selectedPieceId = null;
+          state.legalMoves = [];
+          state.puzzleHintsVisible = [];
+          setStatus("提示：当前局面已无强制杀法，建议重新挑战本关。");
+          render();
+          return;
+        }
+        applyPuzzleHint(hint, "current");
+      }
+
+      function performUndo() {
+        if (!supportsUndoAction()) {
+          showToast("当前模式不支持悔棋");
+          return;
+        }
+        if (!state.undoStack.length || state.phase !== "playing" || state.aiThinking) {
+          showToast("当前无法悔棋");
+          return;
+        }
+        const snapshot = state.undoStack.pop();
+        if (!snapshot) {
+          return;
+        }
+        state.undoRemaining = Math.max(0, state.undoRemaining - 1);
+        const reduced = Object.assign({}, snapshot, {
+          undoRemaining: state.undoRemaining
+        });
+        restoreSnapshot(reduced, true);
+        state.turnStartSnapshot = createSnapshot();
+        if (state.mode === "puzzle" && state.puzzleHintUsed && state.phase === "playing") {
+          syncPuzzleHintGuide();
+        } else {
+          setStatus(
+            state.mode === "offline"
+              ? `已撤回上一步，回到${getTurnLabel(state.turn)}回合。`
+              : "已撤回玩家和 AI 各一步，回到红方回合。"
+          );
+        }
+        render();
+        saveGameState();
+      }
+
+      function requestResign() {
+        if (state.phase !== "playing") {
+          return;
+        }
+        showConfirm(
+          "确定要认输吗？",
+          state.mode === "standard"
+            ? "确认后本局立即判负，并显示人机对战结束面板。"
+            : state.mode === "offline"
+              ? `确认后${getTurnLabel(state.turn)}立即判负，并结束当前线下对战。`
+              : "确认后当前残局立即判负，并保留查看提示与重试入口。",
+          () => {
+            if (state.mode === "standard") {
+              endGame("lose", "玩家认输");
+            } else if (state.mode === "offline") {
+              endGame(state.turn === "red" ? "lose" : "win", `${getTurnLabel(state.turn)}认输`);
+            } else {
+              endPuzzle("lose", "玩家认输，请重新挑战");
+            }
+          }
+        );
+      }
+
+      function requestDraw() {
+        if (!supportsDrawAction() || state.phase !== "playing") {
+          return;
+        }
+        showConfirm(
+          "提议和棋？",
+          state.mode === "standard"
+            ? "人机对战中点击和棋后 AI 将自动接受，本局立即结束为和棋。"
+            : "线下对战中点击确认后，本局立即结束为和棋。",
+          () => {
+          endGame("draw", "双方同意和棋");
+          }
+        );
+      }
+
+      function requestModeSwitch(mode) {
+        if (mode === state.mode) {
+          return;
+        }
+        const proceed = () => {
+          state.mode = mode;
+          safeCallback("onModeChange", mode);
+          if (mode === "standard") {
+            startStandardGame(false);
+          } else if (mode === "offline") {
+            startOfflineGame(false);
+          } else {
+            if (!state.puzzles.length) {
+              state.phase = "home";
+              state.pieces = buildInitialPieces();
+              setStatus("残局加载中...");
+              render();
+            } else {
+              const targetIndex = Math.min(state.puzzleIndex, state.puzzles.length - 1);
+              loadPuzzle(targetIndex, false);
+            }
+          }
+        };
+
+        if (state.phase === "playing") {
+          showConfirm("确认切换模式", `将从${getModeLabel()}切换到${getModeLabelByValue(mode)}，当前进度不会保留在棋盘上。`, proceed);
+        } else {
+          proceed();
+        }
+      }
+
+      function requestDifficultyChange(nextDifficulty) {
+        if (nextDifficulty === state.difficulty) {
+          return;
+        }
+        const apply = () => {
+          state.difficulty = nextDifficulty;
+          safeCallback("onDifficultyChange", nextDifficulty);
+          startStandardGame(state.phase === "playing");
+        };
+        if (state.mode === "standard" && state.phase === "playing") {
+          showConfirm("切换难度会重开标准对局", `将切换为${DIFFICULTY_LABELS[nextDifficulty]}难度，并立即重开一局。`, apply);
+        } else {
+          apply();
+        }
+      }
+
+      function showConfirm(title, text, onConfirm) {
+        state.modal = {
+          type: "confirm",
+          title,
+          text,
+          onConfirm
+        };
+        renderModal();
+      }
+
+      function openRulesModal() {
+        state.modal = { type: "rules" };
+        renderModal();
+      }
+
+      function openDifficultySheet() {
+        if (state.mode !== "standard") {
+          return;
+        }
+        state.modal = { type: "difficulty-sheet" };
+        renderModal();
+      }
+
+      function closeModal() {
+        state.modal = null;
+        renderModal();
+      }
+
+      function renderModal() {
+        const modal = state.modal;
+        if (!modal) {
+          elements.modalBackdrop.hidden = true;
+          elements.modalBackdrop.classList.remove("sheet-mode");
+          elements.modalBackdrop.querySelector(".modal-card").classList.remove("sheet-card");
+          elements.modalContent.innerHTML = "";
+          return;
+        }
+
+        elements.modalBackdrop.hidden = false;
+        elements.modalBackdrop.classList.toggle("sheet-mode", modal.type === "difficulty-sheet");
+        elements.modalBackdrop.querySelector(".modal-card").classList.toggle("sheet-card", modal.type === "difficulty-sheet");
+
+        if (modal.type === "confirm") {
+          elements.modalContent.innerHTML = `
+            <div class="modal-block">
+              <h2 class="modal-title">${modal.title}</h2>
+              <p class="confirm-text">${modal.text}</p>
+            </div>
+            <div class="modal-actions">
+              <button id="modalCancelBtn" class="action-btn ghost">取消</button>
+              <button id="modalConfirmBtn" class="action-btn primary">确认</button>
+            </div>
+          `;
+          document.getElementById("modalCancelBtn").addEventListener("click", closeModal);
+          document.getElementById("modalConfirmBtn").addEventListener("click", () => {
+            closeModal();
+            modal.onConfirm();
+          });
+          return;
+        }
+
+        if (modal.type === "difficulty-sheet") {
+          const options = [
+            {
+              value: "novice",
+              title: "新手",
+              copy: "1-2 层搜索，偏陪练体验，落子更快。"
+            },
+            {
+              value: "amateur",
+              title: "业余",
+              copy: "3-4 层搜索，兼顾基本战术与节奏。"
+            },
+            {
+              value: "master",
+              title: "大师",
+              copy: "5-6 层搜索，更注重先手与兑子判断。"
+            }
+          ];
+
+          elements.modalContent.innerHTML = `
+            <div class="sheet-handle" aria-hidden="true"></div>
+            <div class="sheet-head">
+              <h2 class="sheet-title">选择 AI 难度</h2>
+              <p class="sheet-copy">移动端改为底部弹出选择，点选后会按当前规则决定是否重开标准对局。</p>
+            </div>
+            <div class="sheet-options">
+              ${options.map((option) => `
+                <button class="sheet-option ${state.difficulty === option.value ? "active" : ""}" type="button" data-difficulty-option="${option.value}">
+                  <span class="sheet-option-main">
+                    <span class="sheet-option-title">${option.title}</span>
+                    <span class="sheet-option-copy">${option.copy}</span>
+                  </span>
+                  <span class="sheet-option-check">✓</span>
+                </button>
+              `).join("")}
+            </div>
+          `;
+
+          elements.modalContent.querySelectorAll("[data-difficulty-option]").forEach((button) => {
+            button.addEventListener("click", () => {
+              const nextDifficulty = button.dataset.difficultyOption;
+              closeModal();
+              requestDifficultyChange(nextDifficulty);
+            });
+          });
+          return;
+        }
+
+        elements.modalContent.innerHTML = `
+          <div class="modal-block">
+            <h2 class="modal-title">规则说明</h2>
+            <p class="modal-copy">这是一份按 PRD 落地的单页中国象棋实现：支持人机对战、线下对战与残局挑战三种模式。界面默认面向移动端竖屏，并兼顾 pad 与较老安卓 WebView 的直接游玩。</p>
+          </div>
+          <div class="modal-block">
+            <div class="rule-grid">
+              <article class="rule-card">
+                <h3>人机对战</h3>
+                <p>红方先行，支持三档 AI。每步落子后自动检查将死、困毙、长将、循环、自然限着与单官难胜等终局规则。</p>
+              </article>
+              <article class="rule-card">
+                <h3>线下对战</h3>
+                <p>本地双人同屏，红黑双方轮流点击己方棋子走棋。沿用完整标准判定，支持认输与和棋。</p>
+              </article>
+              <article class="rule-card">
+                <h3>残局模式</h3>
+                <p>目标是在限定的玩家步数内将死黑方。残局模式不提供和棋出口，仅支持认输、提示、重试与返回残局列表。</p>
+              </article>
+              <article class="rule-card">
+                <h3>悔棋规则</h3>
+                <p>每局最多 3 次，仅人机对战与残局模式可用。线下对战不提供悔棋。</p>
+              </article>
+              <article class="rule-card">
+                <h3>高亮与提示</h3>
+                <p>点击当前行棋方棋子后，绿色圆点表示合法空位，橙色圆环表示可吃子目标；被锁定的敌方棋子会显示浅红受威胁态；残局提示每局可开启一次，开启后会用蓝色光圈自动标记每一步的制胜着法。</p>
+              </article>
+              <article class="rule-card">
+                <h3>棋子走法</h3>
+                <p>将帅不出九宫、士走斜线、象不过河、马走日防蹩腿、车炮走直线、兵卒过河后可横走。所有着法都会校验飞将与自陷将军。</p>
+              </article>
+              <article class="rule-card">
+                <h3>判定优先级</h3>
+                <p>自动判定顺序为：将死 → 困毙 → 长将 → 长捉 → 循环不变 → 自然限着 → 单官难胜。手动认输/和棋不走自动判定通道，点击后立即生效。</p>
+              </article>
+            </div>
+          </div>
+        `;
+      }
+
+      function safeCallback(name, payload) {
+        try {
+          if (typeof appConfig.callbacks[name] === "function") {
+            appConfig.callbacks[name](payload);
+          }
+        } catch (error) {
+          console.error(error);
+        }
+      }
+
+      function handleError(error) {
+        console.error(error);
+        showToast("出现异常，请刷新后重试");
+        if (typeof appConfig.callbacks.onError === "function") {
+          appConfig.callbacks.onError(error);
+        }
+      }
+
+      function renderModeSwitch() {
+        elements.modeSwitch.innerHTML = `
+          <button class="mode-btn ${state.mode === "standard" ? "active" : ""}" data-mode="standard">
+            <strong>人机对战</strong>
+          </button>
+          <button class="mode-btn ${state.mode === "offline" ? "active" : ""}" data-mode="offline">
+            <strong>线下对战</strong>
+          </button>
+          <button class="mode-btn ${state.mode === "puzzle" ? "active" : ""}" data-mode="puzzle">
+            <strong>残局挑战</strong>
+          </button>
+        `;
+        elements.modeSwitch.querySelectorAll("[data-mode]").forEach((button) => {
+          button.addEventListener("click", () => requestModeSwitch(button.dataset.mode));
+        });
+      }
+
+      function renderPuzzlePanel() {
+        const shouldShow = state.mode === "puzzle";
+        elements.puzzlePanel.hidden = !shouldShow;
+        if (!shouldShow) {
+          return;
+        }
+
+        const puzzle = getCurrentPuzzle();
+        elements.puzzlePanelCopy.textContent = puzzle
+          ? `当前选中「${puzzle.title}」，${PUZZLE_DIFFICULTY_LABELS[puzzle.difficulty]}，限 ${puzzle.maxMoves} 步。`
+          : "选择一个残局开始挑战。";
+
+        elements.puzzleGrid.innerHTML = state.puzzles
+          .map((item, index) => {
+            const locked = index + 1 > state.unlockedCount && state.puzzleSource === "builtin";
+            const active = index === state.puzzleIndex;
+            return `
+              <button class="puzzle-card ${active ? "active" : ""} ${locked ? "locked" : ""}" data-puzzle-index="${index}" ${locked ? "disabled" : ""}>
+                <div class="puzzle-card-top">
+                  <span class="star-badge">${PUZZLE_DIFFICULTY_LABELS[item.difficulty] || "⭐ 练习"}</span>
+                  ${locked ? '<span class="lock-chip">未解锁</span>' : `<span class="lock-chip">第 ${index + 1} 题</span>`}
+                </div>
+                <p class="puzzle-name">${item.title}</p>
+                <p class="puzzle-meta">${item.description}</p>
+                <div class="puzzle-card-bottom">
+                  <span class="lock-chip">限 ${item.maxMoves} 步</span>
+                  <span class="lock-chip">${active ? "当前局面" : "可挑战"}</span>
+                </div>
+              </button>
+            `;
+          })
+          .join("");
+
+        elements.puzzleGrid.querySelectorAll("[data-puzzle-index]").forEach((button) => {
+          button.addEventListener("click", () => {
+            const index = Number(button.dataset.puzzleIndex);
+            loadPuzzle(index, false);
+          });
+        });
+      }
+
+      function renderPieces() {
+        const existing = new Map(
+          Array.from(elements.pieceLayer.children).map((node) => [node.dataset.id, node])
+        );
+        const seen = new Set();
+        const activeSide = getInteractiveTurnSide();
+        const threatenedTargetIds = new Set(
+          state.phase === "playing" && activeSide
+            ? state.legalMoves
+              .map((move) => move.captureId)
+              .filter(Boolean)
+            : []
+        );
+
+        state.pieces.forEach((piece) => {
+          let node = existing.get(piece.id);
+          if (!node) {
+            node = document.createElement("button");
+            node.type = "button";
+            node.className = "piece";
+            node.dataset.id = piece.id;
+            node.addEventListener("click", () => selectPiece(piece.id));
+            elements.pieceLayer.appendChild(node);
+          }
+
+          const coord = coordToPercent(piece.col, piece.row);
+          node.style.left = `${coord.left}%`;
+          node.style.top = `${coord.top}%`;
+          node.textContent = PIECE_LABELS[piece.side][piece.type];
+          node.className = `piece ${piece.side}${threatenedTargetIds.has(piece.id) && piece.type !== "general" ? " threatened-target" : ""}${state.selectedPieceId === piece.id ? " selected" : ""}${state.lastMove && state.lastMove.pieceId === piece.id ? " last-move" : ""}${state.checkedSide === piece.side && piece.type === "general" ? " in-check" : ""}`;
+          node.setAttribute("aria-label", `${piece.side === "red" ? "红方" : "黑方"}${TYPE_LABELS[piece.type]}`);
+          node.disabled = !activeSide;
+          seen.add(piece.id);
+        });
+
+        existing.forEach((node, id) => {
+          if (!seen.has(id)) {
+            node.remove();
+          }
+        });
+      }
+
+      function renderMarkers() {
+        const markers = [];
+        if (state.lastMove) {
+          [
+            { col: state.lastMove.fromCol, row: state.lastMove.fromRow, cls: "last-marker" },
+            { col: state.lastMove.toCol, row: state.lastMove.toRow, cls: "last-marker" }
+          ].forEach((marker) => {
+            const coord = coordToPercent(marker.col, marker.row);
+            markers.push(`<div class="${marker.cls}" style="left:${coord.left}%;top:${coord.top}%;"></div>`);
+          });
+        }
+
+        state.puzzleHintsVisible.forEach((marker) => {
+          const coord = coordToPercent(marker.col, marker.row);
+          const markerClass = marker.cls || "hint-marker";
+          const markerLabel = marker.label ? ` data-label="${marker.label}"` : "";
+          markers.push(`<div class="${markerClass}"${markerLabel} style="left:${coord.left}%;top:${coord.top}%;"></div>`);
+        });
+
+        elements.markerLayer.innerHTML = markers.join("");
+      }
+
+      function renderMoveTargets() {
+        elements.moveLayer.innerHTML = "";
+        if (!state.legalMoves.length || !getInteractiveTurnSide()) {
+          return;
+        }
+        state.legalMoves.forEach((move) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = `target-dot ${move.captureId ? "capture" : ""}`;
+          const coord = coordToPercent(move.toCol, move.toRow);
+          button.style.left = `${coord.left}%`;
+          button.style.top = `${coord.top}%`;
+          button.addEventListener("click", () => handlePlayerMove(move));
+          elements.moveLayer.appendChild(button);
+        });
+      }
+
+      function renderInfoPanels() {
+        const red = getSideSummary("red");
+        const black = getSideSummary("black");
+        const isOffline = isOfflineMode();
+        const redMeta = state.turn === "red" ? "当前回合" : isOffline ? "等待黑方落子" : "等待 AI 应对";
+        const blackMeta = state.aiThinking
+          ? "思考中..."
+          : state.turn === "black"
+            ? "当前回合"
+            : isOffline
+              ? "等待红方落子"
+              : "等待红方落子";
+
+        elements.redInfo.innerHTML = `
+          <span class="side-label">${isOffline ? "线下 / 红方" : "玩家 / 红方"}</span>
+          <div class="side-title"><span class="dot red"></span>红方行棋</div>
+          <div class="side-meta">存子 ${red.count} 枚 · ${redMeta}</div>
+        `;
+
+        elements.blackInfo.innerHTML = `
+          <span class="side-label">${isOffline ? "线下 / 黑方" : "AI / 黑方"}</span>
+          <div class="side-title"><span class="dot black"></span>${isOffline ? "黑方行棋" : "黑方守势"}</div>
+          <div class="side-meta">存子 ${black.count} 枚 · ${blackMeta}</div>
+        `;
+      }
+
+      function renderHero() {
+        if (!elements.chipMode || !elements.chipMidLabel || !elements.chipMidValue || !elements.chipStatus) {
+          return;
+        }
+        elements.chipMode.textContent = getModeLabel();
+        elements.chipMidLabel.textContent = state.mode === "standard" ? "难度" : state.mode === "offline" ? "对战" : "进度";
+        elements.chipMidValue.textContent = state.mode === "standard"
+          ? DIFFICULTY_LABELS[state.difficulty]
+          : state.mode === "offline"
+            ? "本地双人"
+            : state.puzzles.length
+              ? `第 ${state.puzzleIndex + 1} / ${state.puzzles.length} 题`
+              : "残局载入中";
+
+        let statusText = "";
+        if (state.phase === "home") {
+          statusText = isPuzzleMode() ? "待选局" : "待开局";
+        } else if (state.phase === "ended" && state.result) {
+          statusText = state.result.reason || "本局已结束";
+        } else if (state.aiThinking) {
+          statusText = "AI 思考中";
+        } else {
+          statusText = state.currentStatus || `${getTurnLabel(state.turn)}行棋`;
+        }
+        elements.chipStatus.textContent = statusText;
+      }
+
+      function renderBoardHeader() {
+        const puzzle = getCurrentPuzzle();
+        if (state.mode === "standard" || state.mode === "offline") {
+          elements.boardTitle.textContent = state.mode === "standard" ? "标准模式" : "线下对战";
+          elements.boardSubtitle.textContent = "";
+          elements.boardSubtitle.hidden = true;
+          elements.boardSubtitle.style.display = "none";
+          elements.difficultyTrigger.hidden = state.mode !== "standard";
+          elements.difficultyTrigger.style.display = state.mode === "standard" ? "" : "none";
+          if (state.mode === "standard") {
+            elements.difficultyTrigger.textContent = DIFFICULTY_LABELS[state.difficulty];
+          }
+          elements.puzzleBadge.hidden = true;
+          elements.puzzleBadge.style.display = "none";
+        } else {
+          elements.boardTitle.textContent = puzzle ? `残局挑战 · ${puzzle.title}` : "残局挑战";
+          elements.boardSubtitle.textContent = puzzle
+            ? `目标：${puzzle.maxMoves} 步内将死黑方。残局模式只存在胜利或失败，不显示和棋按钮。`
+            : "从残局库中选择一个局面开始挑战。";
+          elements.boardSubtitle.hidden = false;
+          elements.boardSubtitle.style.display = "";
+          elements.difficultyTrigger.hidden = true;
+          elements.difficultyTrigger.style.display = "none";
+          elements.puzzleBadge.hidden = false;
+          elements.puzzleBadge.style.display = "";
+          elements.puzzleBadge.textContent = puzzle ? `第 ${state.puzzleIndex + 1} / ${state.puzzles.length} 关` : "残局模式";
+        }
+      }
+
+      function renderMeters() {
+        if (usesStandardRuleSet()) {
+          elements.meterA.textContent = `未吃子计数：${state.naturalMoveCounter}/120`;
+          elements.meterB.textContent = state.checkedSide ? `${getTurnLabel(state.checkedSide)}被将军` : "当前无将军状态";
+          elements.meterC.textContent = state.mode === "offline" ? "对战：本地双人" : `悔棋剩余：${state.undoRemaining}/3`;
+        } else {
+          const puzzle = getCurrentPuzzle();
+          elements.meterA.textContent = puzzle ? `步数：${state.playerMoveCount}/${puzzle.maxMoves}` : "步数：0/0";
+          elements.meterB.textContent = state.puzzleHintUsed ? "提示：已开启自动引导" : "提示：未使用";
+          elements.meterC.textContent = `已解锁：${Math.min(state.unlockedCount, state.puzzles.length)}/${state.puzzles.length}`;
+        }
+      }
+
+      function renderControls() {
+        const showUndo = supportsUndoAction();
+        elements.controlsCopy.textContent = state.mode === "standard"
+          ? "人机对战下显示和棋按钮，切换难度会立即重开新局。"
+          : state.mode === "offline"
+            ? "线下对战支持认输与和棋，双方共用当前这组操作按钮。"
+            : "残局模式下隐藏和棋按钮，显示每局一次、开启后自动引导的提示入口。";
+
+        elements.undoMeta.textContent = `剩余 ${state.undoRemaining} 次`;
+        elements.drawMeta.textContent = state.mode === "offline" ? "线下对战可用" : "人机对战可用";
+        elements.hintMeta.textContent = state.puzzleHintUsed ? "提示已开启 · 自动引导" : "残局每局限 1 次 · 自动引导";
+
+        elements.undoBtn.disabled = !showUndo || state.phase !== "playing" || state.undoRemaining <= 0 || !state.undoStack.length || state.aiThinking;
+        elements.undoBtn.hidden = !showUndo;
+        elements.undoBtn.style.display = showUndo ? "" : "none";
+        elements.resignBtn.disabled = state.phase !== "playing" || state.aiThinking;
+        elements.drawBtn.disabled = !supportsDrawAction() || state.phase !== "playing" || state.aiThinking;
+        elements.drawBtn.style.display = supportsDrawAction() ? "" : "none";
+        elements.hintBtn.disabled = state.mode !== "puzzle" || state.phase !== "playing" || state.aiThinking || state.turn !== "red" || (state.puzzleHintUsed && state.result === null);
+        elements.hintBtn.style.display = state.mode === "puzzle" ? "" : "none";
+      }
+
+      function renderMoveLog() {
+        const recordMeta = [
+          ["红方", state.mode === "offline" ? "线下 / 红方" : "玩家 / 红方"],
+          ["黑方", state.mode === "standard" ? `${DIFFICULTY_LABELS[state.difficulty]} AI` : state.mode === "offline" ? "线下 / 黑方" : "AI / 黑方守势"],
+          ["结果", getRecordResultText()],
+          ["手数", `${state.moveLog.length} 手 / ${Math.ceil(state.moveLog.length / 2)} 回合`]
+        ];
+
+        elements.journalCopy.textContent =
+          state.moveLog.length
+            ? "已按标准着法记谱。最新落子仍会在棋盘上用金色角标显示。"
+            : "开局后将按标准棋谱格式记录双方着法，如“炮二平五”。";
+
+        const metaHtml = `
+          <div class="record-meta">
+            <div class="record-meta-grid">
+              ${recordMeta.map((item) => `
+                <div class="record-meta-item">
+                  <span>${item[0]}</span>
+                  <strong>${item[1]}</strong>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `;
+
+        if (!state.moveLog.length) {
+          elements.moveLog.innerHTML = `${metaHtml}<div class="move-row"><div class="move-row-index">-</div><div>等待第一手落子。</div></div>`;
+          return;
+        }
+
+        const rounds = [];
+        for (let index = 0; index < state.moveLog.length; index += 2) {
+          const redMove = state.moveLog[index];
+          const blackMove = state.moveLog[index + 1];
+          rounds.push({
+            round: Math.floor(index / 2) + 1,
+            red: redMove ? redMove.text : "",
+            black: blackMove ? blackMove.text : ""
+          });
+        }
+
+        elements.moveLog.innerHTML = `
+          ${metaHtml}
+          <div class="move-seq-head">
+            <div>回合</div>
+            <div>红方</div>
+            <div>黑方</div>
+          </div>
+          ${rounds.map((row) => `
+            <div class="move-seq-row">
+              <div class="move-seq-index">${row.round}.</div>
+              <div class="move-seq-cell">${row.red || "--"}</div>
+              <div class="move-seq-cell${row.black ? "" : " empty"}">${row.black || "..."}</div>
+            </div>
+          `).join("")}
+        `;
+      }
+
+      function render() {
+        renderHero();
+        renderBoardHeader();
+        renderInfoPanels();
+        renderMarkers();
+        renderMoveTargets();
+        renderPieces();
+        renderMeters();
+        renderControls();
+        renderModeSwitch();
+        renderPuzzlePanel();
+        renderMoveLog();
+        if (state.phase === "home") {
+          renderHomeOverlay();
+        } else if (state.phase === "playing") {
+          clearOverlay();
+        }
+      }
+
+      function resolvePuzzlesFromConfig(config, onSuccess, onError) {
+        if (config.puzzleSource === "data" && config.puzzleData) {
+          onSuccess([normalizePuzzle(config.puzzleData, config.puzzleId || "custom_001")]);
+          return;
+        }
+        if (config.puzzleSource === "url" && config.puzzleUrl) {
+          const onLoaded = (json) => {
+            onSuccess([normalizePuzzle(json, config.puzzleId || "remote_001")]);
+          };
+
+          if (window.fetch) {
+            fetch(config.puzzleUrl)
+              .then((response) => {
+                if (!response.ok) {
+                  throw new Error(`残局加载失败：${response.status}`);
+                }
+                return response.json();
+              })
+              .then(onLoaded)
+              .catch(onError);
+            return;
+          }
+
+          const request = new XMLHttpRequest();
+          request.open("GET", config.puzzleUrl, true);
+          request.onreadystatechange = () => {
+            if (request.readyState !== 4) {
+              return;
+            }
+            if (request.status >= 200 && request.status < 300) {
+              try {
+                onLoaded(JSON.parse(request.responseText));
+              } catch (error) {
+                onError(error);
+              }
+              return;
+            }
+            onError(new Error(`残局加载失败：${request.status}`));
+          };
+          request.send();
+          return;
+        }
+        onSuccess(deepClone(BUILTIN_PUZZLES));
+      }
+
+      function normalizePuzzle(puzzleData, fallbackId) {
+        return {
+          id: puzzleData.id || fallbackId,
+          title: puzzleData.title || "自定义残局",
+          difficulty: ["easy", "medium", "hard", "extreme"].includes(puzzleData.difficulty) ? puzzleData.difficulty : "medium",
+          maxMoves: typeof puzzleData.maxMoves === "number" ? puzzleData.maxMoves : 5,
+          description: puzzleData.description || "来自外部配置的残局局面。",
+          redPieces: puzzleData.redPieces || [],
+          blackPieces: puzzleData.blackPieces || []
+        };
+      }
+
+      function startApp(rawConfig) {
+        try {
+          appConfig = normalizeConfig(rawConfig);
+          applyTheme(appConfig.theme);
+          state.soundEnabled = appConfig.soundEnabled;
+          state.volume = appConfig.volume;
+          state.difficulty = appConfig.difficulty;
+          state.mode = appConfig.mode;
+          state.puzzleSource = appConfig.puzzleSource;
+          loadProgress();
+
+          if (appConfig.containerId) {
+            const target = document.getElementById(appConfig.containerId);
+            if (target && elements.appRoot.parentNode !== target) {
+              target.innerHTML = "";
+              target.appendChild(elements.appRoot);
+            }
+          }
+
+          resolvePuzzlesFromConfig(
+            appConfig,
+            (puzzles) => {
+              state.puzzles = puzzles;
+              if (appConfig.restoreLastGame) {
+                const saved = loadSavedGameState();
+                if (saved && saved.snapshot) {
+                  restoreSnapshot(saved.snapshot, false);
+                  state.unlockedCount = Math.max(state.unlockedCount, saved.snapshot.unlockedCount || state.unlockedCount);
+                  render();
+                  return;
+                }
+              }
+
+              state.puzzleIndex = getPuzzleIndexFromConfig(appConfig);
+              if (state.mode === "standard") {
+                startStandardGame(false);
+              } else if (state.mode === "offline") {
+                startOfflineGame(false);
+              } else {
+                loadPuzzle(state.puzzleIndex, false);
+              }
+              render();
+            },
+            handleError
+          );
+        } catch (error) {
+          handleError(error);
+        }
+      }
+
+      function getPuzzleIndexFromConfig(config) {
+        if (!state.puzzles.length) {
+          return 0;
+        }
+        const puzzleId = config.puzzleId;
+        if (typeof puzzleId === "number") {
+          return Math.max(0, Math.min(state.puzzles.length - 1, puzzleId - 1));
+        }
+        if (typeof puzzleId === "string") {
+          const index = state.puzzles.findIndex((puzzle) => puzzle.id === puzzleId);
+          return index >= 0 ? index : 0;
+        }
+        return 0;
+      }
+
+      elements.heroRulesBtn.addEventListener("click", openRulesModal);
+      elements.difficultyTrigger.addEventListener("click", openDifficultySheet);
+      elements.undoBtn.addEventListener("click", performUndo);
+      elements.resignBtn.addEventListener("click", requestResign);
+      elements.drawBtn.addEventListener("click", requestDraw);
+      elements.hintBtn.addEventListener("click", () => revealHint(false));
+      elements.modalCloseBtn.addEventListener("click", closeModal);
+      elements.modalBackdrop.addEventListener("click", (event) => {
+        if (event.target === elements.modalBackdrop) {
+          closeModal();
+        }
+      });
+      bindAudioUnlock();
+
+      function bindAudioUnlock() {
+        let unlocked = false;
+        const unlock = () => {
+          if (unlocked) {
+            return;
+          }
+          unlocked = true;
+          ensureAudioContext();
+          document.removeEventListener("touchstart", unlock, false);
+          document.removeEventListener("mousedown", unlock, false);
+          if (window.PointerEvent) {
+            document.removeEventListener("pointerdown", unlock, false);
+          }
+        };
+
+        document.addEventListener("touchstart", unlock, false);
+        document.addEventListener("mousedown", unlock, false);
+        if (window.PointerEvent) {
+          document.addEventListener("pointerdown", unlock, false);
+        }
+      }
+
+      window.addEventListener("message", (event) => {
+        if (event.data && event.data.type === "SEND_JSON_DATA") {
+          startApp(event.data.payload || {});
+        }
+      });
+
+      window.parent.postMessage({ type: "GET_JSON_DATA" }, "*");
+      window.startApp = startApp;
+
+      initBoardSvg();
+      startApp({});
+    })();
+  </script>
+</body>
+</html>

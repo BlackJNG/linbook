@@ -1,0 +1,74 @@
+name: Build TV APK
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Build Release APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Sign APK
+        working-directory: android
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > release.jks
+          jarsigner -keystore release.jks -storepass "$KEYSTORE_PASSWORD" \
+            -keypass "$KEY_PASSWORD" \
+            app/build/outputs/apk/release/app-release-unsigned.apk \
+            "$KEY_ALIAS"
+          cp app/build/outputs/apk/release/app-release-unsigned.apk linbookapp.apk
+
+      - name: Generate update.json
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          APK=android/linbookapp.apk
+          SIZE=$(stat -c%s "$APK")
+          SHA=$(sha256sum "$APK" | cut -d' ' -f1)
+          VER=${TAG#v}
+          cat > update.json <<JSON
+          {
+            "schema": 1,
+            "packageName": "com.blackjng.linbookapp",
+            "versionName": "$VER",
+            "versionCode": 1,
+            "tag": "$TAG",
+            "notes": "布克AI TV 版更新",
+            "apk": { "name": "linbookapp.apk", "size": $SIZE, "sha256": "$SHA" },
+            "updateUrl": "https://github.com/${{ github.repository }}/releases/latest/download/update.json"
+          }
+          JSON
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          files: |
+            android/linbookapp.apk
+            update.json

@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>趣味猜球</title>
+    <style>
+        :root {
+            --bg-color: #f0f4f8;
+            --primary-color: #5c7cfa;
+            --cup-color: #c06c84; /* Morandi Redish */
+            --cup-rim: #e8aebc;
+            --cup-shadow: rgba(0,0,0,0.15);
+            --ball-color: #fcc419;
+            --text-color: #333;
+            --success: #40c057;
+            --fail: #fa5252;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+        body {
+            margin: 0; padding: 0;
+            background-color: var(--bg-color);
+            font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            color: var(--text-color);
+        }
+
+        /* UI Containers */
+        .screen {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.3s;
+            pointer-events: none;
+            opacity: 0;
+            z-index: 0;
+        }
+        .screen.active {
+            opacity: 1;
+            pointer-events: auto;
+            z-index: 10;
+        }
+
+        h1 { font-size: 2rem; margin-bottom: 2rem; color: #495057; }
+        h2 { font-size: 1.5rem; margin-bottom: 1rem; }
+        p { font-size: 1.1rem; }
+
+        /* Buttons */
+        .btn-group { display: flex; gap: 15px; margin-bottom: 30px; }
+        button {
+            background: white;
+            border: 2px solid var(--primary-color);
+            color: var(--primary-color);
+            padding: 12px 24px;
+            font-size: 18px;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: bold;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+        button:active { transform: scale(0.95); }
+        button.selected {
+            background: var(--primary-color);
+            color: white;
+            box-shadow: 0 4px 12px rgba(92, 124, 250, 0.4);
+        }
+        .btn-main {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            font-size: 20px;
+            padding: 15px 40px;
+        }
+
+        /* Help Button */
+        .help-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            width: 40px;
+            height: 40px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 20px;
+            color: var(--primary-color);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            cursor: pointer;
+            z-index: 100;
+        }
+
+        /* Game Area */
+        .game-header {
+            position: absolute;
+            top: 15%;
+            font-size: 20px;
+            font-weight: bold;
+            color: #868e96;
+        }
+        .status-text {
+            margin-top: 10px;
+            font-size: 18px;
+            color: var(--primary-color);
+            height: 24px;
+        }
+
+        .cups-container {
+            position: relative;
+            width: 90vw;
+            max-width: 600px;
+            height: 200px;
+            display: flex;
+            justify-content: center; /* Initial alignment */
+            align-items: flex-end;
+            margin-bottom: 50px;
+        }
+
+        /* Cup & Ball */
+        .cup-wrapper {
+            position: absolute;
+            bottom: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            cursor: pointer;
+            will-change: transform;
+            /* Width determined by JS */
+        }
+
+        .cup {
+            width: 80px;
+            height: 100px;
+            background: linear-gradient(135deg, var(--cup-color), #a04660);
+            border-radius: 10px 10px 4px 4px; /* Slightly tapered */
+            position: relative;
+            z-index: 2;
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 10px 15px rgba(0,0,0,0.2);
+            /* Trapezoid shape effect via clip-path or simple border-radius trick. 
+               Let's stick to standard clean shape for perf */
+            clip-path: polygon(15% 0, 85% 0, 100% 100%, 0% 100%);
+        }
+        
+        .cup::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 10px;
+            background: rgba(255,255,255,0.2);
+        }
+
+        .cup-wrapper.lifted .cup {
+            transform: translateY(-70px);
+        }
+
+        .ball {
+            width: 30px;
+            height: 30px;
+            background: radial-gradient(circle at 30% 30%, var(--ball-color), #f08c00);
+            border-radius: 50%;
+            position: absolute;
+            bottom: 5px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1;
+            box-shadow: 0 4px 4px rgba(0,0,0,0.3);
+            display: none; /* Hidden by default optimization */
+        }
+        
+        /* Show ball only when needed to render */
+        .cup-wrapper.has-ball .ball {
+            display: block;
+        }
+
+        /* Feedback */
+        .feedback {
+            position: absolute;
+            top: -40px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-weight: bold;
+            font-size: 24px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .cup-wrapper.correct .feedback { color: var(--success); opacity: 1; content: '✔'; }
+        .cup-wrapper.wrong .feedback { color: var(--fail); opacity: 1; content: '✘'; }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+        .modal-overlay.open { opacity: 1; pointer-events: auto; }
+        .modal {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            width: 85%;
+            max-width: 400px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        .modal h3 { margin-top: 0; color: var(--primary-color); }
+        .modal ul { padding-left: 20px; line-height: 1.6; }
+        .close-modal {
+            margin-top: 20px;
+            width: 100%;
+            background: #eee;
+            color: #555;
+            border: none;
+        }
+
+        /* Result Screen */
+        .score-display {
+            font-size: 4rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin: 20px 0;
+        }
+
+        @media (max-width: 400px) {
+            .cup { width: 60px; height: 80px; }
+            .cup-wrapper.lifted .cup { transform: translateY(-60px); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Setup Screen -->
+    <div id="screen-setup" class="screen active">
+        <h1>纸杯猜球</h1>
+        <p>选择纸杯数量</p>
+        <div class="btn-group" id="cup-selector">
+            <button data-val="3" class="selected">3个</button>
+            <button data-val="4">4个</button>
+            <button data-val="5">5个</button>
+        </div>
+        <button class="btn-main" onclick="startGame()">开始游戏</button>
+    </div>
+
+    <!-- Game Screen -->
+    <div id="screen-game" class="screen">
+        <div class="game-header">第 <span id="round-current">1</span> / 10 轮</div>
+        <div class="status-text" id="status-msg">准备...</div>
+        <div class="cups-container" id="game-stage">
+            <!-- Cups injected via JS -->
+        </div>
+    </div>
+
+    <!-- Result Screen -->
+    <div id="screen-result" class="screen">
+        <h2>游戏结束</h2>
+        <p>你的得分</p>
+        <div class="score-display"><span id="final-score">0</span>/10</div>
+        <button class="btn-main" onclick="resetGame()">再玩一次</button>
+    </div>
+
+    <!-- Help Button & Modal -->
+    <div class="help-btn" onclick="toggleModal(true)">?</div>
+    <div class="modal-overlay" id="help-modal">
+        <div class="modal">
+            <h3>游戏规则</h3>
+            <ul>
+                <li>共 10 轮游戏。</li>
+                <li>每一轮，小球会藏在其中一个纸杯下。</li>
+                <li>仔细观察纸杯的交换移动。</li>
+                <li>交换停止后，点击你认为有球的纸杯。</li>
+                <li>随着轮数增加，交换速度会变快哦！</li>
+            </ul>
+            <button class="close-modal" onclick="toggleModal(false)">关闭</button>
+        </div>
+    </div>
+
+    <script>
+        // --- Audio Assets (Base64) ---
+        // Very short generated sine waves to avoid external dependencies
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playTone(type) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            const now = audioCtx.currentTime;
+            
+            if (type === 'win') {
+                // High pitch ping
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(523.25, now); // C5
+                osc.frequency.exponentialRampToValueAtTime(1046.5, now + 0.1); // C6
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                osc.start(now);
+                osc.stop(now + 0.3);
+            } else if (type === 'lose') {
+                // Low pitch buzz
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150, now);
+                osc.frequency.linearRampToValueAtTime(100, now + 0.2);
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                osc.start(now);
+                osc.stop(now + 0.3);
+            } else if (type === 'move') {
+                // Soft woosh/tick
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(200, now);
+                gain.gain.setValueAtTime(0.05, now);
+                gain.gain.linearRampToValueAtTime(0.0, now + 0.05);
+                osc.start(now);
+                osc.stop(now + 0.05);
+            }
+        }
+
+        // --- Game State ---
+        const state = {
+            totalRounds: 10,
+            currentRound: 1,
+            score: 0,
+            cupCount: 3,
+            ballPos: -1, // Logical index 0..N-1
+            isLocked: false,
+            cupOrder: [], // Tracks which DOM index is at which physical position
+        };
+
+        // --- DOM Elements ---
+        const screens = {
+            setup: document.getElementById('screen-setup'),
+            game: document.getElementById('screen-game'),
+            result: document.getElementById('screen-result')
+        };
+        const els = {
+            cupSelector: document.getElementById('cup-selector'),
+            stage: document.getElementById('game-stage'),
+            roundDisplay: document.getElementById('round-current'),
+            status: document.getElementById('status-msg'),
+            score: document.getElementById('final-score'),
+            modal: document.getElementById('help-modal')
+        };
+
+        // --- Event Listeners ---
+        els.cupSelector.querySelectorAll('button').forEach(btn => {
+            btn.addEventListener('click', () => {
+                els.cupSelector.querySelectorAll('button').forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+                state.cupCount = parseInt(btn.dataset.val);
+            });
+        });
+
+        function toggleModal(show) {
+            if(show) els.modal.classList.add('open');
+            else els.modal.classList.remove('open');
+        }
+
+        function switchScreen(name) {
+            Object.values(screens).forEach(s => s.classList.remove('active'));
+            screens[name].classList.add('active');
+        }
+
+        // --- Game Logic ---
+
+        function startGame() {
+            state.score = 0;
+            state.currentRound = 1;
+            state.ballPos = Math.floor(Math.random() * state.cupCount);
+            switchScreen('game');
+            initStage();
+            // Allow layout to stabilize then start
+            setTimeout(playRound, 500);
+        }
+
+        function initStage() {
+            els.stage.innerHTML = '';
+            state.cupOrder = [];
+            
+            const stageWidth = els.stage.getBoundingClientRect().width;
+            // Calculate positions
+            // We use percentage for responsiveness. 
+            // Total width 100%. Cup width approx (100/count - gap).
+            const gap = 2; // percent
+            const cupW = (100 / state.cupCount); 
+            
+            for (let i = 0; i < state.cupCount; i++) {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'cup-wrapper';
+                wrapper.id = `cup-${i}`;
+                wrapper.style.width = `${cupW * 0.8}%`; // slightly smaller than slot
+                wrapper.style.left = `${i * cupW + (cupW * 0.1)}%`; // center in slot
+                
+                // Inner HTML
+                wrapper.innerHTML = `
+                    <div class="cup"></div>
+                    <div class="ball"></div>
+                    <div class="feedback"></div>
+                `;
+                
+                // Click Event
+                wrapper.onclick = () => handleGuess(i);
+
+                els.stage.appendChild(wrapper);
+                state.cupOrder.push(i); // Initially index i is at position i
+            }
+            updateBallVisual();
+        }
+
+        function updateBallVisual() {
+            // Remove ball from all cups
+            document.querySelectorAll('.cup-wrapper').forEach(el => el.classList.remove('has-ball'));
+            // Add to current logical position
+            // We need to find the DOM element that corresponds to the current ballPos
+            // Logic: state.ballPos is the tracking index of the object.
+            // But wait, the prompt says ball stays in "position". 
+            // Let's simplify: The ball is *attached* to a specific Cup DOM Element.
+            // The shuffle moves the Cup Elements.
+            
+            // Correction: The logical game tracks the ball. 
+            // In a physical shell game, the ball moves WITH the cup.
+            // So, `state.ballPos` should track WHICH CUP ID has the ball.
+            // When we shuffle, we just move the DOM elements visually.
+            
+            // Let's reset:
+            // state.ballPos = Index of the Cup ID (0..N) holding the ball.
+            const targetCup = document.getElementById(`cup-${state.ballPos}`);
+            if(targetCup) targetCup.classList.add('has-ball');
+        }
+
+        async function playRound() {
+            els.roundDisplay.innerText = state.currentRound;
+            els.status.innerText = "请观察...";
+            state.isLocked = true;
+
+            // 1. Reveal Ball
+            const cupWithBall = document.getElementById(`cup-${state.ballPos}`);
+            cupWithBall.classList.add('lifted');
+            
+            await wait(2000);
+            
+            cupWithBall.classList.remove('lifted');
+            await wait(500);
+
+            // 2. Shuffle
+            els.status.innerText = "交换中...";
+            await shuffleCups();
+
+            // 3. User Input
+            els.status.innerText = "哪个杯子里有球？";
+            state.isLocked = false;
+        }
+
+        async function shuffleCups() {
+            // Rounds 1-10.
+            // Swaps: Base 5 + Round.
+            // Speed: Start slow (600ms), end fast (200ms).
+            const swaps = 5 + state.currentRound;
+            const minDuration = 180;
+            const maxDuration = 550;
+            // Linear interpolation of speed
+            let duration = maxDuration - ((state.currentRound - 1) * (maxDuration - minDuration) / 9);
+            
+            for (let n = 0; n < swaps; n++) {
+                // Pick two random DISTINCT physical slots
+                let idx1 = Math.floor(Math.random() * state.cupCount);
+                let idx2;
+                do {
+                    idx2 = Math.floor(Math.random() * state.cupCount);
+                } while (idx1 === idx2);
+
+                // Perform swap animation
+                await swapCups(idx1, idx2, duration);
+                // Slight pause between swaps, getting shorter
+                // await wait(10); 
+            }
+        }
+
+        function swapCups(slotA, slotB, duration) {
+            return new Promise(resolve => {
+                // playTone('move'); // Optional subtle sound
+                
+                // Find DOM elements currently in these slots
+                // state.cupOrder[slotA] returns the Cup ID at slot A
+                const cupId1 = state.cupOrder[slotA];
+                const cupId2 = state.cupOrder[slotB];
+                
+                const el1 = document.getElementById(`cup-${cupId1}`);
+                const el2 = document.getElementById(`cup-${cupId2}`);
+
+                // Get current Left positions
+                const style1 = el1.style.left;
+                const style2 = el2.style.left;
+
+                // Animate
+                el1.style.transition = `left ${duration}ms ease-in-out`;
+                el2.style.transition = `left ${duration}ms ease-in-out`;
+
+                // Swap visual positions
+                el1.style.left = style2;
+                el2.style.left = style1;
+
+                // Swap z-index halfway to simulate passing (simple version: just z-index)
+                // To make it look 3D is complex, we just slide.
+
+                // Update logical order
+                state.cupOrder[slotA] = cupId2;
+                state.cupOrder[slotB] = cupId1;
+
+                setTimeout(() => {
+                    // Clean up transition for next move? No, kept dynamic.
+                    resolve();
+                }, duration);
+            });
+        }
+
+        async function handleGuess(clickedCupId) {
+            if (state.isLocked) return;
+            state.isLocked = true;
+
+            const clickedEl = document.getElementById(`cup-${clickedCupId}`);
+            
+            // Open the clicked cup
+            clickedEl.classList.add('lifted');
+
+            const isCorrect = (clickedCupId === state.ballPos);
+            const feedbackEl = clickedEl.querySelector('.feedback');
+
+            if (isCorrect) {
+                state.score++;
+                clickedEl.classList.add('correct');
+                feedbackEl.innerText = '✔';
+                els.status.innerText = "答对了！";
+                playTone('win');
+            } else {
+                clickedEl.classList.add('wrong');
+                feedbackEl.innerText = '✘';
+                els.status.innerText = "答错了！";
+                playTone('lose');
+                
+                // Reveal the actual location if wrong
+                await wait(500);
+                const actualEl = document.getElementById(`cup-${state.ballPos}`);
+                actualEl.classList.add('lifted');
+            }
+
+            await wait(1500);
+
+            // Reset styles
+            document.querySelectorAll('.cup-wrapper').forEach(el => {
+                el.classList.remove('lifted', 'correct', 'wrong');
+                el.querySelector('.feedback').innerText = '';
+            });
+
+            // Next round or End
+            if (state.currentRound < state.totalRounds) {
+                state.currentRound++;
+                // Note: Ball position stays in the cup it was in (state.ballPos doesn't change Cup ID)
+                // But that Cup ID might be in a new physical location now.
+                playRound();
+            } else {
+                endGame();
+            }
+        }
+
+        function endGame() {
+            switchScreen('result');
+            els.score.innerText = state.score;
+        }
+
+        function resetGame() {
+            switchScreen('setup');
+        }
+
+        function wait(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+    </script>
+</body>
+</html>

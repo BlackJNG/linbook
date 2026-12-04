@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>井字棋对战</title>
+    <style>
+        :root {
+            --bg-start: #5D4037;
+            --bg-end: #3E2723;
+            --glow-gold: rgba(255, 215, 0, 0.18);
+            --board-bg: rgba(255, 255, 255, 0.1);
+            --panel-bg: rgba(18, 12, 10, 0.34);
+            --panel-border: rgba(255, 255, 255, 0.12);
+            --line-color: rgba(255, 215, 0, 0.5);
+            --text-gold: #FFD700;
+            --color-x: #FF5252; /* Red */
+            --color-o: #69F0AE; /* Green */
+            --page-padding: clamp(16px, 4vw, 28px);
+            --container-max: 460px;
+            --board-size: min(92vw, 400px);
+            --board-gap: clamp(8px, 2vw, 12px);
+            --title-size: clamp(2rem, 7vw, 2.8rem);
+            --status-size: clamp(1rem, 3.8vw, 1.2rem);
+            --mark-size: clamp(3rem, 14vw, 4.25rem);
+            --cell-radius: clamp(12px, 3vw, 18px);
+            --checkmark-size: clamp(112px, 34vw, 160px);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html {
+            min-height: 100%;
+        }
+
+        body {
+            width: 100%;
+            min-height: 100vh;
+            min-height: 100dvh;
+            overflow: auto;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+            background: #4b342d;
+            background: linear-gradient(135deg, var(--bg-start), var(--bg-end));
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            padding: 16px;
+            padding: var(--page-padding);
+            padding:
+                max(env(safe-area-inset-top), var(--page-padding))
+                max(env(safe-area-inset-right), var(--page-padding))
+                max(env(safe-area-inset-bottom), var(--page-padding))
+                max(env(safe-area-inset-left), var(--page-padding));
+            position: relative;
+            touch-action: manipulation;
+        }
+
+        body::before,
+        body::after {
+            content: "";
+            position: fixed;
+            inset: auto;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        body::before {
+            width: min(46vw, 420px);
+            height: min(46vw, 420px);
+            top: -10%;
+            right: -8%;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 215, 0, 0.18) 0%, rgba(255, 215, 0, 0) 70%);
+        }
+
+        body::after {
+            width: min(54vw, 460px);
+            height: min(54vw, 460px);
+            bottom: -16%;
+            left: -12%;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(105, 240, 174, 0.16) 0%, rgba(105, 240, 174, 0) 68%);
+        }
+
+        #game-container {
+            width: 100%;
+            max-width: 460px;
+            width: min(100%, var(--container-max));
+            display: -webkit-box;
+            display: -ms-flexbox;
+            display: flex;
+            -webkit-box-orient: vertical;
+            -webkit-box-direction: normal;
+            -ms-flex-direction: column;
+            flex-direction: column;
+            gap: clamp(14px, 3vh, 24px);
+            justify-items: center;
+            position: relative;
+            z-index: 1;
+            padding: 20px;
+            padding: clamp(18px, 4vw, 28px);
+            border-radius: 24px;
+            border-radius: clamp(22px, 4vw, 32px);
+            background: rgba(18, 12, 10, 0.92);
+            background:
+                linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02)),
+                var(--panel-bg);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border: 1px solid var(--panel-border);
+            box-shadow:
+                0 24px 60px rgba(0,0,0,0.28),
+                inset 0 1px 0 rgba(255,255,255,0.12);
+            -webkit-backdrop-filter: blur(14px);
+            backdrop-filter: blur(14px);
+        }
+
+        .game-info {
+            width: 100%;
+            display: -webkit-box;
+            display: -ms-flexbox;
+            display: flex;
+            -webkit-box-orient: vertical;
+            -webkit-box-direction: normal;
+            -ms-flex-direction: column;
+            flex-direction: column;
+            -webkit-box-align: center;
+            -ms-flex-align: center;
+            align-items: center;
+            gap: clamp(8px, 1.8vh, 14px);
+            justify-items: center;
+            margin-bottom: 14px;
+        }
+
+        h1 {
+            color: #FFD700;
+            color: var(--text-gold);
+            font-size: 2.4rem;
+            font-size: var(--title-size);
+            line-height: 1.1;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            letter-spacing: 0.04em;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        #status-bar {
+            width: 100%;
+            width: min(100%, 24rem);
+            padding: 12px 16px;
+            padding: clamp(10px, 2.8vw, 14px) clamp(14px, 3.6vw, 18px);
+            min-height: 3.25rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            font-size: var(--status-size);
+            text-align: center;
+            color: #fff;
+            opacity: 0.9;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
+        }
+
+        .board-wrap {
+            width: 100%;
+            max-width: 400px;
+            width: min(100%, var(--board-size));
+            height: 400px;
+            aspect-ratio: 1 / 1;
+            position: relative;
+            margin-top: 18px;
+        }
+
+        .board {
+            display: -webkit-box;
+            display: -ms-flexbox;
+            display: flex;
+            -ms-flex-wrap: wrap;
+            flex-wrap: wrap;
+            -webkit-box-pack: justify;
+            -ms-flex-pack: justify;
+            justify-content: space-between;
+            -ms-flex-line-pack: justify;
+            align-content: space-between;
+            width: 100%;
+            height: 100%;
+            gap: 10px;
+            gap: var(--board-gap);
+            background-color: transparent;
+            position: relative;
+        }
+
+        .cell {
+            background-color: rgba(255, 255, 255, 0.1);
+            background-color: var(--board-bg);
+            width: 31.5%;
+            height: 31.5%;
+            border-radius: 14px;
+            border-radius: var(--cell-radius);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4rem;
+            font-size: var(--mark-size);
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow:
+                0 10px 24px rgba(0,0,0,0.24),
+                inset 0 1px 0 rgba(255,255,255,0.08);
+            transition: transform 0.12s ease, background-color 0.3s ease, box-shadow 0.3s ease;
+            position: relative;
+            border: 1px solid rgba(255,255,255,0.08);
+        }
+
+        .cell:active {
+            transform: scale(0.95);
+        }
+
+        .cell.x {
+            color: #FF5252;
+            color: var(--color-x);
+        }
+
+        .cell.o {
+            color: #69F0AE;
+            color: var(--color-o);
+        }
+
+        @supports (display: grid) {
+            .board {
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+                grid-template-rows: repeat(3, 1fr);
+            }
+
+            .cell {
+                width: auto;
+                height: auto;
+            }
+        }
+
+        /* 获胜动画 */
+        @keyframes blink {
+            0% { background-color: var(--board-bg); transform: scale(1); }
+            50% { background-color: rgba(255, 215, 0, 0.24); transform: scale(1.05); box-shadow: 0 0 0 3px var(--glow-gold); }
+            100% { background-color: var(--board-bg); transform: scale(1); }
+        }
+
+        .cell.win {
+            animation: blink 0.5s ease-in-out 4; /* 2秒闪烁 */
+            border: 2px solid var(--text-gold);
+        }
+
+        /* 成功 √ 动画 */
+        #success-overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s;
+            z-index: 10;
+        }
+
+        #success-overlay.show {
+            opacity: 1;
+        }
+
+        .checkmark {
+            width: var(--checkmark-size);
+            height: var(--checkmark-size);
+            border-radius: 50%;
+            display: block;
+            stroke-width: 5;
+            stroke: var(--text-gold);
+            stroke-miterlimit: 10;
+            box-shadow: inset 0px 0px 0px var(--text-gold);
+            animation: fill .4s ease-in-out .4s forwards, scale .3s ease-in-out .9s both;
+        }
+
+        .checkmark__circle {
+            stroke-dasharray: 166;
+            stroke-dashoffset: 166;
+            stroke-width: 5;
+            stroke-miterlimit: 10;
+            stroke: var(--text-gold);
+            fill: none;
+            animation: stroke 0.6s cubic-bezier(0.65, 0, 0.45, 1) forwards;
+        }
+
+        .checkmark__check {
+            transform-origin: 50% 50%;
+            stroke-dasharray: 48;
+            stroke-dashoffset: 48;
+            animation: stroke 0.3s cubic-bezier(0.65, 0, 0.45, 1) 0.8s forwards;
+        }
+
+        @keyframes stroke {
+            100% { stroke-dashoffset: 0; }
+        }
+        
+        @keyframes scale {
+            0%, 100% { transform: none; }
+            50% { transform: scale3d(1.1, 1.1, 1); }
+        }
+
+        @media (orientation: landscape) and (max-height: 540px) {
+            :root {
+                --container-max: min(100%, 900px);
+                --board-size: min(54vw, 300px);
+                --title-size: clamp(1.7rem, 3.4vw, 2.2rem);
+                --status-size: clamp(0.95rem, 2vw, 1.05rem);
+                --mark-size: clamp(2.5rem, 7vw, 3.4rem);
+                --checkmark-size: clamp(88px, 18vw, 120px);
+            }
+
+            body {
+                padding-top: max(env(safe-area-inset-top), 12px);
+                padding-bottom: max(env(safe-area-inset-bottom), 12px);
+            }
+
+            #game-container {
+                -webkit-box-orient: horizontal;
+                -webkit-box-direction: normal;
+                -ms-flex-direction: row;
+                flex-direction: row;
+                align-items: center;
+                gap: clamp(16px, 3vw, 28px);
+                padding: 16px 18px;
+            }
+
+            .game-info {
+                -webkit-box-align: start;
+                -ms-flex-align: start;
+                align-items: flex-start;
+                -webkit-box-pack: center;
+                -ms-flex-pack: center;
+                justify-content: center;
+                margin-bottom: 0;
+                margin-right: 16px;
+                max-width: 240px;
+            }
+
+            h1,
+            #status-bar {
+                text-align: left;
+            }
+
+            #status-bar {
+                justify-content: flex-start;
+                min-height: 0;
+            }
+
+            .board-wrap {
+                margin-top: 0;
+            }
+        }
+
+        body.compact-pad-portrait {
+            justify-content: flex-start;
+            padding-top: max(env(safe-area-inset-top), 26px);
+        }
+
+        body.compact-pad-portrait #game-container {
+            width: 94vw;
+            max-width: 760px;
+            margin-top: 10px;
+            padding: 26px 26px 30px;
+        }
+
+        body.compact-pad-portrait .board-wrap {
+            width: 88vw;
+            max-width: 660px;
+            margin-top: 10px;
+        }
+
+        body.compact-pad-portrait .game-info {
+            gap: 14px;
+            margin-bottom: 8px;
+        }
+
+        body.compact-pad-landscape #game-container {
+            width: 94vw;
+            max-width: 980px;
+        }
+
+        body.compact-pad-landscape .board-wrap {
+            width: 52vw;
+            max-width: 500px;
+            margin-top: 0;
+        }
+
+        body.legacy-webview #game-container {
+            background: rgba(18, 12, 10, 0.96);
+            -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+            box-shadow: 0 18px 36px rgba(0,0,0,0.26);
+        }
+
+        body.legacy-webview.compact-pad-portrait #game-container {
+            width: 96vw;
+            max-width: 780px;
+        }
+
+        body.legacy-webview.compact-pad-portrait .board-wrap {
+            width: 90vw;
+            max-width: 680px;
+        }
+
+        body.legacy-webview.compact-pad-landscape .board-wrap {
+            width: 54vw;
+            max-width: 520px;
+        }
+
+        @media (min-width: 600px) and (max-width: 767px) and (orientation: portrait) {
+            :root {
+                --container-max: 560px;
+                --board-size: min(82vw, 460px);
+                --board-gap: 12px;
+                --title-size: 2.4rem;
+                --status-size: 1.15rem;
+                --mark-size: 4rem;
+                --checkmark-size: 150px;
+            }
+
+            #game-container {
+                padding: 24px 26px 28px;
+            }
+
+            .board-wrap {
+                max-width: 460px;
+                height: 460px;
+            }
+        }
+
+        @media (min-width: 600px) and (max-width: 899px) and (orientation: landscape) {
+            :root {
+                --container-max: 860px;
+                --board-size: min(50vw, 400px);
+                --board-gap: 12px;
+                --title-size: 2.3rem;
+                --status-size: 1.05rem;
+                --mark-size: 3.8rem;
+                --checkmark-size: 138px;
+            }
+
+            #game-container {
+                -webkit-box-orient: horizontal;
+                -webkit-box-direction: normal;
+                -ms-flex-direction: row;
+                flex-direction: row;
+                align-items: center;
+                padding: 20px 22px;
+            }
+
+            .game-info {
+                -webkit-box-align: start;
+                -ms-flex-align: start;
+                align-items: flex-start;
+                -webkit-box-pack: center;
+                -ms-flex-pack: center;
+                justify-content: center;
+                margin-bottom: 0;
+                margin-right: 18px;
+                max-width: 220px;
+            }
+
+            h1,
+            #status-bar {
+                text-align: left;
+            }
+
+            #status-bar {
+                justify-content: flex-start;
+            }
+
+            .board-wrap {
+                max-width: 400px;
+                height: 400px;
+                margin-top: 0;
+            }
+        }
+
+        @media (min-width: 768px) and (orientation: portrait) {
+            :root {
+                --container-max: 620px;
+                --board-size: min(76vw, 520px);
+                --board-gap: 14px;
+                --title-size: clamp(2.6rem, 5vw, 3.5rem);
+                --status-size: clamp(1.15rem, 2.4vw, 1.45rem);
+                --mark-size: clamp(4rem, 8vw, 5.25rem);
+                --checkmark-size: clamp(150px, 24vw, 200px);
+            }
+
+            #game-container {
+                -webkit-box-orient: vertical;
+                -webkit-box-direction: normal;
+                -ms-flex-direction: column;
+                flex-direction: column;
+                padding: 30px 32px 34px;
+                gap: 22px;
+            }
+
+            .game-info {
+                margin-right: 0;
+                margin-bottom: 14px;
+                max-width: none;
+            }
+        }
+
+        @media (min-width: 768px) and (orientation: landscape) {
+            :root {
+                --container-max: 980px;
+                --board-size: min(52vw, 560px);
+                --board-gap: 16px;
+                --title-size: clamp(2.8rem, 4vw, 3.8rem);
+                --status-size: clamp(1.15rem, 1.8vw, 1.35rem);
+                --mark-size: clamp(4.2rem, 6vw, 5.6rem);
+                --checkmark-size: clamp(160px, 18vw, 220px);
+            }
+
+            #game-container {
+                -webkit-box-orient: horizontal;
+                -webkit-box-direction: normal;
+                -ms-flex-direction: row;
+                flex-direction: row;
+                align-items: center;
+                gap: clamp(24px, 4vw, 48px);
+                padding: 28px 30px;
+            }
+
+            .game-info {
+                -webkit-box-align: start;
+                -ms-flex-align: start;
+                align-items: flex-start;
+                -webkit-box-pack: center;
+                -ms-flex-pack: center;
+                justify-content: center;
+                gap: 16px;
+                margin-bottom: 0;
+                margin-right: 20px;
+                max-width: 320px;
+            }
+
+            h1,
+            #status-bar {
+                text-align: left;
+            }
+
+            #status-bar {
+                justify-content: flex-start;
+                width: 100%;
+                max-width: 100%;
+                border-radius: 24px;
+            }
+
+            .board-wrap {
+                margin-left: auto;
+                margin-top: 0;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .cell,
+            .cell.win,
+            #success-overlay,
+            .checkmark,
+            .checkmark__circle,
+            .checkmark__check {
+                animation: none !important;
+                transition: none !important;
+            }
+        }
+
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div class="game-info">
+        <h1>井字棋</h1>
+        <div id="status-bar">初始化中...</div>
+    </div>
+    <div class="board-wrap">
+        <div class="board" id="board">
+            <div class="cell" data-index="0"></div>
+            <div class="cell" data-index="1"></div>
+            <div class="cell" data-index="2"></div>
+            <div class="cell" data-index="3"></div>
+            <div class="cell" data-index="4"></div>
+            <div class="cell" data-index="5"></div>
+            <div class="cell" data-index="6"></div>
+            <div class="cell" data-index="7"></div>
+            <div class="cell" data-index="8"></div>
+        </div>
+        <div id="success-overlay">
+            <svg class="checkmark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 52">
+                <circle class="checkmark__circle" cx="26" cy="26" r="25" fill="none"/>
+                <path class="checkmark__check" fill="none" d="M14.1 27.2l7.1 7.2 16.7-16.8"/>
+            </svg>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 音效 (Base64)
+    // 简短的点击音效
+    var soundClick = new Audio("data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAEA"); // 占位，实际用下方的生成逻辑或静音
+    // 胜利音效 (简单的上行音阶)
+    var soundWin = new Audio("data:audio/wav;base64,UklGRjIAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YRAAAACAgICAgICAgICAgICAgIA="); // 极简占位
+    // 失败音效
+    var soundFail = new Audio("data:audio/wav;base64,UklGRjIAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YRAAAACAgICAgICAgICAgICAgIA="); 
+
+    // 生成简单的Beep音效函数 (为了更好的体验，使用AudioContext生成，但为了符合单文件要求，这里使用简单的AudioContext封装)
+    var AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+    var audioCtx = AudioContextCtor ? new AudioContextCtor() : null;
+
+    function playTone(freq, duration, type) {
+        if (!type) {
+            type = 'sine';
+        }
+        if (!audioCtx) return;
+        if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+        }
+        var osc = audioCtx.createOscillator();
+        var gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + duration);
+        osc.stop(audioCtx.currentTime + duration);
+    }
+
+    function playClickSound() {
+        playTone(600, 0.1, 'square');
+    }
+
+    function playWinSound() {
+        // 成功音效：上行琶音
+        setTimeout(function () { playTone(523.25, 0.1); }, 0);
+        setTimeout(function () { playTone(659.25, 0.1); }, 100);
+        setTimeout(function () { playTone(783.99, 0.2); }, 200);
+    }
+
+    function playFailSound() {
+        // 失败音效：下行
+        setTimeout(function () { playTone(400, 0.2); }, 0);
+        setTimeout(function () { playTone(300, 0.4); }, 200);
+    }
+
+    // 游戏状态
+    var boardState = ['', '', '', '', '', '', '', '', ''];
+    var gameActive = false;
+    var userSymbol = 'X';
+    var aiSymbol = 'O';
+    var currentPlayer = 'X'; // X 总是先手
+    var isUserTurn = false; // 是否轮到用户操作
+
+    var statusDisplay = document.getElementById('status-bar');
+    var cells = document.querySelectorAll('.cell');
+    var successOverlay = document.getElementById('success-overlay');
+    var boardWrap = document.querySelector('.board-wrap');
+    var gameContainer = document.getElementById('game-container');
+
+    var winningConditions = [
+        [0, 1, 2], [3, 4, 5], [6, 7, 8], // 横向
+        [0, 3, 6], [1, 4, 7], [2, 5, 8], // 纵向
+        [0, 4, 8], [2, 4, 6]             // 对角线
+    ];
+
+    function removeClassCompat(element, className) {
+        if (!element || !className) return;
+        if (element.classList) {
+            element.classList.remove(className);
+            return;
+        }
+        element.className = element.className.replace(new RegExp('(^|\\s)' + className + '(?:\\s|$)', 'g'), ' ').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+    }
+
+    function addClassCompat(element, className) {
+        if (!element || !className) return;
+        if (element.classList) {
+            element.classList.add(className);
+            return;
+        }
+        if ((' ' + element.className + ' ').indexOf(' ' + className + ' ') === -1) {
+            element.className = (element.className ? element.className + ' ' : '') + className;
+        }
+    }
+
+    function hasClassCompat(element, className) {
+        if (!element || !className) return false;
+        if (element.classList) {
+            return element.classList.contains(className);
+        }
+        return (' ' + element.className + ' ').indexOf(' ' + className + ' ') !== -1;
+    }
+
+    function getViewportMetrics() {
+        var rawWidth = window.innerWidth || document.documentElement.clientWidth || document.body.clientWidth || 0;
+        var rawHeight = window.innerHeight || document.documentElement.clientHeight || document.body.clientHeight || 0;
+        var screenWidth = window.screen && window.screen.width ? window.screen.width : rawWidth;
+        var screenHeight = window.screen && window.screen.height ? window.screen.height : rawHeight;
+        var rawShort = rawWidth < rawHeight ? rawWidth : rawHeight;
+        var screenShort = screenWidth < screenHeight ? screenWidth : screenHeight;
+        var width = rawWidth;
+        var height = rawHeight;
+
+        if (screenShort && rawShort > screenShort + 64) {
+            if (screenWidth < screenHeight) {
+                width = screenWidth;
+                height = rawHeight;
+            } else {
+                width = rawWidth;
+                height = screenHeight;
+            }
+        }
+
+        if (rawWidth > screenWidth + 120 && screenWidth >= 480) {
+            width = screenWidth;
+        }
+
+        if (rawHeight > screenHeight + 160 && screenHeight >= 480) {
+            height = screenHeight;
+        }
+
+        var shortSide = width < height ? width : height;
+        var longSide = width > height ? width : height;
+
+        return {
+            width: width,
+            height: height,
+            shortSide: shortSide,
+            longSide: longSide,
+            isLandscape: width > height
+        };
+    }
+
+    function supportsModernLayout() {
+        return !!(window.CSS && CSS.supports && CSS.supports('display', 'grid') && CSS.supports('width', 'min(100%, 400px)'));
+    }
+
+    function isLegacyWebView(metrics) {
+        var ua = navigator.userAgent || '';
+        var legacyAndroid = /Android\s(?:4|5|6|7)\./i.test(ua);
+        var oldChrome = /Chrome\/(?:3\d|4\d|5\d|6\d)\./i.test(ua);
+        var weakViewport = metrics && metrics.width && metrics.height && metrics.width >= 960 && metrics.height >= 960;
+        return legacyAndroid || oldChrome || !supportsModernLayout() || !!weakViewport;
+    }
+
+    function applyViewportClasses() {
+        var body = document.body;
+        if (!body) return null;
+
+        var metrics = getViewportMetrics();
+        var shortSide = metrics.shortSide;
+        var longSide = metrics.longSide;
+        var isLandscape = metrics.isLandscape;
+        var compactPortrait = !isLandscape && shortSide >= 560 && shortSide <= 920 && longSide >= 900;
+        var compactLandscape = isLandscape && shortSide >= 500 && shortSide <= 900 && longSide >= 780;
+        var legacy = isLegacyWebView(metrics);
+
+        removeClassCompat(body, 'compact-pad-portrait');
+        removeClassCompat(body, 'compact-pad-landscape');
+        removeClassCompat(body, 'legacy-webview');
+
+        if (compactPortrait) {
+            addClassCompat(body, 'compact-pad-portrait');
+        }
+
+        if (compactLandscape) {
+            addClassCompat(body, 'compact-pad-landscape');
+        }
+
+        if (legacy) {
+            addClassCompat(body, 'legacy-webview');
+            if (!isLandscape && shortSide >= 500 && longSide >= 860) {
+                addClassCompat(body, 'compact-pad-portrait');
+            }
+            if (isLandscape && shortSide >= 420 && longSide >= 760) {
+                addClassCompat(body, 'compact-pad-landscape');
+            }
+        }
+
+        return metrics;
+    }
+
+    function syncBoardWrapSize() {
+        if (!boardWrap || !gameContainer) return;
+
+        var metrics = applyViewportClasses() || getViewportMetrics();
+        var viewportWidth = metrics.width;
+        var viewportHeight = metrics.height;
+        var isLandscape = metrics.isLandscape;
+        var boardWidth = 0;
+        var containerWidth = 0;
+        var maxBoardByHeight = Math.floor(viewportHeight * (isLandscape ? 0.76 : 0.6));
+
+        if (hasClassCompat(document.body, 'compact-pad-portrait')) {
+            containerWidth = Math.min(Math.floor(viewportWidth * 0.94), 760);
+            boardWidth = Math.min(Math.floor(viewportWidth * 0.88), maxBoardByHeight, 660);
+        } else if (hasClassCompat(document.body, 'compact-pad-landscape')) {
+            containerWidth = Math.min(Math.floor(viewportWidth * 0.94), 980);
+            boardWidth = Math.min(Math.floor(viewportWidth * 0.52), Math.floor(viewportHeight * 0.78), 500);
+        } else if (isLandscape && viewportHeight <= 540) {
+            containerWidth = Math.min(Math.floor(viewportWidth * 0.96), 920);
+            boardWidth = Math.min(Math.floor(viewportWidth * 0.54), Math.floor(viewportHeight * 0.72), 300);
+        } else if (!isLandscape && viewportWidth <= 420) {
+            containerWidth = Math.min(Math.floor(viewportWidth * 0.94), 460);
+            boardWidth = Math.min(Math.floor(viewportWidth * 0.88), 390);
+        } else if (!isLandscape && viewportWidth < 600) {
+            containerWidth = Math.min(Math.floor(viewportWidth * 0.94), 520);
+            boardWidth = Math.min(Math.floor(viewportWidth * 0.86), 440);
+        } else if (!isLandscape) {
+            containerWidth = Math.min(Math.floor(viewportWidth * 0.92), 640);
+            boardWidth = Math.min(Math.floor(viewportWidth * 0.82), maxBoardByHeight, 540);
+        } else {
+            containerWidth = Math.min(Math.floor(viewportWidth * 0.94), 980);
+            boardWidth = Math.min(Math.floor(viewportWidth * 0.52), Math.floor(viewportHeight * 0.78), 560);
+        }
+
+        if (hasClassCompat(document.body, 'legacy-webview') && !isLandscape) {
+            containerWidth = Math.min(Math.floor(viewportWidth * 0.96), Math.max(containerWidth, 720));
+            boardWidth = Math.min(Math.floor(viewportWidth * 0.9), Math.max(boardWidth, 520), maxBoardByHeight);
+        }
+
+        if (boardWidth < 260) {
+            boardWidth = Math.max(260, Math.min(viewportWidth - 32, 320));
+        }
+
+        if (containerWidth < boardWidth) {
+            containerWidth = boardWidth;
+        }
+
+        gameContainer.style.width = containerWidth + 'px';
+        gameContainer.style.maxWidth = containerWidth + 'px';
+        boardWrap.style.width = boardWidth + 'px';
+        boardWrap.style.maxWidth = boardWidth + 'px';
+        boardWrap.style.height = boardWidth + 'px';
+    }
+
+    function hasEmptyCell() {
+        for (var i = 0; i < boardState.length; i++) {
+            if (boardState[i] === '') return true;
+        }
+        return false;
+    }
+
+    function resetCells() {
+        for (var i = 0; i < cells.length; i++) {
+            cells[i].textContent = '';
+            removeClassCompat(cells[i], 'x');
+            removeClassCompat(cells[i], 'o');
+            removeClassCompat(cells[i], 'win');
+            cells[i].style.pointerEvents = 'auto';
+        }
+    }
+
+    function getAvailableMoves() {
+        var available = [];
+        for (var i = 0; i < boardState.length; i++) {
+            if (boardState[i] === '') {
+                available.push(i);
+            }
+        }
+        return available;
+    }
+
+    // 初始化通信
+    window.addEventListener('message', function(event) {
+        if (event.data.type === 'SEND_JSON_DATA') {
+            startApp(event.data.payload);
+        }
+    });
+    window.parent.postMessage({ type: 'GET_JSON_DATA' }, '*');
+    window.addEventListener('resize', syncBoardWrapSize);
+    window.addEventListener('orientationchange', function () {
+        setTimeout(syncBoardWrapSize, 120);
+    });
+
+    function startApp(payload) {
+        // 每次开始重新初始化
+        initGame();
+    }
+
+    function initGame() {
+        boardState = ['', '', '', '', '', '', '', '', ''];
+        gameActive = true;
+        successOverlay.classList.remove('show');
+        syncBoardWrapSize();
+        resetCells();
+
+        // 随机分配符号
+        var random = Math.random();
+        if (random < 0.5) {
+            userSymbol = 'X';
+            aiSymbol = 'O';
+            statusDisplay.textContent = "你是 'X' (红色)。你先手。";
+            isUserTurn = true;
+            currentPlayer = 'X';
+        } else {
+            userSymbol = 'O';
+            aiSymbol = 'X';
+            statusDisplay.textContent = "你是 'O' (绿色)。对手先手。";
+            isUserTurn = false;
+            currentPlayer = 'X';
+            // AI 先手延迟执行
+            setTimeout(aiMove, 800);
+        }
+    }
+
+    function handleCellClick(clickedCellEvent) {
+        var clickedCell = clickedCellEvent.target;
+        var clickedCellIndex = parseInt(clickedCell.getAttribute('data-index'), 10);
+
+        if (boardState[clickedCellIndex] !== '' || !gameActive || !isUserTurn) {
+            return;
+        }
+
+        handleCellPlayed(clickedCell, clickedCellIndex, userSymbol);
+        
+        // 检查结果，如果游戏未结束，切换到AI
+        if (handleResultValidation()) {
+            // 游戏未结束，轮到AI
+            currentPlayer = aiSymbol;
+            isUserTurn = false;
+            statusDisplay.textContent = "对手思考中...";
+            setTimeout(aiMove, 600);
+        }
+    }
+
+    function handleCellPlayed(clickedCell, clickedCellIndex, symbol) {
+        boardState[clickedCellIndex] = symbol;
+        clickedCell.textContent = symbol;
+        clickedCell.classList.add(symbol.toLowerCase());
+        playClickSound();
+    }
+
+    // AI 逻辑
+    function aiMove() {
+        if (!gameActive) return;
+
+        var moveIndex = -1;
+
+        // 1. 尝试获胜
+        moveIndex = findBestMove(aiSymbol);
+        
+        // 2. 阻止玩家获胜
+        if (moveIndex === -1) {
+            moveIndex = findBestMove(userSymbol);
+        }
+
+        // 3. 占据中心
+        if (moveIndex === -1 && boardState[4] === '') {
+            moveIndex = 4;
+        }
+
+        // 4. 随机走
+        if (moveIndex === -1) {
+            var available = getAvailableMoves();
+            if (available.length > 0) {
+                moveIndex = available[Math.floor(Math.random() * available.length)];
+            }
+        }
+
+        if (moveIndex !== -1) {
+            var cell = cells[moveIndex];
+            handleCellPlayed(cell, moveIndex, aiSymbol);
+            
+            if (handleResultValidation()) {
+                currentPlayer = userSymbol;
+                isUserTurn = true;
+                statusDisplay.textContent = "轮到你了";
+            }
+        }
+    }
+
+    function findBestMove(playerSymbol) {
+        // 检查是否有任何一处空位，填上后能连成三线
+        for (var i = 0; i < winningConditions.length; i++) {
+            var a = winningConditions[i][0];
+            var b = winningConditions[i][1];
+            var c = winningConditions[i][2];
+            var valA = boardState[a];
+            var valB = boardState[b];
+            var valC = boardState[c];
+
+            // 模式: 两个是当前符号，一个是空
+            if (valA === playerSymbol && valB === playerSymbol && valC === '') return c;
+            if (valA === playerSymbol && valC === playerSymbol && valB === '') return b;
+            if (valB === playerSymbol && valC === playerSymbol && valA === '') return a;
+        }
+        return -1;
+    }
+
+    function handleResultValidation() {
+        var roundWon = false;
+        var winningLine = [];
+
+        for (var i = 0; i <= 7; i++) {
+            var winCondition = winningConditions[i];
+            var a = boardState[winCondition[0]];
+            var b = boardState[winCondition[1]];
+            var c = boardState[winCondition[2]];
+            if (a === '' || b === '' || c === '') {
+                continue;
+            }
+            if (a === b && b === c) {
+                roundWon = true;
+                winningLine = winCondition;
+                break;
+            }
+        }
+
+        if (roundWon) {
+            gameActive = false;
+            highlightWin(winningLine);
+            if (currentPlayer === userSymbol) {
+                // 用户赢
+                endGame(true, 'win');
+            } else {
+                // AI 赢
+                endGame(false, 'lose');
+            }
+            return false; // 游戏结束
+        }
+
+        var roundDraw = !hasEmptyCell();
+        if (roundDraw) {
+            gameActive = false;
+            endGame(true, 'draw'); // 平局也被视为完成任务
+            return false;
+        }
+
+        return true; // 游戏继续
+    }
+
+    function highlightWin(indices) {
+        for (var i = 0; i < indices.length; i++) {
+            cells[indices[i]].classList.add('win');
+        }
+    }
+
+    function endGame(isSuccess, type) {
+        if (type === 'win') {
+            statusDisplay.textContent = "你赢了！";
+            playWinSound();
+            successOverlay.classList.add('show');
+            // 闪烁2秒后发送消息
+            setTimeout(function () {
+                window.parent.postMessage({type: 'GAME_OVER', payload: {score: 1}}, '*');
+            }, 2000);
+        } else if (type === 'draw') {
+            statusDisplay.textContent = "平局！";
+            // 题意：平局判定：游戏结束后发送消息... payload: {score: 1} (成功+平局判定)
+            // 虽然没有胜利动画，但算通过
+             setTimeout(function () {
+                window.parent.postMessage({type: 'GAME_OVER', payload: {score: 1}}, '*');
+            }, 1000);
+        } else {
+            // 失败
+            statusDisplay.textContent = "挑战失败！";
+            playFailSound();
+            setTimeout(function () {
+                window.parent.postMessage({type: 'GAME_FAIL'}, '*');
+            }, 1500);
+        }
+    }
+
+    // 绑定点击事件
+    for (var i = 0; i < cells.length; i++) {
+        cells[i].addEventListener('click', handleCellClick);
+    }
+
+    syncBoardWrapSize();
+
+    // 如果直接在浏览器打开测试，可以手动启动 (开发调试用)
+    // initGame(); 
+</script>
+</body>
+</html>

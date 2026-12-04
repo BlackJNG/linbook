@@ -1,0 +1,4429 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="format-detection" content="telephone=no,email=no,address=no">
+  <title>围棋</title>
+  <style>
+    :root {
+      --bg: #efe6d1;
+      --bg-deep: #ddd1b2;
+      --panel: rgba(250, 244, 232, 0.86);
+      --panel-strong: rgba(247, 238, 220, 0.95);
+      --line: rgba(79, 53, 27, 0.12);
+      --wood: #c89458;
+      --wood-deep: #9c6737;
+      --ink: #2f261d;
+      --ink-soft: #695948;
+      --red: #b74c2d;
+      --red-soft: rgba(183, 76, 45, 0.15);
+      --green: #32564d;
+      --green-soft: rgba(50, 86, 77, 0.14);
+      --gold: #f0ca74;
+      --shadow: 0 18px 42px rgba(83, 56, 27, 0.14);
+      --radius-xl: 30px;
+      --radius-lg: 22px;
+      --radius-md: 16px;
+      --radius-sm: 12px;
+      --transition: 180ms ease;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+      font-family: "Avenir Next", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(255, 240, 184, 0.86), transparent 36%),
+        radial-gradient(circle at bottom right, rgba(133, 169, 160, 0.2), transparent 26%),
+        linear-gradient(180deg, var(--bg), var(--bg-deep));
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    body {
+      padding:
+        max(18px, env(safe-area-inset-top))
+        14px
+        max(24px, env(safe-area-inset-bottom))
+        14px;
+    }
+
+    button,
+    select,
+    input {
+      font: inherit;
+    }
+
+    button {
+      border: none;
+      cursor: pointer;
+      transition:
+        transform var(--transition),
+        box-shadow var(--transition),
+        background var(--transition),
+        color var(--transition),
+        opacity var(--transition);
+    }
+
+    button,
+    .sheet-trigger,
+    .sheet-option,
+    .puzzle-button,
+    .guide-icon-btn,
+    .guide-close-btn {
+      -webkit-user-select: none;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    button:active {
+      transform: translateY(1px) scale(0.985);
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.45;
+    }
+
+    .page {
+      width: 100%;
+      max-width: 1480px;
+      margin: 0 auto;
+      display: grid;
+      gap: 14px;
+    }
+
+    .hero,
+    .panel,
+    .board-shell,
+    .modal-card {
+      background: var(--panel);
+      border: 1px solid rgba(111, 82, 50, 0.12);
+      box-shadow: var(--shadow);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      padding: 22px 20px 18px;
+      border-radius: var(--radius-xl);
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: auto -40px -70px auto;
+      width: 220px;
+      height: 220px;
+      border-radius: 999px;
+      background: radial-gradient(circle, rgba(240, 202, 116, 0.42), transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero-top {
+      display: block;
+    }
+
+    .title-wrap {
+      display: grid;
+      gap: 8px;
+      max-width: 880px;
+    }
+
+    .title-line {
+      display: inline-flex;
+      align-items: flex-start;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: "Baskerville", "Times New Roman", "Source Han Serif SC", serif;
+      font-size: clamp(36px, 6vw, 60px);
+      line-height: 0.96;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+
+    .guide-icon-btn {
+      width: 46px;
+      height: 46px;
+      flex: 0 0 auto;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      background: rgba(255, 249, 237, 0.92);
+      color: var(--ink-soft);
+      box-shadow:
+        inset 0 0 0 1px rgba(111, 83, 50, 0.12),
+        0 10px 20px rgba(101, 73, 38, 0.1);
+      font-size: 24px;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .guide-icon-btn:hover {
+      color: var(--ink);
+      background: rgba(255, 247, 230, 0.98);
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .hero-actions > .btn {
+      flex: 1 1 168px;
+      min-width: 0;
+    }
+
+    .hero-legend {
+      margin-top: 12px;
+    }
+
+    .layout {
+      display: grid;
+      gap: 14px;
+      grid-template-columns: minmax(280px, 320px) minmax(0, 1fr) minmax(280px, 340px);
+      grid-template-areas: "left board right";
+      align-items: start;
+    }
+
+    .left-panel {
+      grid-area: left;
+      min-width: 0;
+    }
+
+    .board-shell {
+      grid-area: board;
+      min-width: 0;
+    }
+
+    .right-panel {
+      grid-area: right;
+      min-width: 0;
+    }
+
+    .layout.layout-without-left {
+      grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+      grid-template-areas: "board right";
+    }
+
+    .panel,
+    .board-shell {
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+    }
+
+    .panel {
+      display: grid;
+      gap: 16px;
+      padding: 18px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-family: "Baskerville", "Times New Roman", "Source Han Serif SC", serif;
+      font-size: 24px;
+      font-weight: 600;
+      line-height: 1.1;
+    }
+
+    .muted {
+      color: var(--ink-soft);
+    }
+
+    .config-grid,
+    .control-grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    .field {
+      display: grid;
+      gap: 7px;
+    }
+
+    .field-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-soft);
+      letter-spacing: 0.03em;
+    }
+
+    .field select,
+    .field input[type="range"] {
+      width: 100%;
+    }
+
+    .field-control {
+      width: 100%;
+    }
+
+    .mode-field {
+      grid-column: 1 / -1;
+    }
+
+    .mode-segmented {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      padding: 6px;
+      border-radius: 22px;
+      background: linear-gradient(180deg, rgba(241, 229, 205, 0.98), rgba(231, 206, 163, 0.88));
+      box-shadow:
+        inset 0 0 0 1px rgba(104, 76, 42, 0.12),
+        0 10px 22px rgba(93, 64, 33, 0.08);
+    }
+
+    .mode-segmented .chip-option span {
+      min-height: 48px;
+      border-radius: 16px;
+      background: rgba(255, 250, 242, 0.72);
+      box-shadow:
+        inset 0 0 0 1px rgba(109, 80, 46, 0.08),
+        0 2px 0 rgba(255, 255, 255, 0.28);
+      color: var(--ink-soft);
+    }
+
+    .mode-segmented .chip-option input:checked + span {
+      background: linear-gradient(180deg, rgba(255, 253, 248, 0.98), rgba(247, 236, 214, 0.98));
+      color: var(--ink);
+      box-shadow:
+        inset 0 0 0 1px rgba(114, 84, 48, 0.1),
+        0 10px 18px rgba(109, 76, 39, 0.13);
+      transform: translateY(-1px);
+    }
+
+    .mode-segmented .chip-option input:focus-visible + span {
+      outline: 2px solid rgba(73, 112, 98, 0.24);
+      outline-offset: 2px;
+    }
+
+    select,
+    input[type="range"] {
+      appearance: none;
+      border-radius: 14px;
+      border: 1px solid rgba(108, 79, 49, 0.16);
+      background: rgba(255, 251, 242, 0.92);
+      padding: 12px 14px;
+      color: var(--ink);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    }
+
+    input[type="range"] {
+      padding: 0;
+      height: 8px;
+      background: linear-gradient(90deg, rgba(183, 76, 45, 0.18), rgba(50, 86, 77, 0.24));
+      border: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #ffffff, #f0ca74);
+      box-shadow: 0 4px 12px rgba(78, 54, 31, 0.24);
+      border: 1px solid rgba(107, 74, 39, 0.18);
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .segmented-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .chip-option {
+      position: relative;
+    }
+
+    .chip-option input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .chip-option span {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 48px;
+      padding: 11px 10px;
+      border-radius: 16px;
+      background: rgba(255, 250, 241, 0.9);
+      box-shadow: inset 0 0 0 1px rgba(113, 86, 53, 0.1);
+      color: var(--ink-soft);
+      font-size: 14px;
+      font-weight: 700;
+      text-align: center;
+      transition: transform var(--transition), background var(--transition), color var(--transition), box-shadow var(--transition);
+    }
+
+    .chip-option input:checked + span {
+      background: linear-gradient(180deg, rgba(199, 150, 96, 0.92), rgba(164, 108, 58, 0.92));
+      color: #fff9ef;
+      box-shadow:
+        inset 0 0 0 1px rgba(255, 246, 230, 0.24),
+        0 10px 20px rgba(133, 87, 44, 0.18);
+      transform: translateY(-1px);
+    }
+
+    .sheet-trigger {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 54px;
+      padding: 14px 18px;
+      border-radius: 18px;
+      background: rgba(255, 251, 242, 0.92);
+      box-shadow:
+        inset 0 0 0 1px rgba(108, 79, 49, 0.16),
+        0 8px 18px rgba(102, 72, 40, 0.06);
+      color: var(--ink);
+      text-align: left;
+    }
+
+    .sheet-trigger-value {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+    }
+
+    .sheet-trigger-arrow {
+      flex: 0 0 auto;
+      color: var(--ink-soft);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .button-row > .btn,
+    .control-actions > .btn {
+      flex: 1 1 150px;
+      min-width: 0;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 48px;
+      padding: 0 16px;
+      border-radius: 16px;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      background: rgba(255, 250, 241, 0.9);
+      color: var(--ink);
+      box-shadow:
+        inset 0 0 0 1px rgba(107, 74, 39, 0.1),
+        0 8px 18px rgba(102, 72, 40, 0.08);
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #bb5f36, #a44f29);
+      color: #fff6eb;
+      box-shadow:
+        inset 0 0 0 1px rgba(255, 245, 225, 0.18),
+        0 12px 24px rgba(164, 79, 41, 0.24);
+    }
+
+    .btn-secondary {
+      background: linear-gradient(180deg, rgba(53, 91, 82, 0.98), rgba(43, 73, 65, 0.98));
+      color: #f4efe8;
+      box-shadow:
+        inset 0 0 0 1px rgba(236, 245, 242, 0.14),
+        0 12px 24px rgba(50, 86, 77, 0.2);
+    }
+
+    .btn-soft {
+      background: linear-gradient(180deg, rgba(247, 238, 220, 0.95), rgba(241, 228, 199, 0.95));
+      color: var(--ink);
+    }
+
+    .btn-danger {
+      background: linear-gradient(180deg, #c65239, #9e3e2b);
+      color: #fff4ef;
+      box-shadow:
+        inset 0 0 0 1px rgba(255, 244, 236, 0.18),
+        0 12px 24px rgba(155, 54, 39, 0.2);
+    }
+
+    .stack {
+      display: grid;
+      gap: 10px;
+    }
+
+    .mini-card {
+      padding: 14px;
+      border-radius: 18px;
+      background: rgba(255, 250, 242, 0.72);
+      box-shadow: inset 0 0 0 1px rgba(110, 84, 51, 0.08);
+    }
+
+    .mini-title {
+      margin: 0 0 8px;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--ink-soft);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .mini-main {
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.55;
+    }
+
+    .board-shell {
+      padding: 16px 0;
+      display: grid;
+      gap: 14px;
+    }
+
+    .board-top,
+    .board-scoreboard,
+    .board-bottom {
+      padding-inline: 16px;
+    }
+
+    .board-scoreboard {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .board-scoreboard .score-row {
+      height: 100%;
+    }
+
+    .board-top {
+      display: grid;
+      gap: 12px;
+    }
+
+    .board-settings-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .board-settings-grid .field {
+      min-width: 0;
+      gap: 6px;
+    }
+
+    .board-settings-grid .field-label {
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      color: var(--ink-soft);
+    }
+
+    .board-settings-grid .sheet-trigger {
+      min-height: 52px;
+      padding: 13px 16px;
+      border-radius: 16px;
+      background: rgba(255, 249, 237, 0.94);
+      box-shadow:
+        inset 0 0 0 1px rgba(108, 79, 49, 0.14),
+        0 8px 18px rgba(102, 72, 40, 0.05);
+    }
+
+    .board-settings-grid .sheet-trigger-value {
+      font-size: 15px;
+    }
+
+    .board-settings-grid .sheet-trigger-arrow {
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: rgba(255, 249, 237, 0.9);
+      box-shadow: inset 0 0 0 1px rgba(111, 83, 50, 0.1);
+      color: var(--ink-soft);
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--gold);
+      box-shadow: 0 0 0 6px rgba(240, 202, 116, 0.18);
+    }
+
+    .board-stage {
+      position: relative;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      border-radius: 26px;
+      padding: 14px;
+      background:
+        linear-gradient(180deg, rgba(244, 225, 190, 0.98), rgba(219, 183, 128, 0.98));
+      box-shadow:
+        inset 0 0 0 1px rgba(107, 74, 39, 0.14),
+        inset 0 16px 36px rgba(255, 244, 218, 0.18);
+      overflow: hidden;
+    }
+
+    .board-stage::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      background:
+        linear-gradient(90deg, rgba(255, 255, 255, 0.08), transparent 24%, rgba(115, 77, 34, 0.06) 50%, transparent 76%, rgba(255, 255, 255, 0.08)),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.08), transparent 24%, rgba(115, 77, 34, 0.05) 50%, transparent 76%, rgba(255, 255, 255, 0.08));
+      mix-blend-mode: overlay;
+      pointer-events: none;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      z-index: 1;
+      flex: 0 0 auto;
+      width: 960px;
+      margin: 0 auto;
+    }
+
+    .board-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: linear-gradient(180deg, rgba(41, 31, 20, 0.14), rgba(41, 31, 20, 0.28));
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.985);
+      transition: opacity 180ms ease, transform 180ms ease;
+    }
+
+    .board-overlay.show {
+      opacity: 1;
+      pointer-events: auto;
+      transform: scale(1);
+    }
+
+    .board-overlay-card {
+      width: min(360px, 100%);
+      display: grid;
+      gap: 12px;
+      padding: 22px 20px;
+      border-radius: 26px;
+      background: rgba(248, 239, 223, 0.94);
+      box-shadow:
+        inset 0 0 0 1px rgba(111, 83, 50, 0.12),
+        0 18px 42px rgba(55, 39, 23, 0.2);
+      text-align: center;
+    }
+
+    .board-overlay > .review-banner,
+    .board-overlay > .result-banner {
+      display: grid;
+      gap: 12px;
+      width: min(380px, 100%);
+      padding: 22px 20px;
+      border-radius: 26px;
+      background: rgba(248, 239, 223, 0.94);
+      box-shadow:
+        inset 0 0 0 1px rgba(111, 83, 50, 0.12),
+        0 18px 42px rgba(55, 39, 23, 0.2);
+      text-align: center;
+    }
+
+    .board-overlay > .review-banner .button-row,
+    .board-overlay > .result-banner .button-row {
+      width: 100%;
+    }
+
+    .board-overlay-eyebrow {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--wood-deep);
+    }
+
+    .board-overlay-title {
+      margin: 0;
+      font-family: "Baskerville", "Times New Roman", "Source Han Serif SC", serif;
+      font-size: clamp(24px, 4vw, 34px);
+      line-height: 1.08;
+      font-weight: 600;
+    }
+
+    .board-overlay-copy {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.7;
+      color: var(--ink-soft);
+    }
+
+    .board-overlay-btn {
+      min-width: 180px;
+      justify-self: center;
+    }
+
+    canvas {
+      display: block;
+      border-radius: 18px;
+      touch-action: manipulation;
+      width: 100%;
+      height: auto;
+    }
+
+    .board-bottom {
+      display: grid;
+      gap: 12px;
+    }
+
+    .control-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .review-banner,
+    .result-banner {
+      display: none;
+      padding: 15px 16px;
+      border-radius: 18px;
+      background: rgba(255, 248, 235, 0.9);
+      box-shadow: inset 0 0 0 1px rgba(112, 84, 49, 0.12);
+      gap: 12px;
+    }
+
+    .review-banner.show,
+    .result-banner.show {
+      display: grid;
+    }
+
+    .banner-title {
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .banner-copy {
+      font-size: 14px;
+      line-height: 1.7;
+      color: var(--ink-soft);
+    }
+
+    .side-grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    .scoreboard {
+      display: grid;
+      gap: 10px;
+    }
+
+    .scoreboard,
+    .side-grid {
+      min-width: 0;
+    }
+
+    .score-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 10px;
+      align-items: center;
+      padding: 12px 14px;
+      border-radius: 18px;
+      background: rgba(255, 250, 241, 0.9);
+      box-shadow: inset 0 0 0 1px rgba(109, 82, 48, 0.08);
+    }
+
+    .score-side {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .stone-indicator {
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      box-shadow: inset 0 -2px 4px rgba(0, 0, 0, 0.16);
+      flex: 0 0 auto;
+    }
+
+    .stone-black {
+      background: radial-gradient(circle at 34% 30%, #5e5e5e, #121212 70%);
+    }
+
+    .stone-white {
+      background: radial-gradient(circle at 34% 28%, #ffffff, #dbdbdb 78%);
+      border: 1px solid rgba(29, 29, 29, 0.14);
+    }
+
+    .score-label {
+      min-width: 0;
+      display: grid;
+      gap: 2px;
+    }
+
+    .score-label strong {
+      font-size: 15px;
+    }
+
+    .score-detail {
+      font-size: 12px;
+      color: var(--ink-soft);
+      line-height: 1.4;
+    }
+
+    .clock {
+      font-weight: 800;
+      font-feature-settings: "tnum" 1, "lnum" 1;
+    }
+
+    .clock.low {
+      color: var(--red);
+    }
+
+    .inspector-list,
+    .stats-list,
+    .log-list,
+    .puzzle-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .list-item {
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(255, 250, 241, 0.82);
+      box-shadow: inset 0 0 0 1px rgba(111, 83, 50, 0.08);
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--ink-soft);
+    }
+
+    .log-list {
+      max-height: clamp(180px, 30vh, 260px);
+      overflow: auto;
+      padding-right: 4px;
+    }
+
+    .log-list .list-item strong,
+    .stats-list .list-item strong,
+    .puzzle-item-title {
+      color: var(--ink);
+    }
+
+    .puzzle-picker {
+      display: grid;
+      gap: 8px;
+    }
+
+    .puzzle-button {
+      text-align: left;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: rgba(255, 250, 241, 0.9);
+      box-shadow: inset 0 0 0 1px rgba(109, 82, 48, 0.08);
+    }
+
+    .puzzle-button.active {
+      background: linear-gradient(180deg, rgba(51, 86, 77, 0.98), rgba(40, 68, 61, 0.98));
+      color: #f7f0e6;
+      box-shadow:
+        inset 0 0 0 1px rgba(242, 246, 245, 0.16),
+        0 10px 18px rgba(50, 86, 77, 0.18);
+    }
+
+    .puzzle-item-title {
+      display: block;
+      font-weight: 800;
+      font-size: 14px;
+      margin-bottom: 3px;
+    }
+
+    .puzzle-item-sub {
+      font-size: 12px;
+      line-height: 1.5;
+      opacity: 0.86;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .legend-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 999px;
+      background: rgba(255, 250, 241, 0.9);
+      box-shadow: inset 0 0 0 1px rgba(111, 83, 50, 0.08);
+      font-size: 12px;
+      color: var(--ink-soft);
+      font-weight: 700;
+    }
+
+    .legend-mark {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+    }
+
+    .legend-mark-red {
+      background: rgba(183, 76, 45, 0.9);
+    }
+
+    .legend-mark-green {
+      background: rgba(50, 86, 77, 0.9);
+    }
+
+    .legend-mark-gold {
+      background: rgba(240, 202, 116, 0.95);
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding:
+        max(18px, env(safe-area-inset-top))
+        14px
+        max(18px, env(safe-area-inset-bottom))
+        14px;
+      background: rgba(32, 24, 16, 0.42);
+      z-index: 20;
+    }
+
+    .modal.show {
+      display: flex;
+    }
+
+    .modal-card {
+      width: min(760px, 100%);
+      max-height: calc(100svh - 34px);
+      overflow: auto;
+      padding: 20px;
+      border-radius: 28px;
+      background: rgba(248, 239, 223, 0.96);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .guide-head {
+      align-items: center;
+      min-height: 40px;
+      margin-bottom: 14px;
+    }
+
+    .guide-close-btn {
+      width: 40px;
+      height: 40px;
+      flex: 0 0 auto;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 250, 241, 0.92);
+      color: var(--ink-soft);
+      box-shadow:
+        inset 0 0 0 1px rgba(111, 83, 50, 0.1),
+        0 8px 16px rgba(102, 72, 40, 0.08);
+      font-size: 24px;
+      font-weight: 500;
+      line-height: 1;
+      padding: 0;
+    }
+
+    .guide-close-btn:hover {
+      color: var(--ink);
+      background: rgba(255, 247, 231, 0.98);
+    }
+
+    .guide-deck {
+      display: grid;
+      gap: 12px;
+    }
+
+    .guide-card {
+      padding: 18px;
+      border-radius: 22px;
+      background: rgba(255, 250, 241, 0.86);
+      box-shadow: inset 0 0 0 1px rgba(111, 83, 50, 0.08);
+    }
+
+    .guide-card h3 {
+      margin: 0 0 10px;
+      font-family: "Baskerville", "Times New Roman", "Source Han Serif SC", serif;
+      font-size: 24px;
+      font-weight: 600;
+    }
+
+    .guide-card p,
+    .guide-card li {
+      color: var(--ink-soft);
+      line-height: 1.75;
+      font-size: 14px;
+    }
+
+    .guide-card ul {
+      margin: 0;
+      padding-left: 18px;
+    }
+
+    .settings-confirm-card {
+      width: min(460px, 100%);
+      display: grid;
+      gap: 14px;
+    }
+
+    .settings-confirm-copy {
+      margin: 0;
+      color: var(--ink-soft);
+      line-height: 1.72;
+      font-size: 14px;
+    }
+
+    .settings-confirm-card .button-row {
+      margin-top: 2px;
+    }
+
+    .modal-sheet {
+      align-items: flex-end;
+      justify-content: center;
+      padding:
+        max(18px, env(safe-area-inset-top))
+        10px
+        max(10px, env(safe-area-inset-bottom))
+        10px;
+      background: rgba(32, 24, 16, 0.3);
+    }
+
+    .modal-sheet .modal-card {
+      width: min(680px, 100%);
+      max-height: min(72svh, 620px);
+      padding: 14px 16px calc(18px + env(safe-area-inset-bottom));
+      border-radius: 30px 30px 22px 22px;
+      transform: translateY(18px);
+      opacity: 0;
+      transition: transform 220ms ease, opacity 220ms ease;
+    }
+
+    .modal-sheet.show .modal-card {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    .sheet-handle {
+      width: 56px;
+      height: 5px;
+      border-radius: 999px;
+      margin: 0 auto 12px;
+      background: rgba(111, 83, 50, 0.22);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+
+    .sheet-head {
+      margin-bottom: 14px;
+    }
+
+    .sheet-title {
+      margin: 0;
+      font-family: "Baskerville", "Times New Roman", "Source Han Serif SC", serif;
+      font-size: 26px;
+      line-height: 1.08;
+      font-weight: 600;
+    }
+
+    .sheet-option-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .sheet-option {
+      width: 100%;
+      display: grid;
+      gap: 4px;
+      padding: 16px 18px;
+      border-radius: 20px;
+      background: rgba(255, 250, 241, 0.9);
+      box-shadow:
+        inset 0 0 0 1px rgba(109, 82, 48, 0.08),
+        0 8px 16px rgba(102, 72, 40, 0.04);
+      text-align: left;
+      color: var(--ink);
+    }
+
+    .sheet-option.active {
+      background: linear-gradient(180deg, rgba(199, 150, 96, 0.94), rgba(164, 108, 58, 0.94));
+      color: #fff8ed;
+      box-shadow:
+        inset 0 0 0 1px rgba(255, 246, 230, 0.24),
+        0 12px 22px rgba(133, 87, 44, 0.16);
+    }
+
+    .sheet-option-title {
+      font-size: 16px;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    .sheet-option-meta {
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--ink-soft);
+    }
+
+    .sheet-option.active .sheet-option-meta {
+      color: rgba(255, 248, 237, 0.84);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 1220px) {
+      .layout {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-areas:
+          "board board"
+          "left right";
+      }
+
+      .layout.layout-without-left {
+        grid-template-columns: 1fr;
+        grid-template-areas:
+          "board"
+          "right";
+      }
+
+      .board-stage {
+        padding: 12px;
+      }
+
+    }
+
+    @media (max-width: 1024px) {
+      .title-line {
+        gap: 12px;
+      }
+    }
+
+    @media (max-width: 920px) {
+      body {
+        padding-left: 10px;
+        padding-right: 10px;
+      }
+
+      .page {
+        gap: 12px;
+      }
+
+      .layout {
+        grid-template-columns: 1fr;
+        grid-template-areas:
+          "board"
+          "right"
+          "left";
+      }
+
+      .board-stage {
+        padding: 12px;
+      }
+
+      .side-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .scoreboard {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .right-panel .mini-card:first-child {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .side-grid,
+      .scoreboard {
+        grid-template-columns: 1fr;
+      }
+
+      .board-scoreboard {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .field {
+        min-width: 0;
+      }
+
+    }
+
+    @media (orientation: landscape) and (max-width: 920px) {
+      .board-stage {
+        min-height: min(380px, 54svh);
+        max-height: 60svh;
+      }
+
+      .hero-actions > .btn,
+      .button-row > .btn,
+      .control-actions > .btn {
+        flex-basis: 138px;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .hero {
+        padding: 18px 16px 16px;
+      }
+
+      .panel {
+        padding: 14px;
+      }
+
+      .board-shell {
+        padding: 14px 0;
+      }
+
+      .board-top,
+      .board-scoreboard,
+      .board-bottom {
+        padding-inline: 14px;
+      }
+
+      .board-shell {
+        gap: 12px;
+      }
+
+      .board-top {
+        align-items: stretch;
+      }
+
+      .board-settings-grid {
+        gap: 10px;
+      }
+
+      .mode-segmented {
+        gap: 5px;
+        padding: 5px;
+      }
+
+      .status-pill {
+        width: 100%;
+      }
+
+      .board-stage {
+        padding: 10px;
+      }
+
+      h1 {
+        font-size: clamp(30px, 11vw, 46px);
+      }
+
+      .section-title {
+        font-size: 22px;
+      }
+
+      .banner-copy,
+      .guide-card p,
+      .guide-card li {
+        font-size: 13px;
+      }
+
+      .segmented {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .segmented-3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .control-actions,
+      .button-row {
+        width: 100%;
+      }
+
+      .score-row {
+        grid-template-columns: 1fr;
+      }
+
+      .clock {
+        justify-self: start;
+      }
+
+      .btn {
+        flex: 1 1 calc(50% - 8px);
+      }
+    }
+
+    @media (max-width: 420px) {
+      body {
+        padding-left: 8px;
+        padding-right: 8px;
+      }
+
+      .hero,
+      .panel,
+      .board-shell,
+      .modal-card {
+        border-radius: 22px;
+      }
+
+      .board-top,
+      .board-scoreboard,
+      .board-bottom {
+        padding-inline: 12px;
+      }
+
+      .modal-sheet .modal-card {
+        width: 100%;
+        border-radius: 24px 24px 20px 20px;
+        padding-left: 14px;
+        padding-right: 14px;
+      }
+
+      .board-stage {
+        padding: 8px;
+      }
+
+      .board-settings-grid .sheet-trigger {
+        min-height: 50px;
+        padding: 12px 14px;
+      }
+
+      .board-settings-grid .sheet-trigger-value {
+        font-size: 14px;
+      }
+
+      .mode-segmented .chip-option span {
+        min-height: 46px;
+        font-size: 13px;
+        border-radius: 14px;
+      }
+
+      .control-actions > .btn,
+      .button-row > .btn,
+      .hero-actions > .btn {
+        flex-basis: 100%;
+      }
+
+      .guide-close-btn {
+        width: 36px;
+        height: 36px;
+        font-size: 22px;
+      }
+
+      .guide-icon-btn {
+        width: 40px;
+        height: 40px;
+        font-size: 22px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="hero">
+      <div class="hero-top">
+        <div class="title-wrap">
+          <div class="title-line">
+            <h1>弈境</h1>
+            <button class="guide-icon-btn" id="guideBtn" type="button" aria-label="查看规则引导">?</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="legend hero-legend">
+        <div class="legend-chip"><span class="legend-mark legend-mark-red"></span>最后一手</div>
+        <div class="legend-chip"><span class="legend-mark legend-mark-gold"></span>气 / 数子标记</div>
+      </div>
+    </header>
+
+    <div class="layout layout-without-left" id="mainLayout">
+    <main class="board-shell">
+      <div class="board-top">
+        <div class="status-pill">
+          <span class="status-dot"></span>
+          <span id="statusPill">准备就绪</span>
+        </div>
+      </div>
+
+      <div class="scoreboard board-scoreboard">
+        <div class="score-row">
+          <div class="score-side">
+            <span class="stone-indicator stone-black"></span>
+            <div class="score-label">
+              <strong>黑方（先手）</strong>
+              <span class="score-detail" id="blackDetail">黑方 / 当前总子数待定</span>
+            </div>
+          </div>
+          <div class="clock" id="blackClock">05:00</div>
+        </div>
+
+        <div class="score-row">
+          <div class="score-side">
+            <span class="stone-indicator stone-white"></span>
+            <div class="score-label">
+              <strong>白方</strong>
+              <span class="score-detail" id="whiteDetail">白方 / 当前总子数待定</span>
+            </div>
+          </div>
+          <div class="clock" id="whiteClock">05:00</div>
+        </div>
+      </div>
+
+      <div class="board-stage" id="boardStage">
+        <div class="canvas-wrap" id="canvasWrap">
+          <canvas id="boardCanvas" width="960" height="960" aria-label="围棋棋盘"></canvas>
+        </div>
+        <div class="board-overlay" id="boardOverlay" aria-hidden="true">
+          <div class="board-overlay-card" id="launchOverlayCard">
+            <p class="board-overlay-eyebrow">棋局待启</p>
+            <h2 class="board-overlay-title">先看棋盘，再开始游戏</h2>
+            <p class="board-overlay-copy">当前会先展示预览棋盘。确认模式、执色和棋盘尺寸后，点击下方按钮再正式开局。</p>
+            <button class="btn btn-primary board-overlay-btn" id="startGameBtn" type="button">开始游戏</button>
+          </div>
+          <div class="review-banner hidden" id="reviewBanner">
+            <p class="board-overlay-eyebrow">死子确认</p>
+            <div class="banner-title">死子确认阶段</div>
+            <div class="banner-copy" id="reviewCopy">系统已根据简化规则给出死子建议。点击棋盘上的棋子可切换死活状态；确认后按中国规则数子。</div>
+            <div class="button-row">
+              <button class="btn btn-secondary" id="scoreBtn">确认数子</button>
+              <button class="btn btn-soft" id="resumePlayBtn">继续对局</button>
+              <button class="btn btn-soft" id="applySuggestionBtn">恢复建议</button>
+            </div>
+          </div>
+          <div class="result-banner hidden" id="resultBanner">
+            <p class="board-overlay-eyebrow">对局结束</p>
+            <div class="banner-title" id="resultTitle">对局结果</div>
+            <div class="banner-copy" id="resultCopy"></div>
+            <div class="button-row">
+              <button class="btn btn-primary" id="rematchBtn">再来一局</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="board-bottom">
+        <div class="control-actions">
+          <button class="btn btn-primary" id="passBtn">Pass</button>
+          <button class="btn btn-danger" id="resignBtn">认输</button>
+          <button class="btn btn-soft" id="undoBtn">悔棋</button>
+          <button class="btn btn-primary" id="newGameBtn">开始新局</button>
+        </div>
+
+        <div class="board-settings-grid">
+          <div class="field mode-field" id="modeField">
+            <span class="field-label">模式</span>
+            <div class="mode-segmented" id="modeToggle" role="radiogroup" aria-label="模式">
+              <label class="chip-option">
+                <input type="radio" name="mode" value="ai" checked>
+                <span>人机对战</span>
+              </label>
+              <label class="chip-option">
+                <input type="radio" name="mode" value="practice">
+                <span>线下对战</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="field" id="boardSizeField">
+            <span class="field-label">棋盘尺寸</span>
+            <button class="sheet-trigger field-control" id="boardSizeTrigger" type="button" aria-haspopup="dialog" aria-expanded="false">
+              <span class="sheet-trigger-value" id="boardSizeValue">13 路</span>
+              <span class="sheet-trigger-arrow">点击选择</span>
+            </button>
+          </div>
+
+          <div class="field" id="difficultyField">
+            <span class="field-label">AI 难度</span>
+            <button class="sheet-trigger field-control" id="difficultyTrigger" type="button" aria-haspopup="dialog" aria-expanded="false">
+              <span class="sheet-trigger-value" id="difficultyValue">新手</span>
+              <span class="sheet-trigger-arrow">点击选择</span>
+            </button>
+          </div>
+
+          <div class="field" id="playerColorField">
+            <span class="field-label">玩家执色</span>
+            <button class="sheet-trigger field-control" id="playerColorTrigger" type="button" aria-haspopup="dialog" aria-expanded="false">
+              <span class="sheet-trigger-value" id="playerColorValue">随机</span>
+              <span class="sheet-trigger-arrow">点击选择</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+      <aside class="panel right-panel">
+        <div class="stack">
+          <div>
+            <h2 class="section-title">局面信息</h2>
+            <p class="muted">着手、Pass 状态与观察结果会在这里更新。</p>
+          </div>
+        </div>
+
+        <div class="side-grid">
+          <div class="mini-card">
+            <p class="mini-title">当前状态</p>
+            <div class="stats-list" id="liveStatusList"></div>
+          </div>
+
+          <div class="mini-card">
+            <p class="mini-title">气 / 观察</p>
+            <div class="inspector-list" id="inspectorList"></div>
+          </div>
+
+          <div class="mini-card">
+            <p class="mini-title">最近手顺</p>
+            <div class="log-list" id="logList"></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <div class="modal modal-sheet" id="boardSizeSheet">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="boardSizeSheetTitle">
+      <div class="sheet-handle"></div>
+      <div class="modal-head sheet-head">
+        <h2 class="sheet-title" id="boardSizeSheetTitle">选择棋盘尺寸</h2>
+      </div>
+      <div class="sheet-option-list" id="boardSizeOptions">
+        <button class="sheet-option" type="button" data-size="9">
+          <span class="sheet-option-title">9 路</span>
+          <span class="sheet-option-meta">节奏更快，适合手机单手体验与短局练习。</span>
+        </button>
+        <button class="sheet-option" type="button" data-size="13">
+          <span class="sheet-option-title">13 路</span>
+          <span class="sheet-option-meta">默认尺寸，兼顾布局空间与中盘变化。</span>
+        </button>
+        <button class="sheet-option" type="button" data-size="19">
+          <span class="sheet-option-title">19 路</span>
+          <span class="sheet-option-meta">完整大盘，更适合平板横屏或深度对局。</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal modal-sheet" id="difficultySheet">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="difficultySheetTitle">
+      <div class="sheet-handle"></div>
+      <div class="modal-head sheet-head">
+        <h2 class="sheet-title" id="difficultySheetTitle">选择 AI 难度</h2>
+      </div>
+      <div class="sheet-option-list" id="difficultyOptions">
+        <button class="sheet-option" type="button" data-difficulty="beginner">
+          <span class="sheet-option-title">新手</span>
+          <span class="sheet-option-meta">更适合首次体验，思考更快，失误也更多。</span>
+        </button>
+        <button class="sheet-option" type="button" data-difficulty="amateur">
+          <span class="sheet-option-title">业余</span>
+          <span class="sheet-option-meta">兼顾速度和强度，适合日常对弈练习。</span>
+        </button>
+        <button class="sheet-option" type="button" data-difficulty="challenge">
+          <span class="sheet-option-title">挑战</span>
+          <span class="sheet-option-meta">搜索更深、等待更久，适合想认真下完一局时选择。</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal modal-sheet" id="playerColorSheet">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="playerColorSheetTitle">
+      <div class="sheet-handle"></div>
+      <div class="modal-head sheet-head">
+        <h2 class="sheet-title" id="playerColorSheetTitle">选择玩家执色</h2>
+      </div>
+      <div class="sheet-option-list" id="playerColorOptions">
+        <button class="sheet-option" type="button" data-player-color="random">
+          <span class="sheet-option-title">随机</span>
+          <span class="sheet-option-meta">系统会在开局前随机决定玩家执黑或执白。</span>
+        </button>
+        <button class="sheet-option" type="button" data-player-color="black">
+          <span class="sheet-option-title">执黑</span>
+          <span class="sheet-option-meta">玩家固定执黑先行，AI 执白后走。</span>
+        </button>
+        <button class="sheet-option" type="button" data-player-color="white">
+          <span class="sheet-option-title">执白</span>
+          <span class="sheet-option-meta">AI 执黑先行，玩家执白后走。</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="settingsConfirmModal">
+    <div class="modal-card settings-confirm-card" role="dialog" aria-modal="true" aria-labelledby="settingsConfirmTitle">
+      <div class="modal-head">
+        <h2 class="section-title" id="settingsConfirmTitle">确认修改设置？</h2>
+      </div>
+      <p class="settings-confirm-copy" id="settingsConfirmCopy">确认后会刷新当前对局，当前进度不会保留。</p>
+      <div class="button-row">
+        <button class="btn btn-soft" id="cancelSettingsChangeBtn" type="button">继续当前对局</button>
+        <button class="btn btn-primary" id="confirmSettingsChangeBtn" type="button">确认修改</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="guideModal">
+    <div class="modal-card">
+      <div class="modal-head guide-head">
+        <h2 class="section-title">新手引导</h2>
+        <button class="guide-close-btn" id="closeGuideBtn" type="button" aria-label="关闭引导">×</button>
+      </div>
+      <div class="guide-deck">
+        <section class="guide-card">
+          <h3>第 1 页 · 棋盘与行棋</h3>
+          <ul>
+            <li>支持 9/13/19 路棋盘，横坐标跳过字母 <code>I</code>。</li>
+            <li>空盘开局，黑先白后，双方交替落子。</li>
+            <li>线下对战允许自由轮流落子；人机对战支持新手 / 业余 / 挑战三档。</li>
+          </ul>
+        </section>
+        <section class="guide-card">
+          <h3>第 2 页 · 气、提子与打劫</h3>
+          <ul>
+            <li>棋块所有气被堵死后会被立即提掉。</li>
+            <li>禁入点：落子后自身无气且不能提子时不可下。</li>
+            <li>简单劫：只有“立即回提会重现上一局面”才禁止；普通单子合法回提允许。</li>
+          </ul>
+        </section>
+        <section class="guide-card">
+          <h3>第 3 页 · 终局与数子</h3>
+          <ul>
+            <li>双方连续 Pass 后进入死子确认，可继续对局或确认数子。</li>
+            <li>按中国规则数子法：总子数 = 活子 + 领地。</li>
+            <li>比较黑方总子数与白方总子数 + 7.5 子，胜差按双方比较法显示。</li>
+          </ul>
+        </section>
+      </div>
+      <div class="hero-actions">
+        <button class="btn btn-primary" id="guidePracticeBtn">进入线下对战</button>
+        <button class="btn btn-soft" id="guideCloseBottomBtn">我知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const STORAGE_KEY = "weiqi-single-file-save-v1";
+      const INTRO_KEY = "weiqi-single-file-intro-v1";
+      const PLACE_SOUND_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/ba4ade81c6290bbad1e8420f847bd694.mp3";
+      const PASS_SOUND_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/d29b4b610997bb877854d483efde8c28.mp3";
+      const FAIL_SOUND_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/e0d8293343dda11554b5af0dcf6305e6.mp3";
+      const SUCCESS_SOUND_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/6d71f347ebe6bf97e11f961527166402.mp3";
+      const LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T"];
+      const DEFAULT_TIME_MODE = "default";
+      const BOARD_PRESETS = {
+        9: {
+          starPoints: [[2, 2], [6, 2], [4, 4], [2, 6], [6, 6]],
+          stones: { black: 41, white: 40 }
+        },
+        13: {
+          starPoints: [[3, 3], [9, 3], [6, 6], [3, 9], [9, 9]],
+          stones: { black: 85, white: 85 }
+        },
+        19: {
+          starPoints: [[3, 3], [9, 3], [15, 3], [3, 9], [9, 9], [15, 9], [3, 15], [9, 15], [15, 15]],
+          stones: { black: 181, white: 180 }
+        }
+      };
+      const TIME_PRESETS = {
+        [DEFAULT_TIME_MODE]: { label: "15 分钟", mainSeconds: 900 }
+      };
+      const DIFFICULTIES = {
+        beginner: { label: "新手", depth: { 9: 1, 13: 1, 19: 1 }, candidateLimit: { 9: 14, 13: 12, 19: 10 }, randomBlend: 0.42, thinkRange: [1200, 2400] },
+        amateur: { label: "业余", depth: { 9: 2, 13: 2, 19: 1 }, candidateLimit: { 9: 16, 13: 14, 19: 12 }, randomBlend: 0.16, thinkRange: [2400, 4200] },
+        challenge: { label: "挑战", depth: { 9: 2, 13: 2, 19: 2 }, candidateLimit: { 9: 18, 13: 16, 19: 14 }, randomBlend: 0.05, thinkRange: [4200, 6800] }
+      };
+      const MODE_LABELS = {
+        ai: "人机对战",
+        practice: "线下对战"
+      };
+
+      const TSUMEGOES = [
+        {
+          id: "tsu-01",
+          title: "角部借劫",
+          level: "进阶",
+          boardSize: 9,
+          firstMove: 1,
+          objective: "黑先，先提再借劫封口。",
+          hint: "角上先手提掉白子后，白方会有局部反扑。",
+          explanation: "黑棋先提白子，再稳住劫口，最后把局部封住。",
+          initialPosition: {
+            black: [[1, 1], [2, 0], [3, 1]],
+            white: [[2, 1], [1, 2], [3, 2]]
+          },
+          solutionTree: [
+            {
+              player: 1,
+              move: { x: 2, y: 2 },
+              response: {
+                move: { x: 2, y: 3 },
+                player: 2
+              },
+              next: [
+                {
+                  player: 1,
+                  move: { x: 1, y: 3 },
+                  response: {
+                    move: { x: 2, y: 1 },
+                    player: 2
+                  },
+                  next: [
+                    {
+                      player: 1,
+                      move: { x: 3, y: 3 },
+                      response: null,
+                      outcome: "success"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          id: "tsu-02",
+          title: "中腹逼压",
+          level: "进阶",
+          boardSize: 9,
+          firstMove: 2,
+          objective: "白先，连续逼压黑棋，最后收紧局部空间。",
+          hint: "别急着吃子，先把黑棋往上压。",
+          explanation: "这题考的是连续施压，而不是单点点杀。",
+          initialPosition: {
+            black: [[4, 4]],
+            white: [[3, 4], [5, 4], [4, 5]]
+          },
+          solutionTree: [
+            {
+              player: 2,
+              move: { x: 4, y: 3 },
+              response: {
+                move: { x: 4, y: 2 },
+                player: 1
+              },
+              next: [
+                {
+                  player: 2,
+                  move: { x: 3, y: 3 },
+                  response: {
+                    move: { x: 5, y: 3 },
+                    player: 1
+                  },
+                  next: [
+                    {
+                      player: 2,
+                      move: { x: 4, y: 1 },
+                      response: null,
+                      outcome: "success"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          id: "tsu-03",
+          title: "扳粘翻筋",
+          level: "高手",
+          boardSize: 13,
+          firstMove: 1,
+          objective: "黑先，扳、粘、转身，连着读三手。",
+          hint: "先扳头，再顺势粘回去，别只看眼前一口气。",
+          explanation: "这题考的是把局部从扳头接到粘上，再顺势转身完成定形。",
+          initialPosition: {
+            black: [[5, 6], [6, 5], [7, 7], [8, 6]],
+            white: [[6, 6], [7, 5], [8, 5]]
+          },
+          solutionTree: [
+            {
+              player: 1,
+              move: { x: 7, y: 6 },
+              response: {
+                move: { x: 7, y: 4 },
+                player: 2
+              },
+              next: [
+                {
+                  player: 1,
+                  move: { x: 6, y: 4 },
+                  response: {
+                    move: { x: 6, y: 3 },
+                    player: 2
+                  },
+                  next: [
+                    {
+                      player: 1,
+                      move: { x: 5, y: 4 },
+                      response: null,
+                      outcome: "success"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          id: "tsu-04",
+          title: "夹断收束",
+          level: "高手",
+          boardSize: 13,
+          firstMove: 2,
+          objective: "白先，先连接，再通过连扳收束。",
+          hint: "连接之后还要继续压住黑方的反击点。",
+          explanation: "这题不是单纯连通，而是要把连接和收束连起来看。",
+          initialPosition: {
+            black: [[2, 2], [4, 2], [2, 4], [5, 3], [5, 4]],
+            white: [[3, 2], [3, 3], [4, 4]]
+          },
+          solutionTree: [
+            {
+              player: 2,
+              move: { x: 4, y: 3 },
+              response: {
+                move: { x: 2, y: 3 },
+                player: 1
+              },
+              next: [
+                {
+                  player: 2,
+                  move: { x: 3, y: 4 },
+                  response: {
+                    move: { x: 3, y: 5 },
+                    player: 1
+                  },
+                  next: [
+                    {
+                      player: 2,
+                      move: { x: 2, y: 5 },
+                      response: null,
+                      outcome: "success"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          id: "tsu-05",
+          title: "官子回旋",
+          level: "大师",
+          boardSize: 19,
+          firstMove: 1,
+          objective: "黑先，19 路官子里要连着算三手。",
+          hint: "先手点入后，不要只盯着单点得失。",
+          explanation: "这题用于 19 路大盘上的局部收束，重点是连着读和收气的顺序。",
+          initialPosition: {
+            black: [[13, 13], [14, 12], [15, 13], [16, 12], [14, 14], [15, 15]],
+            white: [[13, 12], [14, 11], [15, 12], [16, 13], [14, 15], [16, 15]]
+          },
+          solutionTree: [
+            {
+              player: 1,
+              move: { x: 15, y: 14 },
+              response: {
+                move: { x: 13, y: 14 },
+                player: 2
+              },
+              next: [
+                {
+                  player: 1,
+                  move: { x: 14, y: 13 },
+                  response: {
+                    move: { x: 12, y: 13 },
+                    player: 2
+                  },
+                  next: [
+                    {
+                      player: 1,
+                      move: { x: 12, y: 12 },
+                      response: null,
+                      outcome: "success"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ];
+
+      const els = {
+        modeToggle: document.getElementById("modeToggle"),
+        modeInputs: document.querySelectorAll('input[name="mode"]'),
+        difficultyTrigger: document.getElementById("difficultyTrigger"),
+        difficultyValue: document.getElementById("difficultyValue"),
+        difficultySheet: document.getElementById("difficultySheet"),
+        difficultyOptions: document.getElementById("difficultyOptions"),
+        playerColorTrigger: document.getElementById("playerColorTrigger"),
+        playerColorValue: document.getElementById("playerColorValue"),
+        playerColorSheet: document.getElementById("playerColorSheet"),
+        playerColorOptions: document.getElementById("playerColorOptions"),
+        boardSizeField: document.getElementById("boardSizeField"),
+        boardSizeTrigger: document.getElementById("boardSizeTrigger"),
+        boardSizeValue: document.getElementById("boardSizeValue"),
+        boardSizeSheet: document.getElementById("boardSizeSheet"),
+        boardSizeOptions: document.getElementById("boardSizeOptions"),
+        difficultyField: document.getElementById("difficultyField"),
+        playerColorField: document.getElementById("playerColorField"),
+        boardCanvas: document.getElementById("boardCanvas"),
+        boardStage: document.getElementById("boardStage"),
+        canvasWrap: document.getElementById("canvasWrap"),
+        boardOverlay: document.getElementById("boardOverlay"),
+        launchOverlayCard: document.getElementById("launchOverlayCard"),
+        startGameBtn: document.getElementById("startGameBtn"),
+        statusPill: document.getElementById("statusPill"),
+        blackClock: document.getElementById("blackClock"),
+        whiteClock: document.getElementById("whiteClock"),
+        blackDetail: document.getElementById("blackDetail"),
+        whiteDetail: document.getElementById("whiteDetail"),
+        liveStatusList: document.getElementById("liveStatusList"),
+        inspectorList: document.getElementById("inspectorList"),
+        logList: document.getElementById("logList"),
+        reviewBanner: document.getElementById("reviewBanner"),
+        resultBanner: document.getElementById("resultBanner"),
+        reviewCopy: document.getElementById("reviewCopy"),
+        resultTitle: document.getElementById("resultTitle"),
+        resultCopy: document.getElementById("resultCopy"),
+        passBtn: document.getElementById("passBtn"),
+        resignBtn: document.getElementById("resignBtn"),
+        undoBtn: document.getElementById("undoBtn"),
+        newGameBtn: document.getElementById("newGameBtn"),
+        guideBtn: document.getElementById("guideBtn"),
+        scoreBtn: document.getElementById("scoreBtn"),
+        resumePlayBtn: document.getElementById("resumePlayBtn"),
+        applySuggestionBtn: document.getElementById("applySuggestionBtn"),
+        rematchBtn: document.getElementById("rematchBtn"),
+        settingsConfirmModal: document.getElementById("settingsConfirmModal"),
+        settingsConfirmTitle: document.getElementById("settingsConfirmTitle"),
+        settingsConfirmCopy: document.getElementById("settingsConfirmCopy"),
+        cancelSettingsChangeBtn: document.getElementById("cancelSettingsChangeBtn"),
+        confirmSettingsChangeBtn: document.getElementById("confirmSettingsChangeBtn"),
+        guideModal: document.getElementById("guideModal"),
+        closeGuideBtn: document.getElementById("closeGuideBtn"),
+        guidePracticeBtn: document.getElementById("guidePracticeBtn"),
+        guideCloseBottomBtn: document.getElementById("guideCloseBottomBtn")
+      };
+      const ctx = els.boardCanvas.getContext("2d");
+
+      const state = {
+        settings: {
+          mode: "ai",
+          boardSize: 13,
+          difficulty: "beginner",
+          playerColor: "random",
+          timeMode: DEFAULT_TIME_MODE,
+          showCoords: true,
+          soundOn: true,
+          volume: 0.66
+        },
+        boardView: {
+          zoom: 1,
+          resizeObserver: null
+        },
+        audio: {
+          enabled: true,
+          context: null
+          ,
+          placeAudio: null,
+          placeAudioFailed: false,
+          passAudio: null,
+          passAudioFailed: false,
+          failAudio: null,
+          failAudioFailed: false,
+          successAudio: null,
+          successAudioFailed: false
+        },
+        game: null,
+        previewGame: null,
+        sessionStarted: false,
+        dirty: true,
+        lastFrame: performance.now(),
+        hover: null,
+        captureEffects: [],
+        aiTimeout: null,
+        puzzleResponseTimeout: null,
+        pendingSettingChange: null
+      };
+
+      function createEmptyBoard(size) {
+        return new Array(size * size).fill(0);
+      }
+
+      function idx(size, x, y) {
+        return y * size + x;
+      }
+
+      function posKey(x, y) {
+        return x + "," + y;
+      }
+
+      function splitKey(key) {
+        const parts = key.split(",");
+        return { x: Number(parts[0]), y: Number(parts[1]) };
+      }
+
+      function cloneSet(value) {
+        return new Set(value ? Array.from(value) : []);
+      }
+
+      function otherColor(color) {
+        return color === 1 ? 2 : 1;
+      }
+
+      function normalizeTimeMode(timeMode) {
+        return TIME_PRESETS[timeMode] ? timeMode : DEFAULT_TIME_MODE;
+      }
+
+      function getTimePreset(timeMode) {
+        return TIME_PRESETS[normalizeTimeMode(timeMode)];
+      }
+
+      function normalizeMode(mode) {
+        return mode === "practice" ? "practice" : "ai";
+      }
+
+      function colorName(color) {
+        return color === 1 ? "黑" : "白";
+      }
+
+      function colorWord(color) {
+        return color === 1 ? "black" : "white";
+      }
+
+      function boardHash(board) {
+        return board.join("");
+      }
+
+      function randomChoice(list) {
+        return list[Math.floor(Math.random() * list.length)];
+      }
+
+      function clamp(value, min, max) {
+        return Math.max(min, Math.min(max, value));
+      }
+
+      function sameMove(a, b) {
+        return !!a && !!b && a.x === b.x && a.y === b.y;
+      }
+
+      function getBoardSizeLabels(size) {
+        return LETTERS.slice(0, size);
+      }
+
+      function getCoordLabel(size, x, y) {
+        return getBoardSizeLabels(size)[x] + (size - y);
+      }
+
+      function getNeighbors(size, x, y) {
+        const list = [];
+        if (x > 0) list.push({ x: x - 1, y });
+        if (x < size - 1) list.push({ x: x + 1, y });
+        if (y > 0) list.push({ x, y: y - 1 });
+        if (y < size - 1) list.push({ x, y: y + 1 });
+        return list;
+      }
+
+      function getGroup(board, size, x, y) {
+        const color = board[idx(size, x, y)];
+        if (!color) return null;
+
+        const queue = [{ x, y }];
+        const stones = [];
+        const liberties = new Set();
+        const visited = new Set([posKey(x, y)]);
+
+        while (queue.length) {
+          const current = queue.pop();
+          stones.push(current);
+          const neighbors = getNeighbors(size, current.x, current.y);
+          for (const neighbor of neighbors) {
+            const key = posKey(neighbor.x, neighbor.y);
+            const cell = board[idx(size, neighbor.x, neighbor.y)];
+            if (cell === 0) {
+              liberties.add(key);
+            } else if (cell === color && !visited.has(key)) {
+              visited.add(key);
+              queue.push(neighbor);
+            }
+          }
+        }
+
+        return {
+          color,
+          stones,
+          liberties: Array.from(liberties, splitKey)
+        };
+      }
+
+      function removeGroup(board, size, group) {
+        for (const stone of group.stones) {
+          board[idx(size, stone.x, stone.y)] = 0;
+        }
+      }
+
+      function simulateMove(position, x, y, color) {
+        const { board, size, previousBoardHash, koPoint } = position;
+        if (x < 0 || y < 0 || x >= size || y >= size) {
+          return { ok: false, reason: "out" };
+        }
+        if (board[idx(size, x, y)] !== 0) {
+          return { ok: false, reason: "occupied" };
+        }
+
+        const nextBoard = board.slice();
+        const beforeHash = boardHash(board);
+        nextBoard[idx(size, x, y)] = color;
+
+        const captures = [];
+        const opponent = otherColor(color);
+
+        for (const neighbor of getNeighbors(size, x, y)) {
+          if (nextBoard[idx(size, neighbor.x, neighbor.y)] !== opponent) continue;
+          const enemyGroup = getGroup(nextBoard, size, neighbor.x, neighbor.y);
+          if (enemyGroup && enemyGroup.liberties.length === 0) {
+            captures.push(...enemyGroup.stones);
+            removeGroup(nextBoard, size, enemyGroup);
+          }
+        }
+
+        const ownGroup = getGroup(nextBoard, size, x, y);
+        if (!ownGroup || ownGroup.liberties.length === 0) {
+          return { ok: false, reason: "suicide" };
+        }
+
+        const nextHash = boardHash(nextBoard);
+        if (koPoint && koPoint.x === x && koPoint.y === y && previousBoardHash && nextHash === previousBoardHash) {
+          return { ok: false, reason: "ko" };
+        }
+
+        const nextKoPoint = captures.length === 1 ? { x: captures[0].x, y: captures[0].y } : null;
+        return {
+          ok: true,
+          board: nextBoard,
+          captures,
+          nextHash,
+          previousBoardHash: beforeHash,
+          koPoint: nextKoPoint
+        };
+      }
+
+      function detectComplexCycle(historyHashes, hash) {
+        let count = 0;
+        for (const item of historyHashes) {
+          if (item === hash) count++;
+        }
+        return count >= 3;
+      }
+
+      function countAdjacent(board, size, x, y, color) {
+        let total = 0;
+        for (const neighbor of getNeighbors(size, x, y)) {
+          if (board[idx(size, neighbor.x, neighbor.y)] === color) total++;
+        }
+        return total;
+      }
+
+      function generateCandidateMoves(position, color) {
+        const { board, size } = position;
+        const candidates = new Map();
+        let occupied = 0;
+
+        for (let y = 0; y < size; y++) {
+          for (let x = 0; x < size; x++) {
+            const cell = board[idx(size, x, y)];
+            if (cell) occupied++;
+            if (!cell) continue;
+            for (let dy = -2; dy <= 2; dy++) {
+              for (let dx = -2; dx <= 2; dx++) {
+                const nx = x + dx;
+                const ny = y + dy;
+                if (nx < 0 || ny < 0 || nx >= size || ny >= size) continue;
+                if (board[idx(size, nx, ny)] !== 0) continue;
+                const key = posKey(nx, ny);
+                const center = size / 2;
+                const dist = Math.abs(nx - center) + Math.abs(ny - center);
+                const base = 12 - dist;
+                const ownAdj = countAdjacent(board, size, nx, ny, color);
+                const oppAdj = countAdjacent(board, size, nx, ny, otherColor(color));
+                const score = base + ownAdj * 2.8 + oppAdj * 3.2;
+                candidates.set(key, Math.max(candidates.get(key) || -Infinity, score));
+              }
+            }
+          }
+        }
+
+        if (occupied === 0) {
+          const seeds = BOARD_PRESETS[size].starPoints.concat([[Math.floor(size / 2), Math.floor(size / 2)]]);
+          return seeds.map(([x, y], index) => ({ x, y, score: 99 - index }));
+        }
+
+        const list = [];
+        for (const [key, score] of candidates.entries()) {
+          const move = splitKey(key);
+          const sim = simulateMove(position, move.x, move.y, color);
+          if (!sim.ok) continue;
+          let moveScore = score;
+          moveScore += sim.captures.length * 9;
+          const ownGroup = getGroup(sim.board, size, move.x, move.y);
+          moveScore += ownGroup ? Math.min(ownGroup.liberties.length, 6) * 0.9 : 0;
+          list.push({ x: move.x, y: move.y, score: moveScore });
+        }
+
+        if (!list.length) {
+          for (let y = 0; y < size; y++) {
+            for (let x = 0; x < size; x++) {
+              const sim = simulateMove(position, x, y, color);
+              if (!sim.ok) continue;
+              const center = size / 2;
+              const dist = Math.abs(x - center) + Math.abs(y - center);
+              list.push({ x, y, score: 12 - dist + sim.captures.length * 9 });
+            }
+          }
+        }
+
+        return list.sort((a, b) => b.score - a.score);
+      }
+
+      function estimateTerritory(board, size) {
+        const visited = new Set();
+        const result = { black: 0, white: 0, neutral: 0 };
+
+        for (let y = 0; y < size; y++) {
+          for (let x = 0; x < size; x++) {
+            const index = idx(size, x, y);
+            if (board[index] !== 0) continue;
+            const key = posKey(x, y);
+            if (visited.has(key)) continue;
+
+            const queue = [{ x, y }];
+            const region = [];
+            const borders = new Set();
+            visited.add(key);
+
+            while (queue.length) {
+              const current = queue.pop();
+              region.push(current);
+              for (const neighbor of getNeighbors(size, current.x, current.y)) {
+                const cell = board[idx(size, neighbor.x, neighbor.y)];
+                const neighborKey = posKey(neighbor.x, neighbor.y);
+                if (cell === 0) {
+                  if (!visited.has(neighborKey)) {
+                    visited.add(neighborKey);
+                    queue.push(neighbor);
+                  }
+                } else {
+                  borders.add(cell);
+                }
+              }
+            }
+
+            if (borders.size === 1) {
+              const owner = Array.from(borders)[0];
+              if (owner === 1) result.black += region.length;
+              if (owner === 2) result.white += region.length;
+            } else {
+              result.neutral += region.length;
+            }
+          }
+        }
+
+        return result;
+      }
+
+      function evaluateBoard(board, size, perspectiveColor) {
+        let blackStoneCount = 0;
+        let whiteStoneCount = 0;
+        let blackLib = 0;
+        let whiteLib = 0;
+        let blackAtari = 0;
+        let whiteAtari = 0;
+        const seen = new Set();
+
+        for (let y = 0; y < size; y++) {
+          for (let x = 0; x < size; x++) {
+            const key = posKey(x, y);
+            if (seen.has(key)) continue;
+            const color = board[idx(size, x, y)];
+            if (!color) continue;
+            const group = getGroup(board, size, x, y);
+            if (!group) continue;
+            for (const stone of group.stones) {
+              seen.add(posKey(stone.x, stone.y));
+            }
+            const liberties = group.liberties.length;
+            if (color === 1) {
+              blackStoneCount += group.stones.length;
+              blackLib += Math.min(liberties, 8) * 0.65 + group.stones.length * 0.08;
+              if (liberties === 1) blackAtari += group.stones.length;
+            } else {
+              whiteStoneCount += group.stones.length;
+              whiteLib += Math.min(liberties, 8) * 0.65 + group.stones.length * 0.08;
+              if (liberties === 1) whiteAtari += group.stones.length;
+            }
+          }
+        }
+
+        const territory = estimateTerritory(board, size);
+        let score =
+          (blackStoneCount - whiteStoneCount) * 1.15 +
+          (territory.black - territory.white) * 1.6 +
+          (blackLib - whiteLib) * 0.48 +
+          (whiteAtari - blackAtari) * 2.1;
+
+        if (perspectiveColor === 2) score *= -1;
+        return score;
+      }
+
+      function negamax(position, depth, colorToMove, perspectiveColor, alpha, beta) {
+        if (depth === 0) {
+          return evaluateBoard(position.board, position.size, perspectiveColor);
+        }
+
+        const candidates = generateCandidateMoves(position, colorToMove).slice(0, 10);
+        if (!candidates.length) {
+          return evaluateBoard(position.board, position.size, perspectiveColor);
+        }
+
+        let best = -Infinity;
+        for (const candidate of candidates) {
+          const sim = simulateMove(position, candidate.x, candidate.y, colorToMove);
+          if (!sim.ok) continue;
+          const nextPosition = {
+            board: sim.board,
+            size: position.size,
+            previousBoardHash: sim.previousBoardHash,
+            koPoint: sim.koPoint
+          };
+          const score = -negamax(nextPosition, depth - 1, otherColor(colorToMove), perspectiveColor, -beta, -alpha);
+          if (score > best) best = score;
+          if (score > alpha) alpha = score;
+          if (alpha >= beta) break;
+        }
+
+        return best === -Infinity ? evaluateBoard(position.board, position.size, perspectiveColor) : best;
+      }
+
+      function chooseAiMove(game) {
+        const difficulty = DIFFICULTIES[game.difficulty];
+        const position = {
+          board: game.board,
+          size: game.boardSize,
+          previousBoardHash: game.previousBoardHash,
+          koPoint: game.koPoint
+        };
+        const candidates = generateCandidateMoves(position, game.currentPlayer).slice(0, difficulty.candidateLimit[game.boardSize]);
+        if (!candidates.length) return { type: "pass" };
+
+        const scored = [];
+        for (const candidate of candidates) {
+          const sim = simulateMove(position, candidate.x, candidate.y, game.currentPlayer);
+          if (!sim.ok) continue;
+          const nextPosition = {
+            board: sim.board,
+            size: game.boardSize,
+            previousBoardHash: sim.previousBoardHash,
+            koPoint: sim.koPoint
+          };
+          const score =
+            -negamax(nextPosition, difficulty.depth[game.boardSize], otherColor(game.currentPlayer), game.currentPlayer, -Infinity, Infinity) +
+            candidate.score * 0.14;
+          scored.push({ x: candidate.x, y: candidate.y, score });
+        }
+
+        if (!scored.length) return { type: "pass" };
+        scored.sort((a, b) => b.score - a.score);
+
+        const top = scored.slice(0, Math.max(1, Math.min(3, scored.length)));
+        let pick = scored[0];
+        if (Math.random() < difficulty.randomBlend) {
+          pick = randomChoice(top);
+        }
+
+        const occupied = game.board.filter(Boolean).length;
+        const boardCells = game.boardSize * game.boardSize;
+        if (game.passStreak === 1 && occupied > boardCells * 0.72) {
+          const passValue = evaluateBoard(game.board, game.boardSize, game.currentPlayer);
+          if (passValue > 0) {
+            return { type: "pass" };
+          }
+        }
+
+        return { type: "move", x: pick.x, y: pick.y };
+      }
+
+      function createClockState(timeMode) {
+        const preset = getTimePreset(timeMode);
+        return {
+          1: {
+            mainMs: preset.mainSeconds * 1000
+          },
+          2: {
+            mainMs: preset.mainSeconds * 1000
+          }
+        };
+      }
+
+      function cloneClockState(clockState) {
+        if (!clockState) return null;
+        return {
+          1: { ...clockState[1] },
+          2: { ...clockState[2] }
+        };
+      }
+
+      function formatClock(clock) {
+        if (!clock) return "--:--";
+        const totalSeconds = Math.max(0, Math.ceil(clock.mainMs / 1000));
+        const minutes = Math.floor(totalSeconds / 60);
+        const seconds = totalSeconds % 60;
+        return String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0");
+      }
+
+      function clearRestore() {
+        localStorage.removeItem(STORAGE_KEY);
+      }
+
+      function cloneResult(result) {
+        return result ? { ...result } : null;
+      }
+
+      function cloneInspected(inspected) {
+        if (!inspected) return null;
+        return {
+          color: inspected.color,
+          stones: (inspected.stones || []).map((stone) => ({ ...stone })),
+          liberties: (inspected.liberties || []).map((liberty) => ({ ...liberty })),
+          at: inspected.at ? { ...inspected.at } : null
+        };
+      }
+
+      function cloneRuleSuggestionMeta(meta) {
+        if (!meta) return null;
+        return {
+          deadMarks: (meta.deadMarks || []).slice(),
+          blackCandidates: meta.blackCandidates || 0,
+          whiteCandidates: meta.whiteCandidates || 0
+        };
+      }
+
+      function clonePendingPuzzleResponse(pending) {
+        if (!pending || !pending.response) return null;
+        return {
+          response: {
+            player: pending.response.player,
+            move: { ...pending.response.move }
+          },
+          nextNodes: cloneSolutionTree(pending.nextNodes || []),
+          outcome: pending.outcome || null
+        };
+      }
+
+      function syncVisualFxState(game) {
+        if (game) {
+          game.visualFxPaused = false;
+        }
+      }
+
+      function saveRestoreIfNeeded() {}
+
+      function serializeGame(game) {
+        return {
+          mode: game.mode,
+          boardSize: game.boardSize,
+          difficulty: game.difficulty,
+          playerColor: game.playerColor,
+          humanColor: game.humanColor,
+          aiColor: game.aiColor,
+          board: game.board.slice(),
+          currentPlayer: game.currentPlayer,
+          moveNumber: game.moveNumber,
+          passStreak: game.passStreak,
+          stage: game.stage,
+          previousBoardHash: game.previousBoardHash,
+          koPoint: game.koPoint,
+          historyHashes: game.historyHashes.slice(),
+          history: game.history.map(cloneHistoryEntry),
+          lastMove: game.lastMove,
+          lastMessage: game.lastMessage,
+          inspected: game.inspected ? { ...game.inspected } : null,
+          timed: game.timed,
+          timeMode: game.timeMode,
+          clocks: cloneClockState(game.clocks),
+          autoDeadMarks: Array.from(game.autoDeadMarks || []),
+          deadMarks: Array.from(game.deadMarks || []),
+          result: game.result,
+          ruleSuggestionMeta: cloneRuleSuggestionMeta(game.ruleSuggestionMeta),
+          puzzleId: game.puzzleId || null,
+          puzzleState: clonePuzzleState(game.puzzleState),
+          pendingPuzzleResponse: clonePendingPuzzleResponse(game.pendingPuzzleResponse),
+          hintsUsed: game.hintsUsed || 0,
+          visualFxPaused: !!game.visualFxPaused
+        };
+      }
+
+      function clonePuzzleState(puzzleState) {
+        if (!puzzleState) return null;
+        return {
+          currentNodes: (puzzleState.currentNodes || []).map(serializePuzzleNode),
+          completed: !!puzzleState.completed,
+          failed: !!puzzleState.failed,
+          shownSolution: !!puzzleState.shownSolution,
+          score: puzzleState.score || 0,
+          moveCursor: puzzleState.moveCursor || 0
+        };
+      }
+
+      function serializePuzzleState(puzzleState) {
+        return clonePuzzleState(puzzleState);
+      }
+
+      function serializePuzzleNode(node) {
+        return {
+          player: node.player,
+          move: { ...node.move },
+          response: node.response ? { player: node.response.player, move: { ...node.response.move } } : null,
+          next: (node.next || []).map(serializePuzzleNode),
+          outcome: node.outcome || null
+        };
+      }
+
+      function cloneHistoryEntry(entry) {
+        return {
+          board: entry.board.slice(),
+          currentPlayer: entry.currentPlayer,
+          previousBoardHash: entry.previousBoardHash,
+          koPoint: entry.koPoint ? { ...entry.koPoint } : null,
+          passStreak: entry.passStreak,
+          moveNumber: entry.moveNumber,
+          lastMove: entry.lastMove ? { ...entry.lastMove } : null,
+          logEntry: entry.logEntry ? { ...entry.logEntry } : null,
+          clocks: cloneClockState(entry.clocks),
+          stage: entry.stage || "play",
+          lastMessage: entry.lastMessage || "",
+          historyHashes: entry.historyHashes ? entry.historyHashes.slice() : [],
+          deadMarks: Array.from(entry.deadMarks || []),
+          autoDeadMarks: Array.from(entry.autoDeadMarks || []),
+          result: cloneResult(entry.result),
+          inspected: cloneInspected(entry.inspected),
+          ruleSuggestionMeta: cloneRuleSuggestionMeta(entry.ruleSuggestionMeta),
+          puzzleState: clonePuzzleState(entry.puzzleState),
+          pendingPuzzleResponse: clonePendingPuzzleResponse(entry.pendingPuzzleResponse),
+          hintsUsed: entry.hintsUsed || 0,
+          visualFxPaused: !!entry.visualFxPaused
+        };
+      }
+
+      function restoreGame(payload) {
+        if (!payload || !payload.game) return false;
+        const saved = payload.game;
+        const rawMode = saved.mode || state.settings.mode;
+        const restoredMode = normalizeMode(rawMode);
+        if (rawMode !== restoredMode) {
+          clearRestore();
+          state.settings.mode = restoredMode;
+          syncControlsFromState();
+          markDirty();
+          return false;
+        }
+        clearTimeout(state.aiTimeout);
+        state.aiTimeout = null;
+        clearPendingPuzzleResponse();
+        state.captureEffects = [];
+        state.hover = null;
+        state.settings.mode = restoredMode;
+        state.settings.boardSize = saved.boardSize || state.settings.boardSize;
+        state.settings.difficulty = saved.difficulty || state.settings.difficulty;
+        state.settings.playerColor = saved.playerColor || state.settings.playerColor;
+        state.settings.timeMode = normalizeTimeMode(saved.timeMode || state.settings.timeMode);
+        const base = createGame(restoredMode, {
+          boardSize: saved.boardSize,
+          difficulty: saved.difficulty,
+          playerColor: saved.playerColor,
+          timeMode: normalizeTimeMode(saved.timeMode)
+        });
+        base.humanColor = saved.humanColor;
+        base.aiColor = saved.aiColor;
+        base.board = saved.board.slice();
+        base.currentPlayer = saved.currentPlayer;
+        base.moveNumber = saved.moveNumber;
+        base.passStreak = saved.passStreak;
+        base.stage = saved.stage;
+        base.previousBoardHash = saved.previousBoardHash;
+        base.koPoint = saved.koPoint ? { ...saved.koPoint } : null;
+        base.historyHashes = saved.historyHashes ? saved.historyHashes.slice() : [boardHash(base.board)];
+        base.history = (saved.history || []).map(cloneHistoryEntry);
+        base.lastMove = saved.lastMove ? { ...saved.lastMove } : null;
+        base.lastMessage = saved.lastMessage || "";
+        base.inspected = saved.inspected ? { ...saved.inspected } : null;
+        base.timed = !!saved.timed;
+        base.timeMode = normalizeTimeMode(saved.timeMode);
+        base.clocks = cloneClockState(saved.clocks);
+        base.autoDeadMarks = cloneSet(saved.autoDeadMarks);
+        base.deadMarks = cloneSet(saved.deadMarks);
+        base.result = cloneResult(saved.result);
+        base.ruleSuggestionMeta = cloneRuleSuggestionMeta(saved.ruleSuggestionMeta);
+        base.hintsUsed = saved.hintsUsed || 0;
+        base.visualFxPaused = !!saved.visualFxPaused;
+        base.pendingPuzzleResponse = clonePendingPuzzleResponse(saved.pendingPuzzleResponse);
+
+        if (saved.puzzleState) {
+          base.puzzleState = deserializePuzzleState(saved.puzzleState);
+        }
+
+        state.sessionStarted = true;
+        state.game = base;
+        syncControlsFromState();
+        syncVisualFxState(base);
+        clearRestore();
+        scheduleAiIfNeeded();
+        queuePendingPuzzleResponse(base, 260);
+        markDirty();
+        return true;
+      }
+
+      function deserializePuzzleState(savedState) {
+        return {
+          currentNodes: savedState.currentNodes.map(deserializePuzzleNode),
+          completed: !!savedState.completed,
+          failed: !!savedState.failed,
+          shownSolution: !!savedState.shownSolution,
+          score: savedState.score || 0,
+          moveCursor: savedState.moveCursor || 0
+        };
+      }
+
+      function deserializePuzzleNode(savedNode) {
+        return {
+          player: savedNode.player,
+          move: { ...savedNode.move },
+          response: savedNode.response ? { player: savedNode.response.player, move: { ...savedNode.response.move } } : null,
+          next: (savedNode.next || []).map(deserializePuzzleNode),
+          outcome: savedNode.outcome || null
+        };
+      }
+
+      function createGame(mode, options) {
+        mode = normalizeMode(mode);
+        const boardSize = Number(options.boardSize || state.settings.boardSize);
+        const board = createEmptyBoard(boardSize);
+        const humanColorChoice = mode === "practice" ? null : (options.humanColor == null ? resolveHumanColor(mode, options.playerColor) : options.humanColor);
+        const humanColor = humanColorChoice;
+        const aiColor = mode === "ai" ? otherColor(humanColor) : null;
+        const timeMode = normalizeTimeMode(options.timeMode || state.settings.timeMode);
+        const timed = mode === "ai";
+        const clocks = timed ? createClockState(timeMode) : null;
+        const game = {
+          mode,
+          boardSize,
+          difficulty: options.difficulty || "beginner",
+          playerColor: options.playerColor || "random",
+          humanColor,
+          aiColor,
+          currentPlayer: 1,
+          board,
+          previousBoardHash: null,
+          koPoint: null,
+          passStreak: 0,
+          moveNumber: 0,
+          stage: "play",
+          timed,
+          timeMode: timed ? timeMode : null,
+          clocks,
+          historyHashes: [boardHash(board)],
+          history: [],
+          lastMove: null,
+          lastMessage: mode === "practice" ? "线下对战：可自由轮流落子。" : "对局开始。",
+          inspected: null,
+          autoDeadMarks: new Set(),
+          deadMarks: new Set(),
+          result: null,
+          ruleSuggestionMeta: null,
+          puzzleId: null,
+          puzzleState: null,
+          pendingPuzzleResponse: null,
+          hintsUsed: 0,
+          visualFxPaused: false
+        };
+
+        return game;
+      }
+
+      function resolveHumanColor(mode, playerColor) {
+        if (mode !== "ai") return null;
+        if (playerColor === "black") return 1;
+        if (playerColor === "white") return 2;
+        return Math.random() < 0.5 ? 1 : 2;
+      }
+
+      function getPuzzle(id) {
+        return TSUMEGOES.find((item) => item.id === id) || TSUMEGOES[0];
+      }
+
+      function cloneSolutionTree(tree) {
+        return tree.map((node) => ({
+          player: node.player,
+          move: { ...node.move },
+          response: node.response ? { player: node.response.player, move: { ...node.response.move } } : null,
+          next: node.next ? cloneSolutionTree(node.next) : [],
+          outcome: node.outcome || null
+        }));
+      }
+
+      function applyPuzzleToGame(game, puzzle) {
+        game.boardSize = puzzle.boardSize;
+        game.board = createEmptyBoard(puzzle.boardSize);
+        for (const [x, y] of puzzle.initialPosition.black) {
+          game.board[idx(puzzle.boardSize, x, y)] = 1;
+        }
+        for (const [x, y] of puzzle.initialPosition.white) {
+          game.board[idx(puzzle.boardSize, x, y)] = 2;
+        }
+        game.currentPlayer = puzzle.firstMove;
+        game.previousBoardHash = null;
+        game.koPoint = null;
+        game.passStreak = 0;
+        game.moveNumber = 0;
+        game.historyHashes = [boardHash(game.board)];
+        game.history = [];
+        game.lastMove = null;
+        game.lastMessage = puzzle.objective;
+        game.inspected = null;
+        game.autoDeadMarks = new Set();
+        game.deadMarks = new Set();
+        game.result = null;
+        game.ruleSuggestionMeta = null;
+        game.puzzleId = puzzle.id;
+        game.puzzleState = {
+          currentNodes: cloneSolutionTree(puzzle.solutionTree),
+          completed: false,
+          failed: false,
+          shownSolution: false,
+          score: 100,
+          moveCursor: 0
+        };
+        game.pendingPuzzleResponse = null;
+        game.hintsUsed = 0;
+        game.timed = false;
+        game.timeMode = null;
+        game.clocks = null;
+      }
+
+      function syncControlsFromState() {
+        state.settings.mode = normalizeMode(state.settings.mode);
+        for (const input of els.modeInputs) {
+          input.checked = input.value === state.settings.mode;
+        }
+        els.difficultyValue.textContent = DIFFICULTIES[state.settings.difficulty].label;
+        for (const option of els.difficultyOptions.querySelectorAll("[data-difficulty]")) {
+          const active = option.dataset.difficulty === state.settings.difficulty;
+          option.classList.toggle("active", active);
+          option.setAttribute("aria-pressed", active ? "true" : "false");
+        }
+        els.playerColorValue.textContent =
+          state.settings.playerColor === "black"
+            ? "执黑"
+            : state.settings.playerColor === "white"
+              ? "执白"
+              : "随机";
+        for (const option of els.playerColorOptions.querySelectorAll("[data-player-color]")) {
+          const active = option.dataset.playerColor === state.settings.playerColor;
+          option.classList.toggle("active", active);
+          option.setAttribute("aria-pressed", active ? "true" : "false");
+        }
+        els.boardSizeValue.textContent = state.settings.boardSize + " 路";
+        for (const option of els.boardSizeOptions.querySelectorAll("[data-size]")) {
+          const active = Number(option.dataset.size) === state.settings.boardSize;
+          option.classList.toggle("active", active);
+          option.setAttribute("aria-pressed", active ? "true" : "false");
+        }
+        updateModeSpecificFields();
+        refreshPreviewGame();
+      }
+
+      function closeModeSheet() {
+        return;
+      }
+
+      function openBoardSizeSheet() {
+        closeModeSheet();
+        closeDifficultySheet();
+        closePlayerColorSheet();
+        els.boardSizeTrigger.setAttribute("aria-expanded", "true");
+        els.boardSizeSheet.classList.add("show");
+      }
+
+      function closeBoardSizeSheet() {
+        els.boardSizeTrigger.setAttribute("aria-expanded", "false");
+        els.boardSizeSheet.classList.remove("show");
+      }
+
+      function openDifficultySheet() {
+        closeModeSheet();
+        closeBoardSizeSheet();
+        closePlayerColorSheet();
+        if (state.settings.mode !== "ai") return;
+        els.difficultyTrigger.setAttribute("aria-expanded", "true");
+        els.difficultySheet.classList.add("show");
+      }
+
+      function closeDifficultySheet() {
+        els.difficultyTrigger.setAttribute("aria-expanded", "false");
+        els.difficultySheet.classList.remove("show");
+      }
+
+      function openPlayerColorSheet() {
+        closeModeSheet();
+        closeBoardSizeSheet();
+        closeDifficultySheet();
+        if (state.settings.mode !== "ai") return;
+        els.playerColorTrigger.setAttribute("aria-expanded", "true");
+        els.playerColorSheet.classList.add("show");
+      }
+
+      function closePlayerColorSheet() {
+        els.playerColorTrigger.setAttribute("aria-expanded", "false");
+        els.playerColorSheet.classList.remove("show");
+      }
+
+      function closeAllSettingSheets() {
+        closeModeSheet();
+        closeBoardSizeSheet();
+        closeDifficultySheet();
+        closePlayerColorSheet();
+      }
+
+      function isGameInProgress() {
+        return !!(state.sessionStarted && state.game && state.game.stage !== "result");
+      }
+
+      function openSettingsConfirm(change) {
+        closeAllSettingSheets();
+        state.pendingSettingChange = change;
+        els.settingsConfirmTitle.textContent = "确认修改设置？";
+        els.settingsConfirmCopy.textContent =
+          "将“" + change.label + "”改为“" + change.valueLabel + "”后，会刷新当前对局，当前进度不会保留。";
+        els.settingsConfirmModal.classList.add("show");
+        syncControlsFromState();
+        markDirty();
+      }
+
+      function closeSettingsConfirm() {
+        els.settingsConfirmModal.classList.remove("show");
+      }
+
+      function cancelPendingSettingChange() {
+        state.pendingSettingChange = null;
+        closeSettingsConfirm();
+        syncControlsFromState();
+        markDirty();
+      }
+
+      function confirmPendingSettingChange() {
+        const pending = state.pendingSettingChange;
+        if (!pending) return;
+        state.pendingSettingChange = null;
+        closeSettingsConfirm();
+        pending.apply();
+        state.sessionStarted = false;
+        state.game = null;
+        clearTimeout(state.aiTimeout);
+        state.aiTimeout = null;
+        clearPendingPuzzleResponse();
+        state.captureEffects = [];
+        state.hover = null;
+        clearRestore();
+        refreshPreviewGame();
+        syncControlsFromState();
+        markDirty();
+      }
+
+      function requestSettingChange(change) {
+        if (isGameInProgress()) {
+          openSettingsConfirm(change);
+          return;
+        }
+        change.apply();
+        syncControlsFromState();
+        markDirty();
+      }
+
+      function setMode(mode) {
+        const nextMode = String(mode);
+        if (!MODE_LABELS[nextMode]) return;
+        if (nextMode === state.settings.mode) {
+          return;
+        }
+        requestSettingChange({
+          label: "模式",
+          valueLabel: MODE_LABELS[nextMode],
+          apply: function () {
+            state.settings.mode = nextMode;
+          }
+        });
+      }
+
+      function setBoardSize(size) {
+        const nextSize = Number(size);
+        if (!BOARD_PRESETS[nextSize]) return;
+        if (nextSize === state.settings.boardSize) {
+          closeBoardSizeSheet();
+          return;
+        }
+        requestSettingChange({
+          label: "棋盘尺寸",
+          valueLabel: nextSize + " 路",
+          apply: function () {
+            state.settings.boardSize = nextSize;
+          }
+        });
+      }
+
+      function setDifficulty(difficulty) {
+        const nextDifficulty = String(difficulty);
+        if (!DIFFICULTIES[nextDifficulty]) return;
+        if (nextDifficulty === state.settings.difficulty) {
+          closeDifficultySheet();
+          return;
+        }
+        requestSettingChange({
+          label: "AI 难度",
+          valueLabel: DIFFICULTIES[nextDifficulty].label,
+          apply: function () {
+            state.settings.difficulty = nextDifficulty;
+          }
+        });
+      }
+
+      function setPlayerColor(playerColor) {
+        const nextPlayerColor = String(playerColor);
+        if (!["random", "black", "white"].includes(nextPlayerColor)) return;
+        if (nextPlayerColor === state.settings.playerColor) {
+          closePlayerColorSheet();
+          return;
+        }
+        requestSettingChange({
+          label: "玩家执色",
+          valueLabel:
+            nextPlayerColor === "black"
+              ? "执黑"
+              : nextPlayerColor === "white"
+                ? "执白"
+                : "随机",
+          apply: function () {
+            state.settings.playerColor = nextPlayerColor;
+          }
+        });
+      }
+
+      function updateModeSpecificFields() {
+        const mode = state.settings.mode;
+        const isOfflineMode = mode === "practice";
+        els.difficultyField.classList.toggle("hidden", mode !== "ai");
+        els.playerColorField.classList.toggle("hidden", mode !== "ai");
+        els.undoBtn.classList.toggle("hidden", isOfflineMode);
+        if (mode !== "ai") {
+          closeDifficultySheet();
+          closePlayerColorSheet();
+        }
+
+        els.undoBtn.textContent = "悔棋";
+      }
+
+      function refreshPreviewGame() {
+        const preview = createGame(state.settings.mode, {
+          boardSize: state.settings.boardSize,
+          difficulty: state.settings.difficulty,
+          playerColor: state.settings.playerColor,
+          timeMode: state.settings.timeMode
+        });
+        preview.stage = "preview";
+        preview.lastMessage = "点击开始游戏后正式进入对局。";
+        preview.visualFxPaused = false;
+        preview.pendingPuzzleResponse = null;
+        state.previewGame = preview;
+        return preview;
+      }
+
+      function getRenderedGame() {
+        return state.sessionStarted && state.game ? state.game : state.previewGame;
+      }
+
+      function updateLaunchOverlay(game = getRenderedGame()) {
+        const showReview = !!(state.sessionStarted && game && game.stage === "review");
+        const showResult = !!(state.sessionStarted && game && game.stage === "result" && game.result);
+        const shouldShow = !state.sessionStarted || showReview || showResult;
+        els.boardOverlay.classList.toggle("show", shouldShow);
+        els.boardOverlay.setAttribute("aria-hidden", shouldShow ? "false" : "true");
+        if (els.launchOverlayCard) {
+          const hideLaunchCard = state.sessionStarted || showReview || showResult;
+          els.launchOverlayCard.classList.toggle("hidden", hideLaunchCard);
+          els.launchOverlayCard.setAttribute("aria-hidden", hideLaunchCard ? "true" : "false");
+        }
+        if (els.reviewBanner) {
+          els.reviewBanner.classList.toggle("hidden", !showReview);
+          els.reviewBanner.setAttribute("aria-hidden", showReview ? "false" : "true");
+        }
+        if (els.resultBanner) {
+          els.resultBanner.classList.toggle("hidden", !showResult);
+          els.resultBanner.setAttribute("aria-hidden", showResult ? "false" : "true");
+        }
+      }
+
+      function escapeHtml(value) {
+        return String(value)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function markDirty() {
+        state.dirty = true;
+      }
+
+      function clearPendingPuzzleResponse() {
+        clearTimeout(state.puzzleResponseTimeout);
+        state.puzzleResponseTimeout = null;
+      }
+
+      function snapshotGameState(game) {
+        return {
+          board: game.board.slice(),
+          currentPlayer: game.currentPlayer,
+          previousBoardHash: game.previousBoardHash,
+          koPoint: game.koPoint ? { ...game.koPoint } : null,
+          passStreak: game.passStreak,
+          moveNumber: game.moveNumber,
+          lastMove: game.lastMove ? { ...game.lastMove } : null,
+          logEntry: null,
+          clocks: cloneClockState(game.clocks),
+          stage: game.stage,
+          lastMessage: game.lastMessage || "",
+          historyHashes: game.historyHashes.slice(),
+          deadMarks: Array.from(game.deadMarks || []),
+          autoDeadMarks: Array.from(game.autoDeadMarks || []),
+          result: cloneResult(game.result),
+          inspected: cloneInspected(game.inspected),
+          ruleSuggestionMeta: cloneRuleSuggestionMeta(game.ruleSuggestionMeta),
+          puzzleState: clonePuzzleState(game.puzzleState),
+          pendingPuzzleResponse: clonePendingPuzzleResponse(game.pendingPuzzleResponse),
+          hintsUsed: game.hintsUsed || 0,
+          visualFxPaused: !!game.visualFxPaused
+        };
+      }
+
+      function recordHistorySnapshot(game, snapshot) {
+        game.history.push(cloneHistoryEntry(snapshot));
+        if (game.history.length > 240) {
+          game.history.shift();
+        }
+      }
+
+      function logMoveText(game, move) {
+        if (move.type === "pass") {
+          return colorName(move.color) + " Pass";
+        }
+        if (move.type === "resign") {
+          return colorName(move.color) + " 认输";
+        }
+        return colorName(move.color) + " " + getCoordLabel(game.boardSize, move.x, move.y);
+      }
+
+      function pushMoveResult(game, moveInfo, beforeSnapshot) {
+        const logEntry = {
+          moveNumber: game.moveNumber,
+          text: logMoveText(game, moveInfo),
+          captures: moveInfo.captures ? moveInfo.captures.length : 0,
+          note: moveInfo.note || ""
+        };
+        beforeSnapshot.logEntry = logEntry;
+        recordHistorySnapshot(game, beforeSnapshot);
+      }
+
+      function applyMove(game, x, y, color, source) {
+        const sim = simulateMove(
+          {
+            board: game.board,
+            size: game.boardSize,
+            previousBoardHash: game.previousBoardHash,
+            koPoint: game.koPoint
+          },
+          x,
+          y,
+          color
+        );
+
+        if (!sim.ok) {
+          setMessage(reasonText(sim.reason));
+          playSound("warn");
+          return false;
+        }
+
+        const beforeSnapshot = snapshotGameState(game);
+        game.board = sim.board;
+        game.previousBoardHash = sim.previousBoardHash;
+        game.koPoint = sim.koPoint;
+        game.moveNumber += 1;
+        game.passStreak = 0;
+        game.lastMove = { x, y, color };
+        game.currentPlayer = otherColor(color);
+        game.historyHashes.push(sim.nextHash);
+        if (game.historyHashes.length > 60) game.historyHashes.shift();
+
+        pushMoveResult(game, {
+          type: "move",
+          x,
+          y,
+          color,
+          captures: sim.captures,
+          note: sim.captures.length ? "提子 " + sim.captures.length : ""
+        }, beforeSnapshot);
+
+        for (const capture of sim.captures) {
+          state.captureEffects.push({
+            x: capture.x,
+            y: capture.y,
+            startedAt: performance.now(),
+            color: color
+          });
+        }
+
+        if (sim.captures.length) {
+          playSound("capture");
+        } else {
+          playSound("place");
+        }
+
+        game.deadMarks.clear();
+        game.autoDeadMarks.clear();
+        game.stage = "play";
+
+        if (detectComplexCycle(game.historyHashes, sim.nextHash)) {
+          finishGame(game, {
+            winner: 0,
+            title: "复杂循环，判为和棋",
+            detail: "同一局面重复达到三次以上，按复杂循环和棋处理。"
+          });
+          return true;
+        }
+
+        setMessage(colorName(color) + " 落在 " + getCoordLabel(game.boardSize, x, y) + "。");
+        saveRestoreIfNeeded(game);
+        if (game.mode === "ai" && game.currentPlayer === game.aiColor && game.stage === "play") {
+          scheduleAiIfNeeded();
+        }
+        return true;
+      }
+
+      function reasonText(reason) {
+        switch (reason) {
+          case "occupied":
+            return "该交叉点已有棋子。";
+          case "suicide":
+            return "这是禁入点：落子后自身无气且不能提子。";
+          case "ko":
+            return "这是打劫禁着：立即回提会重现上一局面。";
+          default:
+            return "该位置不能落子。";
+        }
+      }
+
+      function setMessage(message) {
+        if (state.game) state.game.lastMessage = message;
+        markDirty();
+      }
+
+      function enterReviewStage(game) {
+        game.stage = "review";
+        const suggestion = suggestDeadGroups(game.board, game.boardSize);
+        game.autoDeadMarks = new Set(suggestion.deadMarks);
+        game.deadMarks = new Set(suggestion.deadMarks);
+        game.ruleSuggestionMeta = suggestion;
+        setMessage("双方连续 Pass，进入死子确认阶段。");
+      }
+
+      function suggestDeadGroups(board, size) {
+        const visited = new Set();
+        const deadMarks = [];
+        let blackCandidates = 0;
+        let whiteCandidates = 0;
+
+        for (let y = 0; y < size; y++) {
+          for (let x = 0; x < size; x++) {
+            const key = posKey(x, y);
+            if (visited.has(key)) continue;
+            const color = board[idx(size, x, y)];
+            if (!color) continue;
+            const group = getGroup(board, size, x, y);
+            if (!group) continue;
+            for (const stone of group.stones) visited.add(posKey(stone.x, stone.y));
+            const eyes = countSimpleEyes(board, size, group);
+            const liberties = group.liberties.length;
+            const surroundedBy = surroundingColor(board, size, group);
+            const vulnerable = surroundedBy && eyes < 2 && liberties <= Math.max(2, Math.ceil(group.stones.length / 3));
+            if (vulnerable) {
+              for (const stone of group.stones) {
+                deadMarks.push(posKey(stone.x, stone.y));
+              }
+              if (color === 1) blackCandidates += group.stones.length;
+              else whiteCandidates += group.stones.length;
+            }
+          }
+        }
+
+        return {
+          deadMarks,
+          blackCandidates,
+          whiteCandidates
+        };
+      }
+
+      function countSimpleEyes(board, size, group) {
+        let eyes = 0;
+        const color = group.color;
+        for (const liberty of group.liberties) {
+          let friendly = 0;
+          let total = 0;
+          for (const neighbor of getNeighbors(size, liberty.x, liberty.y)) {
+            total++;
+            if (board[idx(size, neighbor.x, neighbor.y)] === color) friendly++;
+          }
+          if (friendly >= Math.max(2, total - 1)) {
+            eyes++;
+          }
+        }
+        return eyes;
+      }
+
+      function surroundingColor(board, size, group) {
+        const adjacentColors = new Set();
+        for (const stone of group.stones) {
+          for (const neighbor of getNeighbors(size, stone.x, stone.y)) {
+            const cell = board[idx(size, neighbor.x, neighbor.y)];
+            if (cell && cell !== group.color) {
+              adjacentColors.add(cell);
+            }
+          }
+        }
+        if (adjacentColors.size === 1) {
+          return Array.from(adjacentColors)[0];
+        }
+        return null;
+      }
+
+      function toggleDeadMarkAt(x, y) {
+        const game = state.game;
+        if (!game || game.stage !== "review") return;
+        const color = game.board[idx(game.boardSize, x, y)];
+        if (!color) return;
+        const group = getGroup(game.board, game.boardSize, x, y);
+        if (!group) return;
+        const allMarked = group.stones.every((stone) => game.deadMarks.has(posKey(stone.x, stone.y)));
+        for (const stone of group.stones) {
+          const key = posKey(stone.x, stone.y);
+          if (allMarked) game.deadMarks.delete(key);
+          else game.deadMarks.add(key);
+        }
+        markDirty();
+      }
+
+      function applyAutoDeadSuggestions() {
+        const game = state.game;
+        if (!game) return;
+        game.deadMarks = new Set(game.autoDeadMarks);
+        setMessage("已恢复系统的死子建议。");
+        markDirty();
+      }
+
+      function continuePlayFromReview() {
+        const game = state.game;
+        if (!game) return;
+        game.stage = "play";
+        game.deadMarks.clear();
+        game.autoDeadMarks.clear();
+        game.passStreak = 0;
+        setMessage("已返回对局，可继续落子证明死活。");
+        markDirty();
+        scheduleAiIfNeeded();
+      }
+
+      function computeScoreFromReview(game) {
+        const board = game.board.slice();
+        for (const key of game.deadMarks) {
+          const pos = splitKey(key);
+          board[idx(game.boardSize, pos.x, pos.y)] = 0;
+        }
+
+        let blackStones = 0;
+        let whiteStones = 0;
+        for (const cell of board) {
+          if (cell === 1) blackStones++;
+          if (cell === 2) whiteStones++;
+        }
+        const territory = estimateTerritory(board, game.boardSize);
+        const blackTotal = blackStones + territory.black;
+        const whiteTotal = whiteStones + territory.white;
+        const komi = 7.5;
+        const diff = blackTotal - (whiteTotal + komi);
+        const winner = diff >= 0 ? 1 : 2;
+        const margin = Math.abs(diff);
+
+        return {
+          winner,
+          margin,
+          blackStones,
+          whiteStones,
+          blackTerritory: territory.black,
+          whiteTerritory: territory.white,
+          neutral: territory.neutral,
+          blackTotal,
+          whiteTotal,
+          komi,
+          diff
+        };
+      }
+
+      function finishScoring() {
+        const game = state.game;
+        if (!game) return;
+        const result = computeScoreFromReview(game);
+        finishGame(game, {
+          winner: result.winner,
+          title: colorName(result.winner) + "胜 " + result.margin.toFixed(1) + "子",
+          detail:
+            "黑方总子数 = " + result.blackStones + " 活子 + " + result.blackTerritory + " 领地 = " + result.blackTotal +
+            "；白方总子数 = " + result.whiteStones + " 活子 + " + result.whiteTerritory + " 领地 = " + result.whiteTotal +
+            "；白方贴子 7.5。中立点 " + result.neutral + "。"
+        });
+      }
+
+      function finishGame(game, result) {
+        game.stage = "result";
+        game.result = result;
+        game.lastMessage = result.title;
+        clearTimeout(state.aiTimeout);
+        state.aiTimeout = null;
+        clearPendingPuzzleResponse();
+        game.pendingPuzzleResponse = null;
+        clearRestore();
+        playSound(resolveResultSoundType(game, result));
+        markDirty();
+      }
+
+      function resignGame() {
+        const game = state.game;
+        if (!game || game.stage === "result") return;
+        const loser = game.mode === "ai" && game.humanColor ? game.humanColor : game.currentPlayer;
+        const winner = otherColor(loser);
+        finishGame(game, {
+          winner,
+          title: colorName(loser) + "认输，" + colorName(winner) + "胜",
+          detail: "认输会立即结束当前对局。",
+          soundType: "fail"
+        });
+      }
+
+      function resolveResultSoundType(game, result) {
+        if (result && result.soundType) return result.soundType;
+        if (!result || result.winner === 0) return "warn";
+        if (game.mode === "ai" && game.humanColor) {
+          return result.winner === game.humanColor ? "success" : "fail";
+        }
+        return "success";
+      }
+
+      function passTurn(source) {
+        const game = state.game;
+        if (!game || game.stage !== "play") return;
+        const beforeSnapshot = snapshotGameState(game);
+        const color = game.currentPlayer;
+        game.moveNumber += 1;
+        game.passStreak += 1;
+        game.lastMove = null;
+        pushMoveResult(game, { type: "pass", color, captures: [] }, beforeSnapshot);
+        game.currentPlayer = otherColor(color);
+        game.previousBoardHash = boardHash(game.board);
+        game.historyHashes.push(boardHash(game.board));
+        if (game.historyHashes.length > 60) game.historyHashes.shift();
+        setMessage(colorName(color) + " Pass。");
+        playSound("pass");
+        if (game.passStreak >= 2) {
+          enterReviewStage(game);
+        } else if (game.mode === "ai" && game.currentPlayer === game.aiColor && source !== "ai") {
+          scheduleAiIfNeeded();
+        }
+        saveRestoreIfNeeded(game);
+        markDirty();
+      }
+
+      function canUndo(game) {
+        if (!game || game.stage === "result") return false;
+        if (!game.history.length) return false;
+        return game.mode === "ai" && game.difficulty === "beginner";
+      }
+
+      function undoMove() {
+        const game = state.game;
+        if (!canUndo(game)) {
+          setMessage("当前模式下不可悔棋。");
+          return;
+        }
+        if (game.mode === "ai") {
+          if (game.currentPlayer === game.aiColor && game.history.length >= 1) {
+            const snapshot = game.history.pop();
+            restoreFromSnapshot(game, snapshot);
+            setMessage("已撤回你的上一手。");
+          } else if (game.history.length < 2) {
+            setMessage("至少需要撤回一轮玩家与 AI 的手顺。");
+            return;
+          } else {
+            game.history.pop();
+            const snapshot = game.history.pop();
+            restoreFromSnapshot(game, snapshot);
+            setMessage("已撤回上一轮手顺。");
+          }
+        } else {
+          const snapshot = game.history.pop();
+          restoreFromSnapshot(game, snapshot);
+          setMessage("已撤回一步。");
+        }
+        playSound("warn");
+        markDirty();
+      }
+
+      function restoreFromSnapshot(game, snapshot) {
+        clearTimeout(state.aiTimeout);
+        state.aiTimeout = null;
+        clearPendingPuzzleResponse();
+        state.captureEffects = [];
+        state.hover = null;
+        game.board = snapshot.board.slice();
+        game.currentPlayer = snapshot.currentPlayer;
+        game.previousBoardHash = snapshot.previousBoardHash;
+        game.koPoint = snapshot.koPoint ? { ...snapshot.koPoint } : null;
+        game.passStreak = snapshot.passStreak;
+        game.moveNumber = snapshot.moveNumber;
+        game.lastMove = snapshot.lastMove ? { ...snapshot.lastMove } : null;
+        game.clocks = cloneClockState(snapshot.clocks);
+        game.stage = snapshot.stage || "play";
+        game.result = cloneResult(snapshot.result);
+        game.historyHashes = snapshot.historyHashes ? snapshot.historyHashes.slice() : [boardHash(game.board)];
+        game.deadMarks = cloneSet(snapshot.deadMarks);
+        game.autoDeadMarks = cloneSet(snapshot.autoDeadMarks);
+        game.lastMessage = snapshot.lastMessage || "已撤回。";
+        game.inspected = cloneInspected(snapshot.inspected);
+        game.ruleSuggestionMeta = cloneRuleSuggestionMeta(snapshot.ruleSuggestionMeta);
+        game.puzzleState = clonePuzzleState(snapshot.puzzleState);
+        game.pendingPuzzleResponse = clonePendingPuzzleResponse(snapshot.pendingPuzzleResponse);
+        game.hintsUsed = snapshot.hintsUsed || 0;
+        game.visualFxPaused = false;
+        syncVisualFxState(game);
+        scheduleAiIfNeeded();
+        queuePendingPuzzleResponse(game, 260);
+      }
+
+      function queuePendingPuzzleResponse(game, delayMs) {
+        clearPendingPuzzleResponse();
+        if (!game || game.mode !== "tsumego" || game.stage !== "play" || !game.pendingPuzzleResponse || !game.pendingPuzzleResponse.response) {
+          return;
+        }
+        if (game.currentPlayer !== game.pendingPuzzleResponse.response.player) {
+          return;
+        }
+
+        const puzzle = getPuzzle(game.puzzleId);
+        state.puzzleResponseTimeout = setTimeout(function () {
+          state.puzzleResponseTimeout = null;
+          if (!state.game || state.game !== game || game.stage !== "play" || !game.pendingPuzzleResponse || !game.pendingPuzzleResponse.response) {
+            return;
+          }
+
+          const pending = clonePendingPuzzleResponse(game.pendingPuzzleResponse);
+          const applied = applyMove(game, pending.response.move.x, pending.response.move.y, pending.response.player, "puzzle-response");
+          if (!applied) return;
+
+          game.pendingPuzzleResponse = null;
+          if (game.puzzleState) {
+            game.puzzleState.currentNodes = cloneSolutionTree(pending.nextNodes || []);
+          }
+
+          if (game.puzzleState && !game.puzzleState.currentNodes.length && pending.outcome === "success") {
+            game.puzzleState.completed = true;
+            finishGame(game, {
+              winner: pending.response.player,
+              title: "残局完成",
+              detail: "你已按预设变化图完成全部手数。得分 " + game.puzzleState.score + "。解析：" + puzzle.explanation
+            });
+          } else {
+            setMessage("系统应手完成，轮到你继续。");
+            saveRestoreIfNeeded(game);
+            markDirty();
+          }
+        }, delayMs == null ? 450 : delayMs);
+      }
+
+      function advancePuzzleStateAfterMove(game, move, source) {
+        const puzzle = getPuzzle(game.puzzleId);
+        const puzzleState = game.puzzleState;
+        if (!puzzleState || puzzleState.completed || puzzleState.failed) return;
+
+        const validNode = puzzleState.currentNodes.find((node) => node.player === move.color && node.move.x === move.x && node.move.y === move.y);
+        if (!validNode) {
+          clearPendingPuzzleResponse();
+          game.pendingPuzzleResponse = null;
+          puzzleState.failed = true;
+          puzzleState.shownSolution = true;
+          finishGame(game, {
+            winner: otherColor(move.color),
+            title: "残局失败",
+            detail: "这一步不在预设正解变化图中。正解提示：" + puzzle.hint + "；解析：" + puzzle.explanation
+          });
+          return;
+        }
+
+        puzzleState.moveCursor += 1;
+        if (validNode.response) {
+          puzzleState.currentNodes = [];
+          game.pendingPuzzleResponse = {
+            response: {
+              player: validNode.response.player,
+              move: { ...validNode.response.move }
+            },
+            nextNodes: validNode.next ? cloneSolutionTree(validNode.next) : [],
+            outcome: validNode.outcome || null
+          };
+          setMessage("正解，等待系统应手。");
+          queuePendingPuzzleResponse(game, 450);
+        } else if (validNode.outcome === "success" || !(validNode.next && validNode.next.length)) {
+          clearPendingPuzzleResponse();
+          game.pendingPuzzleResponse = null;
+          puzzleState.completed = true;
+          finishGame(game, {
+            winner: move.color,
+            title: "残局完成",
+            detail: "你已按预设变化图完成全部手数。得分 " + puzzleState.score + "。解析：" + puzzle.explanation
+          });
+        } else {
+          clearPendingPuzzleResponse();
+          game.pendingPuzzleResponse = null;
+          puzzleState.currentNodes = validNode.next ? cloneSolutionTree(validNode.next) : [];
+          setMessage("正解，继续下一手。");
+        }
+      }
+
+      function handleTsumegoHint() {
+        const game = state.game;
+        if (!game || game.mode !== "tsumego" || game.stage !== "play" || game.currentPlayer !== getPuzzle(game.puzzleId).firstMove || game.pendingPuzzleResponse || !game.puzzleState || !game.puzzleState.currentNodes.length) {
+          setMessage("当前没有可用提示。");
+          return;
+        }
+        game.hintsUsed += 1;
+        game.puzzleState.score = Math.max(20, game.puzzleState.score - 20);
+        setMessage("提示：高亮位置即为当前手的正解点。");
+        playSound("warn");
+        markDirty();
+      }
+
+      function scheduleAiIfNeeded() {
+        const game = state.game;
+        clearTimeout(state.aiTimeout);
+        state.aiTimeout = null;
+        if (!game || game.mode !== "ai" || game.stage !== "play" || game.currentPlayer !== game.aiColor) return;
+
+        const config = DIFFICULTIES[game.difficulty];
+        const [minMs, maxMs] = config.thinkRange;
+        const delay = minMs + Math.random() * (maxMs - minMs);
+        state.aiTimeout = setTimeout(function () {
+          if (!state.game || state.game !== game || game.stage !== "play") return;
+          const action = chooseAiMove(game);
+          if (action.type === "pass") {
+            passTurn("ai");
+          } else {
+            applyMove(game, action.x, action.y, game.aiColor, "ai");
+          }
+          markDirty();
+        }, delay);
+      }
+
+      function updateTimers(deltaMs) {
+        const game = state.game;
+        if (!game || !game.timed || game.stage !== "play" || !game.clocks) return;
+
+        const clock = game.clocks[game.currentPlayer];
+        if (!clock) return;
+
+        clock.mainMs = Math.max(0, clock.mainMs - deltaMs);
+        if (clock.mainMs === 0) {
+          finishGame(game, {
+            winner: otherColor(game.currentPlayer),
+            title: colorName(game.currentPlayer) + "超时，" + colorName(otherColor(game.currentPlayer)) + "胜",
+            detail: "主时已用尽。"
+          });
+          return;
+        }
+
+        markDirty();
+      }
+
+      function startNewGame(optionalMode) {
+        let mode = null;
+        let silent = false;
+        if (typeof optionalMode === "string") {
+          mode = optionalMode;
+        } else if (
+          optionalMode &&
+          typeof optionalMode === "object" &&
+          !("type" in optionalMode)
+        ) {
+          if (typeof optionalMode.mode === "string") {
+            mode = optionalMode.mode;
+          }
+          silent = Boolean(optionalMode.silent);
+        }
+        if (mode) {
+          state.settings.mode = normalizeMode(mode);
+        }
+        const usePreviewHumanColor =
+          !state.sessionStarted &&
+          state.settings.mode === "ai" &&
+          state.settings.playerColor === "random" &&
+          state.previewGame &&
+          state.previewGame.mode === "ai";
+        state.sessionStarted = true;
+        clearTimeout(state.aiTimeout);
+        state.aiTimeout = null;
+        clearPendingPuzzleResponse();
+        state.captureEffects = [];
+        state.hover = null;
+        const randomPreviewHumanColor =
+          usePreviewHumanColor
+            ? state.previewGame.humanColor
+            : null;
+        const game = createGame(state.settings.mode, {
+          boardSize: state.settings.boardSize,
+          difficulty: state.settings.difficulty,
+          playerColor: state.settings.playerColor,
+          timeMode: state.settings.timeMode,
+          humanColor: randomPreviewHumanColor
+        });
+        state.game = game;
+        state.boardView.zoom = 1;
+        applyZoom();
+        syncVisualFxState(game);
+        clearRestore();
+        if (game.mode === "ai" && game.currentPlayer === game.aiColor) {
+          scheduleAiIfNeeded();
+        }
+        if (!silent) {
+          playSound("place");
+        }
+        markDirty();
+      }
+
+      function applyZoom() {
+        const baseDimension = 960;
+        const stageStyle = window.getComputedStyle(els.boardStage);
+        const availableWidth = Math.max(0, els.boardStage.clientWidth - parseFloat(stageStyle.paddingLeft) - parseFloat(stageStyle.paddingRight));
+        const boardWidth = availableWidth > 0 ? Math.min(availableWidth, baseDimension) : baseDimension;
+        els.canvasWrap.style.width = boardWidth.toFixed(2) + "px";
+        markDirty();
+      }
+
+      function handleCanvasPointer(event) {
+        if (!state.sessionStarted) return;
+        const game = state.game;
+        if (!game) return;
+        const rect = els.boardCanvas.getBoundingClientRect();
+        const scaleX = els.boardCanvas.width / rect.width;
+        const scaleY = els.boardCanvas.height / rect.height;
+        const x = (event.clientX - rect.left) * scaleX;
+        const y = (event.clientY - rect.top) * scaleY;
+        const hit = canvasToBoard(game.boardSize, x, y);
+        state.hover = hit;
+        markDirty();
+      }
+
+      function canvasToBoard(size, px, py) {
+        const metrics = boardMetrics(size);
+        const gx = Math.round((px - metrics.padding) / metrics.cell);
+        const gy = Math.round((py - metrics.padding) / metrics.cell);
+        if (gx < 0 || gy < 0 || gx >= size || gy >= size) return null;
+        const screenX = metrics.padding + gx * metrics.cell;
+        const screenY = metrics.padding + gy * metrics.cell;
+        const distance = Math.hypot(px - screenX, py - screenY);
+        if (distance > metrics.cell * 0.42) return null;
+        return { x: gx, y: gy };
+      }
+
+      function handleCanvasClick(event) {
+        if (!state.sessionStarted) return;
+        const game = state.game;
+        if (!game) return;
+        const rect = els.boardCanvas.getBoundingClientRect();
+        const scaleX = els.boardCanvas.width / rect.width;
+        const scaleY = els.boardCanvas.height / rect.height;
+        const x = (event.clientX - rect.left) * scaleX;
+        const y = (event.clientY - rect.top) * scaleY;
+        const hit = canvasToBoard(game.boardSize, x, y);
+        if (!hit) return;
+
+        if (game.stage === "review") {
+          toggleDeadMarkAt(hit.x, hit.y);
+          return;
+        }
+
+        const cell = game.board[idx(game.boardSize, hit.x, hit.y)];
+        if (cell !== 0) {
+          inspectGroup(game, hit.x, hit.y);
+          return;
+        }
+
+        if (game.stage !== "play") return;
+        if (game.mode === "ai" && game.currentPlayer !== game.humanColor) return;
+        applyMove(game, hit.x, hit.y, game.currentPlayer, "human");
+        markDirty();
+      }
+
+      function inspectGroup(game, x, y) {
+        const group = getGroup(game.board, game.boardSize, x, y);
+        if (!group) return;
+        game.inspected = {
+          color: group.color,
+          stones: group.stones.map((stone) => ({ ...stone })),
+          liberties: group.liberties.map((liberty) => ({ ...liberty })),
+          at: { x, y }
+        };
+        setMessage(colorName(group.color) + "棋块共有 " + group.liberties.length + " 口气。");
+      }
+
+      function boardMetrics(size) {
+        const dimension = 960;
+        const padding = size >= 19 ? 72 : 86;
+        const cell = (dimension - padding * 2) / (size - 1);
+        const stoneRadius = cell * 0.46;
+        return { dimension, padding, cell, stoneRadius };
+      }
+
+      function drawBoard() {
+        const game = getRenderedGame();
+        if (!game) return;
+        const metrics = boardMetrics(game.boardSize);
+        const dimension = metrics.dimension;
+
+        if (els.boardCanvas.width !== dimension) {
+          els.boardCanvas.width = dimension;
+          els.boardCanvas.height = dimension;
+        }
+
+        ctx.clearRect(0, 0, dimension, dimension);
+        drawBoardBackground(dimension);
+        drawGrid(game.boardSize, metrics);
+        drawCoordinates(game.boardSize, metrics);
+        drawHintsAndMarks(game, metrics);
+        drawStones(game, metrics);
+        drawCaptureEffects(metrics);
+        drawHover(game, metrics);
+      }
+
+      function drawBoardBackground(dimension) {
+        const gradient = ctx.createLinearGradient(0, 0, dimension, dimension);
+        gradient.addColorStop(0, "#edd19a");
+        gradient.addColorStop(0.48, "#d9a75f");
+        gradient.addColorStop(1, "#b57a43");
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, dimension, dimension);
+
+        ctx.save();
+        ctx.globalAlpha = 0.08;
+        for (let i = 0; i < dimension; i += 24) {
+          ctx.fillStyle = i % 48 === 0 ? "#fff4d7" : "#8f5c30";
+          ctx.fillRect(0, i, dimension, 12);
+        }
+        ctx.restore();
+      }
+
+      function drawGrid(size, metrics) {
+        ctx.save();
+        ctx.strokeStyle = "rgba(65, 40, 16, 0.88)";
+        ctx.lineWidth = 1.7;
+
+        for (let i = 0; i < size; i++) {
+          const position = metrics.padding + metrics.cell * i;
+          ctx.beginPath();
+          ctx.moveTo(metrics.padding, position);
+          ctx.lineTo(metrics.dimension - metrics.padding, position);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(position, metrics.padding);
+          ctx.lineTo(position, metrics.dimension - metrics.padding);
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = "rgba(43, 29, 13, 0.96)";
+        for (const [sx, sy] of BOARD_PRESETS[size].starPoints) {
+          const x = metrics.padding + sx * metrics.cell;
+          const y = metrics.padding + sy * metrics.cell;
+          ctx.beginPath();
+          ctx.arc(x, y, Math.max(4, metrics.cell * 0.1), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawCoordinates(size, metrics) {
+        ctx.save();
+        ctx.fillStyle = "rgba(67, 45, 23, 0.78)";
+        ctx.font = "26px Avenir Next, PingFang SC, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const labels = getBoardSizeLabels(size);
+        for (let i = 0; i < size; i++) {
+          const x = metrics.padding + i * metrics.cell;
+          ctx.fillText(labels[i], x, metrics.padding - 34);
+          ctx.fillText(labels[i], x, metrics.dimension - metrics.padding + 34);
+          const rowText = String(size - i);
+          const y = metrics.padding + i * metrics.cell;
+          ctx.fillText(rowText, metrics.padding - 38, y);
+          ctx.fillText(rowText, metrics.dimension - metrics.padding + 38, y);
+        }
+        ctx.restore();
+      }
+
+      function drawHintsAndMarks(game, metrics) {
+        if (game.stage === "review") {
+          ctx.save();
+          for (const key of game.deadMarks) {
+            const pos = splitKey(key);
+            const cx = metrics.padding + pos.x * metrics.cell;
+            const cy = metrics.padding + pos.y * metrics.cell;
+            ctx.fillStyle = "rgba(183, 76, 45, 0.16)";
+            ctx.beginPath();
+            ctx.arc(cx, cy, metrics.stoneRadius * 1.15, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = "rgba(183, 76, 45, 0.95)";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(cx - metrics.stoneRadius * 0.56, cy - metrics.stoneRadius * 0.56);
+            ctx.lineTo(cx + metrics.stoneRadius * 0.56, cy + metrics.stoneRadius * 0.56);
+            ctx.moveTo(cx + metrics.stoneRadius * 0.56, cy - metrics.stoneRadius * 0.56);
+            ctx.lineTo(cx - metrics.stoneRadius * 0.56, cy + metrics.stoneRadius * 0.56);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        if (game.inspected) {
+          ctx.save();
+          ctx.fillStyle = "rgba(240, 202, 116, 0.42)";
+          ctx.strokeStyle = "rgba(240, 202, 116, 0.96)";
+          ctx.lineWidth = 2;
+          for (const liberty of game.inspected.liberties) {
+            const x = metrics.padding + liberty.x * metrics.cell;
+            const y = metrics.padding + liberty.y * metrics.cell;
+            ctx.beginPath();
+            ctx.arc(x, y, metrics.stoneRadius * 0.34, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        if (game.lastMove) {
+          const x = metrics.padding + game.lastMove.x * metrics.cell;
+          const y = metrics.padding + game.lastMove.y * metrics.cell;
+          ctx.save();
+          ctx.fillStyle = game.lastMove.color === 1 ? "rgba(198, 90, 58, 0.98)" : "rgba(196, 50, 44, 0.82)";
+          ctx.beginPath();
+          ctx.arc(x, y, metrics.stoneRadius * 0.22, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      function drawStones(game, metrics) {
+        for (let y = 0; y < game.boardSize; y++) {
+          for (let x = 0; x < game.boardSize; x++) {
+            const color = game.board[idx(game.boardSize, x, y)];
+            if (!color) continue;
+            const cx = metrics.padding + x * metrics.cell;
+            const cy = metrics.padding + y * metrics.cell;
+            drawStone(cx, cy, metrics.stoneRadius, color);
+          }
+        }
+      }
+
+      function drawStone(x, y, radius, color) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        const gradient = ctx.createRadialGradient(x - radius * 0.34, y - radius * 0.38, radius * 0.22, x, y, radius);
+        if (color === 1) {
+          gradient.addColorStop(0, "#707070");
+          gradient.addColorStop(0.4, "#242424");
+          gradient.addColorStop(1, "#080808");
+        } else {
+          gradient.addColorStop(0, "#ffffff");
+          gradient.addColorStop(0.42, "#f3f3f3");
+          gradient.addColorStop(1, "#d5d5d5");
+        }
+        ctx.fillStyle = gradient;
+        ctx.shadowColor = "rgba(34, 22, 13, 0.22)";
+        ctx.shadowBlur = 18;
+        ctx.shadowOffsetY = 5;
+        ctx.fill();
+        if (color === 2) {
+          ctx.shadowColor = "transparent";
+          ctx.strokeStyle = "rgba(0, 0, 0, 0.12)";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawCaptureEffects(metrics) {
+        if (!state.captureEffects.length) return;
+        const now = performance.now();
+        state.captureEffects = state.captureEffects.filter((effect) => now - effect.startedAt < 520);
+        for (const effect of state.captureEffects) {
+          const progress = (now - effect.startedAt) / 520;
+          const alpha = 1 - progress;
+          const x = metrics.padding + effect.x * metrics.cell;
+          const y = metrics.padding + effect.y * metrics.cell;
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.strokeStyle = effect.color === 1 ? "rgba(183, 76, 45, 0.86)" : "rgba(64, 97, 111, 0.82)";
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(x, y, metrics.stoneRadius * (1 + progress * 0.9), 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      function drawHover(game, metrics) {
+        if (!state.hover || game.stage !== "play") return;
+        if (game.mode === "ai" && game.currentPlayer !== game.humanColor) return;
+        const x = state.hover.x;
+        const y = state.hover.y;
+        const cx = metrics.padding + x * metrics.cell;
+        const cy = metrics.padding + y * metrics.cell;
+        const color = game.currentPlayer;
+        const legal = simulateMove(
+          {
+            board: game.board,
+            size: game.boardSize,
+            previousBoardHash: game.previousBoardHash,
+            koPoint: game.koPoint
+          },
+          x,
+          y,
+          color
+        ).ok;
+
+        ctx.save();
+        ctx.globalAlpha = legal ? 0.52 : 0.28;
+        ctx.beginPath();
+        ctx.arc(cx, cy, metrics.stoneRadius, 0, Math.PI * 2);
+        ctx.fillStyle = color === 1 ? "#111111" : "#ffffff";
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = legal ? "rgba(50, 86, 77, 0.86)" : "rgba(183, 76, 45, 0.92)";
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function updateUi() {
+        const game = getRenderedGame();
+        if (!game) return;
+
+        els.statusPill.textContent = buildStatusText(game);
+        updateLaunchOverlay(game);
+
+        const showClocks = state.sessionStarted && game.clocks;
+        els.blackClock.textContent = showClocks ? formatClock(game.clocks[1]) : "--:--";
+        els.whiteClock.textContent = showClocks ? formatClock(game.clocks[2]) : "--:--";
+        els.blackClock.classList.toggle("low", showClocks ? game.clocks[1].mainMs <= 30000 && game.clocks[1].mainMs > 0 : false);
+        els.whiteClock.classList.toggle("low", showClocks ? game.clocks[2].mainMs <= 30000 && game.clocks[2].mainMs > 0 : false);
+
+        updateScoreDetails(game);
+        updateLiveStatus(game);
+        updateInspector(game);
+        updateLog(game);
+        updateActionState(game);
+        updateBanners(game);
+      }
+
+      function buildStatusText(game) {
+        if (!state.sessionStarted || game.stage === "preview") return "点击棋盘上的开始按钮后正式开局";
+        if (game.stage === "result" && game.result) return game.result.title;
+        if (game.stage === "review") return "死子确认中";
+        if (game.mode === "ai" && game.currentPlayer === game.aiColor) return "AI 思考中";
+        return game.lastMessage || "准备就绪";
+      }
+
+      function updateScoreDetails(game) {
+        let blackRole = "黑方";
+        let whiteRole = "白方";
+        if (game.mode === "ai") {
+          blackRole = game.humanColor === 1 ? "玩家执黑" : "AI 执黑";
+          whiteRole = game.humanColor === 2 ? "玩家执白" : "AI 执白";
+        } else if (game.mode === "practice") {
+          blackRole = "练习黑方";
+          whiteRole = "练习白方";
+        }
+
+        if (game.result && game.stage === "result" && game.result.detail.includes("总子数")) {
+          const score = computeScoreFromReview(game);
+          els.blackDetail.textContent = blackRole + " · " + score.blackStones + " 活子 + " + score.blackTerritory + " 地 = " + score.blackTotal;
+          els.whiteDetail.textContent = whiteRole + " · " + score.whiteStones + " 活子 + " + score.whiteTerritory + " 地 = " + score.whiteTotal + "（另贴 7.5）";
+        } else {
+          const counts = countStones(game.board);
+          els.blackDetail.textContent = blackRole + " · 在盘 " + counts.black + " 子";
+          els.whiteDetail.textContent = whiteRole + " · 在盘 " + counts.white + " 子";
+        }
+      }
+
+      function countStones(board) {
+        let black = 0;
+        let white = 0;
+        for (const cell of board) {
+          if (cell === 1) black++;
+          if (cell === 2) white++;
+        }
+        return { black, white };
+      }
+
+      function updateLiveStatus(game) {
+        const lines = [];
+        if (!state.sessionStarted || game.stage === "preview") {
+          lines.push("<div class=\"list-item\"><strong>当前模式</strong><br>" + MODE_LABELS[game.mode] + " · " + game.boardSize + " 路棋盘预览</div>");
+          if (game.mode === "ai") {
+            lines.push("<div class=\"list-item\"><strong>开局后生效</strong><br>" + DIFFICULTIES[state.settings.difficulty].label + " 难度 · 主时 " + getTimePreset(state.settings.timeMode).label + "</div>");
+          } else {
+            lines.push("<div class=\"list-item\"><strong>开始后可做什么</strong><br>自由落子、查看棋块的气，并在双方连续 Pass 后进入数子。</div>");
+          }
+          lines.push("<div class=\"list-item\"><strong>启动方式</strong><br>点击棋盘中央的“开始游戏”按钮后才会正式开始。</div>");
+          els.liveStatusList.innerHTML = lines.join("");
+          return;
+        }
+        const turnLabel = colorName(game.currentPlayer) + "方";
+        lines.push("<div class=\"list-item\"><strong>手数</strong><br>" + game.moveNumber + " 手</div>");
+        lines.push("<div class=\"list-item\"><strong>当前轮次</strong><br>" + turnLabel + " · Pass 连续 " + game.passStreak + " 次</div>");
+        lines.push("<div class=\"list-item\"><strong>打劫点</strong><br>" + (game.koPoint ? getCoordLabel(game.boardSize, game.koPoint.x, game.koPoint.y) : "无") + "</div>");
+        if (game.mode === "ai") {
+          lines.push("<div class=\"list-item\"><strong>AI 档位</strong><br>" + DIFFICULTIES[game.difficulty].label + " · 主时 " + getTimePreset(game.timeMode).label + "</div>");
+        } else {
+          lines.push("<div class=\"list-item\"><strong>练习提示</strong><br>点击已有棋块可查看整块的气与连接情况。</div>");
+        }
+
+        if (game.stage === "review" && game.ruleSuggestionMeta) {
+          lines.push("<div class=\"list-item\"><strong>系统死子建议</strong><br>黑方候选 " + game.ruleSuggestionMeta.blackCandidates + " 子，白方候选 " + game.ruleSuggestionMeta.whiteCandidates + " 子。</div>");
+        }
+
+        els.liveStatusList.innerHTML = lines.join("");
+      }
+
+      function updateInspector(game) {
+        const items = [];
+        if (!state.sessionStarted || game.stage === "preview") {
+          items.push("<div class=\"list-item\"><strong>开局前预览</strong><br>当前先展示棋盘与题面，你可以继续调整模式、执色和棋盘尺寸。</div>");
+          items.push("<div class=\"list-item\"><strong>交互提示</strong><br>开始后点击已有棋子可查看整块的气，点击空点即可正式落子。</div>");
+          els.inspectorList.innerHTML = items.join("");
+          return;
+        }
+        if (game.inspected) {
+          const label = colorName(game.inspected.color) + "棋块";
+          items.push("<div class=\"list-item\"><strong>" + label + "</strong><br>共有 " + game.inspected.stones.length + " 子，" + game.inspected.liberties.length + " 口气。</div>");
+          items.push("<div class=\"list-item\"><strong>气的位置</strong><br>" +
+            game.inspected.liberties.map((lib) => getCoordLabel(game.boardSize, lib.x, lib.y)).join("、") +
+            "</div>");
+        } else {
+          items.push("<div class=\"list-item\"><strong>查看棋块</strong><br>点击任意已有棋子，可高亮该块全部的气。</div>");
+        }
+        items.push("<div class=\"list-item\"><strong>禁着说明</strong><br>若落子后自身无气且不能提子，则该点不可下；立即回提仅在重现上一局面时判为劫。</div>");
+        els.inspectorList.innerHTML = items.join("");
+      }
+
+      function updateLog(game) {
+        const items = [];
+        if (!state.sessionStarted || game.stage === "preview") {
+          items.push("<div class=\"list-item\"><strong>尚未开始</strong><br>点击“开始游戏”后，这里会持续记录最近手顺与提子情况。</div>");
+          els.logList.innerHTML = items.join("");
+          return;
+        }
+        const historyWithLogs = game.history.filter((entry) => entry.logEntry).slice(-14).reverse();
+        if (!historyWithLogs.length) {
+          items.push("<div class=\"list-item\"><strong>还没有手顺</strong><br>落子后这里会显示最近操作。</div>");
+        } else {
+          for (const entry of historyWithLogs) {
+            let text = "<strong>" + entry.logEntry.moveNumber + ".</strong> " + escapeHtml(entry.logEntry.text);
+            if (entry.logEntry.note) text += " · " + escapeHtml(entry.logEntry.note);
+            items.push("<div class=\"list-item\">" + text + "</div>");
+          }
+        }
+        els.logList.innerHTML = items.join("");
+      }
+
+      function updateActionState(game) {
+        const sessionReady = state.sessionStarted && game.stage !== "preview";
+        if (!sessionReady) {
+          els.passBtn.disabled = true;
+          els.resignBtn.disabled = true;
+          els.undoBtn.disabled = true;
+          els.newGameBtn.disabled = true;
+          els.scoreBtn.disabled = true;
+          els.resumePlayBtn.disabled = true;
+          els.applySuggestionBtn.disabled = true;
+          return;
+        }
+        const humanTurn = game.mode === "ai"
+          ? game.currentPlayer === game.humanColor
+          : true;
+        els.passBtn.disabled = game.stage !== "play" || !humanTurn;
+        els.resignBtn.disabled = game.stage === "result";
+        els.undoBtn.disabled = !canUndo(game);
+        els.newGameBtn.disabled = false;
+        els.scoreBtn.disabled = game.stage !== "review";
+        els.resumePlayBtn.disabled = game.stage !== "review";
+        els.applySuggestionBtn.disabled = game.stage !== "review";
+      }
+
+      function updateBanners(game) {
+        const inPreview = !state.sessionStarted || game.stage === "preview";
+        const showReview = !inPreview && game.stage === "review";
+        const showResult = !inPreview && game.stage === "result" && !!game.result;
+
+        if (showReview) {
+          const suggested = game.autoDeadMarks.size;
+          els.reviewCopy.textContent = "系统当前共建议 " + suggested + " 颗死子。点击棋子可切换死活；确认后会按活子 + 领地计算总子数，并对白方加 7.5 子。";
+        }
+
+        if (showResult) {
+          els.resultTitle.textContent = game.result.title;
+          els.resultCopy.textContent = game.result.detail;
+        }
+      }
+
+      function playSound(type) {
+        if (!state.settings.soundOn) return;
+        const volume = state.settings.volume;
+        if (volume <= 0) return;
+        const remoteAudioConfig = {
+          place: {
+            url: PLACE_SOUND_URL,
+            cacheKey: "placeAudio",
+            failedKey: "placeAudioFailed"
+          },
+          pass: {
+            url: PASS_SOUND_URL,
+            cacheKey: "passAudio",
+            failedKey: "passAudioFailed"
+          },
+          fail: {
+            url: FAIL_SOUND_URL,
+            cacheKey: "failAudio",
+            failedKey: "failAudioFailed"
+          },
+          success: {
+            url: SUCCESS_SOUND_URL,
+            cacheKey: "successAudio",
+            failedKey: "successAudioFailed"
+          }
+        }[type];
+
+        if (remoteAudioConfig && !state.audio[remoteAudioConfig.failedKey] && typeof Audio !== "undefined") {
+          if (!state.audio[remoteAudioConfig.cacheKey]) {
+            const audio = new Audio(remoteAudioConfig.url);
+            audio.preload = "auto";
+            audio.setAttribute("playsinline", "");
+            audio.addEventListener("error", function () {
+              state.audio[remoteAudioConfig.failedKey] = true;
+            }, { once: true });
+            state.audio[remoteAudioConfig.cacheKey] = audio;
+          }
+
+          const cachedAudio = state.audio[remoteAudioConfig.cacheKey];
+          cachedAudio.volume = clamp(volume, 0, 1);
+          try {
+            cachedAudio.currentTime = 0;
+            const playback = cachedAudio.play();
+            if (playback && typeof playback.catch === "function") {
+              playback.catch(function () {
+                // A browser may reject autoplay before the first user gesture.
+                // Keep the remote audio available for the next actual move.
+                playSynthSound(type);
+              });
+            }
+            return;
+          } catch (error) {
+            playSynthSound(type);
+            return;
+          }
+        }
+        playSynthSound(type);
+      }
+
+      function playSynthSound(type) {
+        if (!state.settings.soundOn) return;
+        const volume = state.settings.volume;
+        if (volume <= 0) return;
+        const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextCtor) return;
+        if (!state.audio.context) {
+          try {
+            state.audio.context = new AudioContextCtor();
+          } catch (error) {
+            return;
+          }
+        }
+        const context = state.audio.context;
+        if (context.state === "suspended") {
+          context.resume().catch(function () {});
+        }
+
+        const now = context.currentTime;
+        const config = {
+          place: { frequency: 320, duration: 0.07, gain: 0.06, type: "triangle" },
+          pass: { frequency: 268, duration: 0.12, gain: 0.06, type: "triangle" },
+          fail: { frequency: 196, duration: 0.2, gain: 0.07, type: "sawtooth", second: 164 },
+          capture: { frequency: 180, duration: 0.16, gain: 0.09, type: "square" },
+          success: { frequency: 420, duration: 0.22, gain: 0.08, type: "sine", second: 560 },
+          warn: { frequency: 240, duration: 0.12, gain: 0.05, type: "sawtooth" }
+        }[type];
+        if (!config) return;
+
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        oscillator.type = config.type;
+        oscillator.frequency.setValueAtTime(config.frequency, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(config.gain * volume, now + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + config.duration);
+        oscillator.connect(gain).connect(context.destination);
+        oscillator.start(now);
+        if (config.second) {
+          oscillator.frequency.linearRampToValueAtTime(config.second, now + config.duration * 0.7);
+        }
+        oscillator.stop(now + config.duration + 0.02);
+      }
+
+      function loop(now) {
+        const delta = now - state.lastFrame;
+        state.lastFrame = now;
+        updateTimers(delta);
+        if (state.captureEffects.length) {
+          state.dirty = true;
+        }
+        if (state.dirty) {
+          drawBoard();
+          updateUi();
+          state.dirty = false;
+        }
+        requestAnimationFrame(loop);
+      }
+
+      function initEvents() {
+        let resizeFrame = 0;
+        function refreshBoardScale() {
+          if (resizeFrame) cancelAnimationFrame(resizeFrame);
+          resizeFrame = requestAnimationFrame(function () {
+            resizeFrame = 0;
+            applyZoom();
+          });
+        }
+
+        els.modeToggle.addEventListener("change", function (event) {
+          const input = event.target.closest('input[name="mode"]');
+          if (!input) return;
+          setMode(input.value);
+        });
+        els.difficultyTrigger.addEventListener("click", openDifficultySheet);
+        els.difficultyOptions.addEventListener("click", function (event) {
+          const option = event.target.closest("[data-difficulty]");
+          if (!option) return;
+          setDifficulty(option.dataset.difficulty);
+        });
+        els.difficultySheet.addEventListener("click", function (event) {
+          if (event.target === els.difficultySheet) {
+            closeDifficultySheet();
+          }
+        });
+        els.playerColorTrigger.addEventListener("click", openPlayerColorSheet);
+        els.playerColorOptions.addEventListener("click", function (event) {
+          const option = event.target.closest("[data-player-color]");
+          if (!option) return;
+          setPlayerColor(option.dataset.playerColor);
+        });
+        els.playerColorSheet.addEventListener("click", function (event) {
+          if (event.target === els.playerColorSheet) {
+            closePlayerColorSheet();
+          }
+        });
+        els.boardSizeTrigger.addEventListener("click", openBoardSizeSheet);
+        els.boardSizeOptions.addEventListener("click", function (event) {
+          const option = event.target.closest("[data-size]");
+          if (!option) return;
+          setBoardSize(option.dataset.size);
+        });
+        els.boardSizeSheet.addEventListener("click", function (event) {
+          if (event.target === els.boardSizeSheet) {
+            closeBoardSizeSheet();
+          }
+        });
+        els.settingsConfirmModal.addEventListener("click", function (event) {
+          if (event.target === els.settingsConfirmModal) {
+            cancelPendingSettingChange();
+          }
+        });
+        els.cancelSettingsChangeBtn.addEventListener("click", cancelPendingSettingChange);
+        els.confirmSettingsChangeBtn.addEventListener("click", confirmPendingSettingChange);
+
+        els.newGameBtn.addEventListener("click", function () {
+          startNewGame();
+        });
+        els.startGameBtn.addEventListener("click", function () {
+          startNewGame({ silent: true });
+        });
+        els.passBtn.addEventListener("click", function () { passTurn("human"); });
+        els.resignBtn.addEventListener("click", resignGame);
+        els.undoBtn.addEventListener("click", undoMove);
+
+        els.scoreBtn.addEventListener("click", finishScoring);
+        els.resumePlayBtn.addEventListener("click", continuePlayFromReview);
+        els.applySuggestionBtn.addEventListener("click", applyAutoDeadSuggestions);
+        els.rematchBtn.addEventListener("click", function () {
+          startNewGame();
+        });
+
+        els.boardCanvas.addEventListener("pointermove", handleCanvasPointer);
+        els.boardCanvas.addEventListener("pointerleave", function () {
+          state.hover = null;
+          markDirty();
+        });
+        els.boardCanvas.addEventListener("click", handleCanvasClick);
+
+        els.guideBtn.addEventListener("click", function () {
+          els.guideModal.classList.add("show");
+        });
+        els.closeGuideBtn.addEventListener("click", function () {
+          els.guideModal.classList.remove("show");
+          localStorage.setItem(INTRO_KEY, "seen");
+        });
+        els.guideCloseBottomBtn.addEventListener("click", function () {
+          els.guideModal.classList.remove("show");
+          localStorage.setItem(INTRO_KEY, "seen");
+        });
+        els.guidePracticeBtn.addEventListener("click", function () {
+          state.settings.mode = "practice";
+          syncControlsFromState();
+          els.guideModal.classList.remove("show");
+          localStorage.setItem(INTRO_KEY, "seen");
+          if (state.sessionStarted) {
+            startNewGame();
+          } else {
+            markDirty();
+          }
+        });
+        els.guideModal.addEventListener("click", function (event) {
+          if (event.target === els.guideModal) {
+            els.guideModal.classList.remove("show");
+          }
+        });
+
+        if (typeof ResizeObserver !== "undefined") {
+          state.boardView.resizeObserver = new ResizeObserver(function () {
+            refreshBoardScale();
+          });
+          state.boardView.resizeObserver.observe(els.boardStage);
+        }
+
+        window.addEventListener("resize", refreshBoardScale);
+        window.addEventListener("orientationchange", refreshBoardScale);
+
+        window.addEventListener("beforeunload", function () {
+          if (state.game) saveRestoreIfNeeded(state.game);
+        });
+      }
+
+      function bootstrap() {
+        clearRestore();
+        syncControlsFromState();
+        initEvents();
+        applyZoom();
+        updateLaunchOverlay();
+        markDirty();
+
+        if (!localStorage.getItem(INTRO_KEY)) {
+          els.guideModal.classList.add("show");
+        }
+
+        requestAnimationFrame(loop);
+      }
+
+      bootstrap();
+    })();
+  </script>
+</body>
+</html>
