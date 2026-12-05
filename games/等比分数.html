@@ -1,0 +1,1923 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>等比分数</title>
+  <style>
+    :root {
+      --bg-night: #30186d;
+      --bg-violet: #4a2291;
+      --bg-purple: #6a35bb;
+      --bg-lilac: #8b5fe0;
+      --panel: rgba(255, 255, 255, 0.14);
+      --panel-strong: rgba(255, 255, 255, 0.18);
+      --panel-border: rgba(255, 255, 255, 0.22);
+      --text-main: #fffefb;
+      --text-soft: rgba(255, 249, 233, 0.82);
+      --text-muted: rgba(255, 255, 255, 0.64);
+      --chip-bg: rgba(255, 255, 255, 0.14);
+      --chip-border: rgba(255, 255, 255, 0.2);
+      --orange-1: #ffb84c;
+      --orange-2: #ff9f2a;
+      --orange-3: #f6871f;
+      --orange-4: #ef771a;
+      --cream: #fff7dc;
+      --cream-soft: #fffbee;
+      --cream-deep: #ffe6a8;
+      --navy: #37286d;
+      --navy-soft: rgba(55, 40, 109, 0.16);
+      --green: #55d39c;
+      --green-deep: #2eb67d;
+      --red: #ff6d7a;
+      --red-deep: #f55466;
+      --shadow-panel: 0 24px 50px rgba(22, 8, 61, 0.34);
+      --shadow-card: 0 12px 24px rgba(82, 38, 6, 0.22);
+      --shadow-pop: 0 18px 36px rgba(42, 18, 96, 0.28);
+      --radius-xl: 30px;
+      --radius-lg: 24px;
+      --radius-md: 18px;
+      --radius-sm: 14px;
+      --trans-fast: 180ms ease;
+      --trans-mid: 260ms ease;
+      --cell-min: 0px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+    }
+
+    body {
+      font-family: "Avenir Next Rounded", "Trebuchet MS", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(255, 221, 142, 0.16), transparent 18%),
+        radial-gradient(circle at 85% 12%, rgba(120, 232, 255, 0.14), transparent 20%),
+        radial-gradient(circle at 50% 100%, rgba(255, 175, 112, 0.14), transparent 26%),
+        linear-gradient(180deg, var(--bg-night) 0%, var(--bg-violet) 24%, var(--bg-purple) 68%, var(--bg-lilac) 100%);
+      color: var(--text-main);
+      overflow-x: hidden;
+    }
+
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    body::before {
+      background:
+        radial-gradient(circle at 18px 18px, rgba(255, 255, 255, 0.08) 0 1px, transparent 1px),
+        radial-gradient(circle at 10px 10px, rgba(255, 255, 255, 0.04) 0 1px, transparent 1px);
+      background-size: 30px 30px, 54px 54px;
+      opacity: 0.55;
+    }
+
+    body::after {
+      background:
+        linear-gradient(115deg, transparent 0 48%, rgba(255, 255, 255, 0.05) 48% 49%, transparent 49% 100%),
+        linear-gradient(155deg, transparent 0 58%, rgba(255, 255, 255, 0.04) 58% 59%, transparent 59% 100%);
+      opacity: 0.48;
+      mix-blend-mode: screen;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      border: 0;
+      background: none;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      width: min(100%, 1180px);
+      margin: 0 auto;
+      padding: calc(20px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
+    }
+
+    .top-brand {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .brand-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 12px 28px rgba(15, 6, 44, 0.22);
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      color: #fff6d6;
+      text-transform: uppercase;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #fff7b6, #ffb041);
+      box-shadow: 0 0 0 5px rgba(255, 191, 83, 0.16);
+    }
+
+    .top-note {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-soft);
+    }
+
+    .screen {
+      display: none;
+      animation: fade-up 260ms ease;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    .hero-card,
+    .panel-card,
+    .board-card,
+    .question-card,
+    .modal-card {
+      background: linear-gradient(180deg, var(--panel-strong), var(--panel));
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-panel);
+      backdrop-filter: blur(14px);
+    }
+
+    .hero-card {
+      position: relative;
+      overflow: hidden;
+      padding: 28px 22px 30px;
+      margin-bottom: 18px;
+    }
+
+    .hero-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 16% 18%, rgba(255, 220, 110, 0.2), transparent 18%),
+        radial-gradient(circle at 82% 22%, rgba(145, 235, 255, 0.22), transparent 20%),
+        linear-gradient(140deg, rgba(255, 255, 255, 0.06), transparent 44%);
+      pointer-events: none;
+    }
+
+    .hero-layout {
+      position: relative;
+      display: grid;
+      gap: 18px;
+      z-index: 1;
+    }
+
+    .hero-copy {
+      display: grid;
+      gap: 12px;
+      max-width: 620px;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      width: fit-content;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(255, 245, 196, 0.18);
+      border: 1px solid rgba(255, 240, 196, 0.2);
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      color: #fff1ba;
+    }
+
+    .hero-copy h1,
+    .panel-title,
+    .question-heading,
+    .modal-card h2 {
+      margin: 0;
+      font-family: "Arial Rounded MT Bold", "Avenir Next Rounded", "PingFang SC", sans-serif;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+    }
+
+    .hero-copy h1 {
+      font-size: clamp(34px, 8vw, 54px);
+      line-height: 1.02;
+      color: #fffdf7;
+      text-shadow: 0 8px 18px rgba(19, 6, 53, 0.28);
+    }
+
+    .hero-copy p,
+    .panel-copy,
+    .question-note {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.7;
+      color: var(--text-soft);
+    }
+
+    .hero-orbit {
+      display: grid;
+      grid-template-columns: auto minmax(92px, 1fr) auto auto;
+      align-items: end;
+      gap: 14px;
+      min-height: 116px;
+      padding: 8px 6px 0;
+    }
+
+    .hero-bacteria {
+      width: 76px;
+      height: 76px;
+      object-fit: contain;
+      filter: drop-shadow(0 14px 16px rgba(17, 6, 52, 0.24));
+      animation: floaty 3.6s ease-in-out infinite;
+    }
+
+    .hero-bacteria:nth-child(2) {
+      width: 88px;
+      height: 88px;
+      animation-delay: 0.45s;
+    }
+
+    .hero-bacteria:nth-child(3) {
+      animation-delay: 0.9s;
+    }
+
+    .hero-bubble {
+      min-height: 116px;
+      border-radius: 26px;
+      background:
+        radial-gradient(circle at 18% 22%, rgba(255, 255, 255, 0.4), transparent 16%),
+        radial-gradient(circle at 70% 70%, rgba(255, 255, 255, 0.22), transparent 18%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04));
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-bubble::before {
+      content: "";
+      position: absolute;
+      inset: 18px;
+      border-radius: 18px;
+      border: 1px dashed rgba(255, 255, 255, 0.18);
+    }
+
+    .hero-badge {
+      align-self: end;
+      justify-self: center;
+      min-width: 108px;
+      max-width: 148px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #fff5d7;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      line-height: 1;
+      text-align: center;
+      box-shadow: 0 10px 18px rgba(28, 10, 70, 0.14);
+      backdrop-filter: blur(8px);
+      white-space: nowrap;
+      z-index: 1;
+    }
+
+    .panel-card {
+      padding: 22px 18px 18px;
+    }
+
+    .panel-head {
+      display: grid;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .panel-title {
+      font-size: clamp(26px, 6.8vw, 34px);
+      color: #fffbed;
+    }
+
+    .panel-copy strong {
+      color: #fff4c2;
+    }
+
+    .choice-grid {
+      display: grid;
+      gap: 14px;
+      margin-top: 14px;
+    }
+
+    .mode-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .size-grid {
+      grid-template-columns: repeat(var(--size-grid-columns, 3), minmax(0, 1fr));
+    }
+
+    .chooser-card {
+      overflow: hidden;
+    }
+
+    .selection-slider {
+      overflow: hidden;
+      transition: height 300ms cubic-bezier(.22, 1, .36, 1);
+    }
+
+    .selection-track {
+      display: flex;
+      align-items: flex-start;
+      width: 100%;
+      transition: transform 340ms cubic-bezier(.22, 1, .36, 1);
+      will-change: transform;
+    }
+
+    .chooser-card.is-size-step .selection-track {
+      transform: translateX(-100%);
+    }
+
+    .selection-pane {
+      min-width: 100%;
+    }
+
+    .selection-pane .choice-grid,
+    .selection-pane .selection-note {
+      margin-top: 0;
+    }
+
+    .choice-card {
+      position: relative;
+      min-height: 142px;
+      padding: 18px 16px;
+      text-align: left;
+      border-radius: 24px;
+      border: 2px solid rgba(255, 255, 255, 0.16);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.08)),
+        linear-gradient(180deg, rgba(255, 184, 79, 0.08), rgba(255, 184, 79, 0.02));
+      box-shadow: 0 16px 28px rgba(18, 7, 49, 0.18);
+      transition: transform var(--trans-fast), border-color var(--trans-fast), box-shadow var(--trans-fast), background var(--trans-fast);
+    }
+
+    .choice-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255, 230, 154, 0.42);
+      box-shadow: 0 22px 34px rgba(20, 8, 55, 0.24);
+    }
+
+    .choice-card.active {
+      border-color: rgba(255, 232, 148, 0.78);
+      background:
+        linear-gradient(180deg, rgba(255, 191, 83, 0.28), rgba(255, 168, 56, 0.2)),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.04));
+      box-shadow:
+        0 20px 34px rgba(35, 13, 73, 0.28),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+
+    .choice-card.mode-card {
+      min-height: 160px;
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      text-align: center;
+      gap: 12px;
+    }
+
+    .choice-icon {
+      width: 74px;
+      height: 58px;
+      margin: 0 auto;
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      color: #fff7d0;
+      font-size: 24px;
+      font-weight: 900;
+      box-shadow: none;
+    }
+
+    .choice-card .choice-preview {
+      display: grid;
+      grid-auto-flow: column;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      width: auto;
+      margin: 0 auto;
+      color: #fffef8;
+    }
+
+    .choice-card .choice-preview.only-number {
+      gap: 0;
+      grid-auto-flow: row;
+    }
+
+    .choice-card .preview-fraction {
+      display: inline-grid;
+      justify-items: center;
+      gap: 2px;
+      line-height: 1;
+      color: #fffef8;
+      text-shadow: 0 2px 0 rgba(88, 45, 13, 0.16);
+      min-width: 22px;
+    }
+
+    .choice-card .preview-fraction .fraction-top,
+    .choice-card .preview-fraction .fraction-bottom {
+      font-size: 16px;
+      font-weight: 900;
+      color: inherit;
+      line-height: 1;
+    }
+
+    .choice-card .preview-fraction .fraction-bar {
+      width: 22px;
+      height: 2px;
+      border-radius: 999px;
+      background: currentColor;
+    }
+
+    .choice-card .preview-pie {
+      width: 22px;
+      height: 22px;
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+      overflow: hidden;
+      border-radius: 999px;
+    }
+
+    .choice-card .preview-pie .pie-svg {
+      width: 100%;
+      height: 100%;
+      filter: none;
+      flex: 0 0 auto;
+    }
+
+    .choice-card.mode-card strong {
+      margin-bottom: 0;
+      text-align: center;
+      justify-self: center;
+    }
+
+    .choice-card strong {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 19px;
+      color: #fffdf7;
+      font-weight: 900;
+    }
+
+    .choice-card span {
+      display: block;
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--text-soft);
+    }
+
+    .choice-card.size-card {
+      min-height: 124px;
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      text-align: center;
+      padding-left: 10px;
+      padding-right: 10px;
+    }
+
+    .choice-card.size-card strong {
+      margin-bottom: 6px;
+      font-size: clamp(24px, 6vw, 32px);
+    }
+
+    .screen-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .main-btn,
+    .sub-btn,
+    .ghost-btn,
+    .chip-btn {
+      min-height: 54px;
+      padding: 0 20px;
+      border-radius: 18px;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      transition: transform var(--trans-fast), filter var(--trans-fast), box-shadow var(--trans-fast), opacity var(--trans-fast);
+    }
+
+    .main-btn {
+      background: linear-gradient(180deg, var(--orange-1), var(--orange-3));
+      color: #4b2408;
+      box-shadow: 0 16px 30px rgba(129, 53, 7, 0.28);
+    }
+
+    .main-btn:hover,
+    .sub-btn:hover,
+    .ghost-btn:hover,
+    .chip-btn:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.04);
+    }
+
+    .main-btn:disabled,
+    .sub-btn:disabled,
+    .ghost-btn:disabled {
+      opacity: 0.46;
+      transform: none;
+      filter: none;
+      box-shadow: none;
+    }
+
+    .sub-btn {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff7dd;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 12px 22px rgba(20, 8, 54, 0.16);
+    }
+
+    .ghost-btn {
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: var(--text-main);
+      box-shadow: 0 10px 18px rgba(18, 8, 46, 0.15);
+    }
+
+    .selection-note {
+      margin-top: 14px;
+      min-height: 46px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text-soft);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    .game-topbar {
+      display: flex;
+      justify-content: flex-start;
+      margin-bottom: 14px;
+    }
+
+    .game-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.24fr) minmax(280px, 0.76fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .board-card {
+      padding: 16px;
+      background: linear-gradient(180deg, rgba(191, 165, 255, 0.18), rgba(151, 101, 238, 0.14));
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+
+    .grid-board {
+      display: grid;
+      grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .grid-board.size-3 {
+      gap: 12px;
+    }
+
+    .grid-board.size-5 {
+      gap: 8px;
+    }
+
+    .grid-cell {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 24px;
+      overflow: hidden;
+      transition: transform var(--trans-fast), box-shadow var(--trans-fast), background var(--trans-fast), border-color var(--trans-fast);
+    }
+
+    .grid-board.image-board .grid-cell {
+      aspect-ratio: 0.86 / 1;
+    }
+
+    .grid-board.image-board.size-4 .grid-cell {
+      aspect-ratio: 0.82 / 1;
+    }
+
+    .grid-board.size-4 .grid-cell {
+      border-radius: 22px;
+    }
+
+    .grid-board.size-5 .grid-cell {
+      border-radius: 18px;
+    }
+
+    .grid-cell.option {
+      display: grid;
+      align-items: center;
+      justify-items: center;
+      padding: 10px 8px;
+      border: 2px solid rgba(255, 236, 179, 0.16);
+      background:
+        linear-gradient(180deg, #f7ce7f 0%, #efb96a 58%, #e7a356 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 248, 224, 0.42),
+        var(--shadow-card);
+      color: #fffefa;
+      text-shadow: 0 3px 0 rgba(96, 44, 9, 0.22);
+    }
+
+    .grid-board.image-board .grid-cell.option {
+      padding: 10px 8px 12px;
+    }
+
+    .grid-cell.option:hover {
+      transform: translateY(-2px) scale(1.01);
+    }
+
+    .grid-cell.option:active {
+      transform: translateY(0) scale(0.985);
+    }
+
+    .grid-cell.option.wrong {
+      animation: wrong-shake 430ms ease;
+      border-color: rgba(255, 212, 220, 0.8);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.3),
+        0 0 0 3px rgba(255, 116, 138, 0.24),
+        0 18px 24px rgba(99, 31, 42, 0.24);
+    }
+
+    .grid-cell.option.correct-glow {
+      border-color: rgba(255, 249, 208, 0.98);
+      background:
+        linear-gradient(180deg, #fff2b9 0%, #ffd877 58%, #ffbf52 100%);
+      color: #6b360c;
+      text-shadow: none;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.7),
+        0 0 0 4px rgba(255, 247, 170, 0.42),
+        0 0 30px rgba(255, 240, 151, 0.5);
+    }
+
+    .grid-cell.claimed {
+      background:
+        radial-gradient(circle at 22% 20%, rgba(255, 255, 255, 0.84), transparent 16%),
+        linear-gradient(180deg, var(--cream-soft), var(--cream));
+      border: 2px solid rgba(255, 225, 150, 0.5);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.65),
+        0 12px 24px rgba(31, 14, 73, 0.14);
+    }
+
+    .grid-cell.claimed.just-claimed {
+      animation: claim-pop 560ms cubic-bezier(.2, .9, .2, 1.2);
+    }
+
+    .grid-cell.claimed::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 28% 20%, rgba(255, 255, 255, 0.26), transparent 18%),
+        radial-gradient(circle at 70% 74%, rgba(255, 208, 123, 0.18), transparent 24%);
+      pointer-events: none;
+    }
+
+    .claim-body {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 9px;
+      z-index: 1;
+    }
+
+    .claim-body img {
+      width: 78%;
+      height: 78%;
+      object-fit: contain;
+      filter: drop-shadow(0 10px 12px rgba(71, 42, 131, 0.12));
+      animation: breathe 2.4s ease-in-out infinite;
+    }
+
+    .board-fraction,
+    .inline-fraction,
+    .question-fraction {
+      display: inline-grid;
+      justify-items: center;
+      gap: 3px;
+      line-height: 1;
+    }
+
+    .board-fraction .fraction-top,
+    .board-fraction .fraction-bottom {
+      font-size: clamp(18px, 4.5vw, 32px);
+      font-weight: 900;
+    }
+
+    .grid-board.size-4 .board-fraction .fraction-top,
+    .grid-board.size-4 .board-fraction .fraction-bottom {
+      font-size: clamp(16px, 4vw, 26px);
+    }
+
+    .grid-board.size-5 .board-fraction .fraction-top,
+    .grid-board.size-5 .board-fraction .fraction-bottom {
+      font-size: clamp(14px, 3.6vw, 22px);
+    }
+
+    .grid-board.image-board .board-fraction .fraction-top,
+    .grid-board.image-board .board-fraction .fraction-bottom {
+      font-size: clamp(16px, 4vw, 28px);
+    }
+
+    .grid-board.image-board.size-4 .board-fraction .fraction-top,
+    .grid-board.image-board.size-4 .board-fraction .fraction-bottom {
+      font-size: clamp(13px, 3.3vw, 20px);
+    }
+
+    .fraction-bar {
+      width: clamp(34px, 8vw, 58px);
+      height: 3px;
+      border-radius: 999px;
+      background: currentColor;
+    }
+
+    .grid-board.size-4 .fraction-bar {
+      width: clamp(30px, 7vw, 50px);
+    }
+
+    .grid-board.size-5 .fraction-bar {
+      width: clamp(24px, 5vw, 40px);
+      height: 2px;
+    }
+
+    .cell-visual {
+      display: grid;
+      justify-items: center;
+      gap: 10px;
+    }
+
+    .grid-board.image-board .cell-visual {
+      height: 100%;
+      width: 100%;
+      align-content: space-between;
+      justify-items: center;
+      gap: 6px;
+    }
+
+    .grid-board.size-4 .cell-visual {
+      gap: 8px;
+    }
+
+    .grid-board.size-5 .cell-visual {
+      gap: 6px;
+    }
+
+    .pie-wrap {
+      width: 56px;
+      height: 56px;
+      display: grid;
+      place-items: center;
+    }
+
+    .grid-board.image-board .pie-wrap {
+      width: 50px;
+      height: 50px;
+      align-self: end;
+    }
+
+    .grid-board.size-4 .pie-wrap {
+      width: 48px;
+      height: 48px;
+    }
+
+    .grid-board.image-board.size-4 .pie-wrap {
+      width: 32px;
+      height: 32px;
+    }
+
+    .grid-board.image-board.size-4 .grid-cell.option {
+      padding: 8px 6px 10px;
+    }
+
+    .grid-board.image-board.size-4 .cell-visual {
+      gap: 4px;
+    }
+
+    .grid-board.image-board.size-4 .fraction-bar {
+      width: 24px;
+      height: 2px;
+    }
+
+    .grid-board.size-5 .pie-wrap {
+      width: 40px;
+      height: 40px;
+    }
+
+    .pie-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      filter: drop-shadow(0 6px 10px rgba(85, 35, 5, 0.16));
+    }
+
+    .question-card {
+      padding: 18px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .question-heading {
+      font-size: clamp(24px, 5.5vw, 30px);
+      color: #fffcef;
+    }
+
+    .target-panel {
+      position: relative;
+      padding: 20px 18px 18px;
+      border-radius: 26px;
+      background:
+        radial-gradient(circle at 20% 16%, rgba(255, 255, 255, 0.34), transparent 16%),
+        linear-gradient(180deg, rgba(255, 191, 83, 0.26), rgba(255, 162, 52, 0.18));
+      border: 1px solid rgba(255, 238, 186, 0.28);
+      box-shadow: 0 16px 28px rgba(21, 8, 57, 0.18);
+      overflow: hidden;
+    }
+
+    .target-panel::after {
+      content: "";
+      position: absolute;
+      inset: 12px;
+      border-radius: 18px;
+      border: 1px dashed rgba(255, 251, 226, 0.18);
+      pointer-events: none;
+    }
+
+    .target-label {
+      margin: 0 0 12px;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      color: rgba(75, 36, 8, 0.88);
+      text-transform: uppercase;
+    }
+
+    .target-visual {
+      display: grid;
+      justify-items: center;
+      gap: 14px;
+      min-height: 180px;
+      align-content: center;
+      color: var(--navy);
+    }
+
+    .target-visual.image-mode {
+      grid-template-columns: minmax(64px, auto) minmax(88px, auto);
+      justify-content: center;
+      align-items: center;
+      column-gap: 20px;
+    }
+
+    .question-fraction .fraction-top,
+    .question-fraction .fraction-bottom {
+      font-size: clamp(30px, 8vw, 44px);
+      font-weight: 900;
+    }
+
+    .question-fraction .fraction-bar {
+      width: clamp(48px, 12vw, 72px);
+      height: 4px;
+    }
+
+    .target-pie {
+      width: clamp(88px, 28vw, 132px);
+      height: clamp(88px, 28vw, 132px);
+      display: grid;
+      place-items: center;
+    }
+
+    .target-visual.image-mode .question-fraction {
+      justify-self: end;
+    }
+
+    .target-visual.image-mode .target-pie {
+      justify-self: start;
+    }
+
+    .inline-fraction {
+      vertical-align: middle;
+      margin: 0 3px;
+    }
+
+    .inline-fraction .fraction-top,
+    .inline-fraction .fraction-bottom {
+      font-size: 18px;
+      font-weight: 900;
+    }
+
+    .inline-fraction .fraction-bar {
+      width: 26px;
+      height: 2px;
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      place-items: center;
+      padding: 18px;
+      background: rgba(20, 10, 47, 0.6);
+      backdrop-filter: blur(10px);
+      z-index: 20;
+    }
+
+    .modal.show {
+      display: grid;
+    }
+
+    .modal-card {
+      width: min(100%, 420px);
+      padding: 24px 20px 20px;
+      text-align: center;
+    }
+
+    .modal-card h2 {
+      font-size: clamp(28px, 8vw, 36px);
+      color: #fffbed;
+      margin-bottom: 10px;
+    }
+
+    .modal-card p {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.7;
+      color: var(--text-soft);
+    }
+
+    .modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @keyframes fade-up {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes claim-pop {
+      0% {
+        transform: scale(0.72);
+      }
+      56% {
+        transform: scale(1.08);
+      }
+      100% {
+        transform: scale(1);
+      }
+    }
+
+    @keyframes breathe {
+      0%,
+      100% {
+        transform: scale(1);
+      }
+      50% {
+        transform: scale(1.035);
+      }
+    }
+
+    @keyframes wrong-shake {
+      0%,
+      100% {
+        transform: translateX(0);
+      }
+      20% {
+        transform: translateX(-4px);
+      }
+      40% {
+        transform: translateX(4px);
+      }
+      60% {
+        transform: translateX(-3px);
+      }
+      80% {
+        transform: translateX(3px);
+      }
+    }
+
+    @keyframes floaty {
+      0%,
+      100% {
+        transform: translateY(0) rotate(0deg);
+      }
+      50% {
+        transform: translateY(-8px) rotate(-4deg);
+      }
+    }
+
+    @media (max-width: 980px) {
+      .game-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .question-card {
+        order: 2;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .top-brand {
+        align-items: start;
+        flex-direction: column;
+      }
+
+      .size-grid,
+      .modal-actions {
+        grid-template-columns: 1fr;
+      }
+
+      .screen-actions {
+        flex-direction: column;
+      }
+
+      .screen-actions .main-btn,
+      .screen-actions .sub-btn {
+        width: 100%;
+      }
+
+      .hero-orbit {
+        min-height: unset;
+        align-items: center;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .app-shell {
+        padding-left: 12px;
+        padding-right: 12px;
+      }
+
+      .hero-card,
+      .panel-card,
+      .board-card,
+      .question-card,
+      .modal-card {
+        border-radius: 24px;
+      }
+
+      .hero-card {
+        padding: 24px 18px 24px;
+      }
+
+      .panel-card,
+      .board-card,
+      .question-card {
+        padding-left: 14px;
+        padding-right: 14px;
+      }
+
+      .choice-card {
+        min-height: 128px;
+        border-radius: 20px;
+      }
+
+      .grid-cell.option {
+        padding: 8px 6px;
+      }
+
+      .grid-board.image-board .grid-cell.option {
+        padding: 8px 6px 10px;
+      }
+
+      .hero-orbit {
+        grid-template-columns: auto auto auto;
+        justify-content: space-between;
+      }
+
+      .hero-bubble {
+        display: none;
+      }
+
+      .hero-badge {
+        grid-column: 1 / -1;
+        justify-self: center;
+        order: -1;
+        margin-bottom: 4px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <section class="screen active" id="screenHome" aria-label="首页">
+      <div class="hero-card">
+        <div class="hero-layout">
+          <div class="hero-copy">
+            <span class="hero-eyebrow">等比分数挑战</span>
+            <h1>选出和目标分数相等的卡片</h1>
+            <p>每答对一题，就会有一只小细菌占领一个格子。答错 5 次就会失败，全部占满就挑战成功。</p>
+          </div>
+          <div class="hero-orbit">
+            <img class="hero-bacteria" id="heroBacteriaA" alt="" src="">
+            <div class="hero-bubble" aria-hidden="true"></div>
+            <div class="hero-badge">找出等比分数</div>
+            <img class="hero-bacteria" id="heroBacteriaB" alt="" src="">
+            <img class="hero-bacteria" id="heroBacteriaC" alt="" src="">
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-card chooser-card" id="chooserCard">
+        <div class="panel-head">
+          <h2 class="panel-title" id="chooserTitle">选择模式</h2>
+        </div>
+        <div class="selection-slider" aria-live="polite">
+          <div class="selection-track" id="selectionTrack">
+            <div class="selection-pane" aria-label="模式选择面板">
+              <div class="choice-grid mode-grid" id="modeGrid" role="radiogroup" aria-label="选择模式"></div>
+            </div>
+            <div class="selection-pane" aria-label="网格选择面板">
+              <div class="choice-grid size-grid" id="sizeGrid" role="radiogroup" aria-label="选择网格数量"></div>
+            </div>
+          </div>
+        </div>
+        <div class="screen-actions">
+          <button class="sub-btn" id="backStepBtn" type="button" hidden>上一步</button>
+          <button class="main-btn" id="chooserActionBtn" type="button">下一步</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="screen" id="screenGame" aria-label="游戏页">
+      <div class="game-topbar">
+        <button class="ghost-btn" id="homeFromGameBtn" type="button">返回首页</button>
+      </div>
+
+      <div class="game-layout">
+        <div class="board-card">
+          <div class="grid-board size-3" id="gridBoard" style="--grid-columns: 3;" role="grid" aria-label="分数网格"></div>
+        </div>
+
+        <div class="question-card">
+          <div>
+            <h2 class="question-heading">请找出和它相等的分数</h2>
+          </div>
+
+          <div class="target-panel">
+            <p class="target-label">当前目标</p>
+            <div class="target-visual" id="questionTarget"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="modal" id="resultModal" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <h2 id="modalTitle">挑战成功</h2>
+      <p id="modalText">全部格子都被小细菌占领啦。</p>
+      <div class="modal-actions">
+        <button class="main-btn" id="continueBtn" type="button">继续游戏</button>
+        <button class="sub-btn" id="returnHomeBtn" type="button">返回首页</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const BACTERIA_URLS = [
+      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/9a33cf1884f7a0625ab3c432ec145492.png",
+      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/71148b815aa2b680d62bb37de35b639c.png",
+      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/e024daa4dc7a823bee9c4336ce3baabb.png",
+      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/7a6010c0b77f16bd927273ad205059fb.png",
+      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/1f95ca3c22b47f09cc4df95bde430b36.png",
+      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/47d6849a9ee573f710d851a0b19cbbca.png",
+      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/b4a9d2d5017a276870e331f0b798d7ff.png",
+      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/961dc21ffc34fc69a8b9585157781ab2.png",
+      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/b109754523b95d031a2274e26b94653e.png",
+      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/2b6f4afb9cc2677cf9e43a0572747cff.png",
+      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/0cb4362c36ce4b53959c724f29ae767e.png",
+      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/ce0a4d9e0d48df8d316f36989605c6dc.png",
+      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/16124657dfad843f88cd5645042e275c.png",
+      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/245e699be2f4812d3f65f4e0d2ab09d5.png",
+      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/53e56e71dda072d16910318a70cd1a19.png",
+      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/b27300feb4d8d901f2f2a0c1de62870a.png",
+      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/f5a893139879a5d689f466156c0c3144.png",
+      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/203fda3bf25ab951bf7e7eed18b4338a.png",
+      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/5952f2c68a78b57843c92e2d648da7f6.png",
+      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/b1c6822d04361c16b5f7610da8857707.png",
+      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/dfcb1380a2952af3cafd18d71bc84a9b.png",
+      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/6ebe79b5141b309d89ce5d57a2040846.png",
+      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/682acb069df29a33398752df4432cf64.png",
+      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/d203e692bf3754520ce1b59793fa8f31.png",
+      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/43c448f76eec342085780e23889160be.png"
+    ];
+
+    const MODE_CONFIG = {
+      image: {
+        key: "image",
+        title: "数字和图",
+        short: "数字和图",
+        copy: "会显示分数和饼图，帮助观察每个分数表示的大小。",
+        allowSizes: [3, 4],
+        allowedDenominators: [2, 3, 4, 5, 6, 8, 10, 12]
+      },
+      number: {
+        key: "number",
+        title: "只有数字",
+        short: "只有数字",
+        copy: "只显示分数，更适合做 5x5 大网格挑战。",
+        allowSizes: [3, 4, 5],
+        allowedDenominators: [2, 3, 4, 5, 6, 8, 9, 10, 12, 14, 15, 16, 18],
+        displayDenominators: [2, 3, 4, 5, 6, 8, 9, 10, 12, 14, 15, 16, 18, 20, 21, 24, 27, 28, 30]
+      }
+    };
+
+    const state = {
+      screen: "home",
+      chooserStep: "mode",
+      selection: {
+        mode: "image",
+        size: 3
+      },
+      config: {
+        mode: "image",
+        size: 3
+      },
+      round: null,
+      mistakes: 0,
+      busy: false,
+      wrongId: null,
+      revealCorrectId: null,
+      modalMode: null
+    };
+
+    const elements = {
+      heroA: document.getElementById("heroBacteriaA"),
+      heroB: document.getElementById("heroBacteriaB"),
+      heroC: document.getElementById("heroBacteriaC"),
+      screenHome: document.getElementById("screenHome"),
+      screenGame: document.getElementById("screenGame"),
+      chooserCard: document.getElementById("chooserCard"),
+      chooserTitle: document.getElementById("chooserTitle"),
+      selectionSlider: document.querySelector(".selection-slider"),
+      selectionTrack: document.getElementById("selectionTrack"),
+      modeGrid: document.getElementById("modeGrid"),
+      sizeGrid: document.getElementById("sizeGrid"),
+      chooserActionBtn: document.getElementById("chooserActionBtn"),
+      backStepBtn: document.getElementById("backStepBtn"),
+      homeFromGameBtn: document.getElementById("homeFromGameBtn"),
+      gridBoard: document.getElementById("gridBoard"),
+      questionTarget: document.getElementById("questionTarget"),
+      resultModal: document.getElementById("resultModal"),
+      modalTitle: document.getElementById("modalTitle"),
+      modalText: document.getElementById("modalText"),
+      continueBtn: document.getElementById("continueBtn"),
+      returnHomeBtn: document.getElementById("returnHomeBtn")
+    };
+
+    function shuffle(items) {
+      const list = [...items];
+      for (let i = list.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [list[i], list[j]] = [list[j], list[i]];
+      }
+      return list;
+    }
+
+    function randomFrom(items) {
+      return items[Math.floor(Math.random() * items.length)];
+    }
+
+    function gcd(a, b) {
+      let x = Math.abs(a);
+      let y = Math.abs(b);
+      while (y) {
+        const temp = x % y;
+        x = y;
+        y = temp;
+      }
+      return x || 1;
+    }
+
+    function simplifyFraction(num, den) {
+      const divisor = gcd(num, den);
+      return { num: num / divisor, den: den / divisor };
+    }
+
+    function fractionKey(frac) {
+      return `${frac.num}/${frac.den}`;
+    }
+
+    function fractionText(frac) {
+      return `${frac.num}/${frac.den}`;
+    }
+
+    function sizeLabel(size) {
+      return `${size} × ${size}`;
+    }
+
+    function totalCellCount() {
+      return state.config.size * state.config.size;
+    }
+
+    function buildReducedCandidates(allowedDenominators) {
+      const map = new Map();
+      allowedDenominators.forEach((den) => {
+        for (let num = 1; num < den; num += 1) {
+          if (gcd(num, den) !== 1) continue;
+          const frac = { num, den };
+          map.set(fractionKey(frac), frac);
+        }
+      });
+      return [...map.values()];
+    }
+
+    function difficultyScore(frac) {
+      const density = Math.abs((frac.den / 2) - frac.num);
+      return frac.den * 12 + density * 5 + frac.num;
+    }
+
+    function candidateSubset(mode, size) {
+      const config = MODE_CONFIG[mode];
+      const candidates = buildReducedCandidates(config.allowedDenominators).sort((a, b) => {
+        return difficultyScore(a) - difficultyScore(b);
+      });
+
+      let primary = candidates;
+      if (size === 3) {
+        const denLimit = mode === "image" ? 6 : 8;
+        primary = candidates.filter((frac) => frac.den <= denLimit);
+      } else if (size === 4) {
+        const denLimit = mode === "image" ? 10 : 14;
+        primary = candidates.filter((frac) => frac.den <= denLimit);
+      }
+
+      if (primary.length < size * size) {
+        primary = candidates;
+      }
+
+      const primaryKeys = new Set(primary.map(fractionKey));
+      const secondary = candidates.filter((frac) => !primaryKeys.has(fractionKey(frac)));
+      return [...shuffle(primary), ...shuffle(secondary)];
+    }
+
+    function displayFormsForReduced(reduced, allowedDenominators) {
+      return allowedDenominators
+        .filter((den) => den % reduced.den === 0)
+        .map((den) => {
+          const multiplier = den / reduced.den;
+          return {
+            num: reduced.num * multiplier,
+            den,
+            multiplier
+          };
+        })
+        .filter((frac) => frac.num > 0 && frac.num < frac.den);
+    }
+
+    function pickDisplayPair(reduced, displayDenominators) {
+      const forms = shuffle(displayFormsForReduced(reduced, displayDenominators));
+      if (forms.length === 0) {
+        return {
+          card: reduced,
+          target: reduced
+        };
+      }
+
+      const fancyForms = forms.filter((item) => item.multiplier > 1);
+      const card = fancyForms[0] || forms[0];
+      const target = forms.find((item) => item.num !== card.num || item.den !== card.den) || card;
+      return { card, target };
+    }
+
+    function buildRound(mode, size) {
+      const count = size * size;
+      const config = MODE_CONFIG[mode];
+      const displayDenominators = config.displayDenominators || config.allowedDenominators;
+      const chosenReduced = candidateSubset(mode, size).slice(0, count);
+      const cells = chosenReduced.map((reduced, index) => {
+        const pair = pickDisplayPair(reduced, displayDenominators);
+        return {
+          id: `cell-${index + 1}`,
+          reduced,
+          card: pair.card,
+          target: pair.target,
+          claimed: false,
+          justClaimed: false,
+          bacteriaUrl: "",
+          questionOrderSeed: Math.random()
+        };
+      });
+
+      const shuffledCells = shuffle(cells);
+      return {
+        cells: shuffledCells,
+        queue: shuffle(shuffledCells.map((cell) => cell.id)),
+        currentId: null,
+        bacteriaDeck: shuffle(BACTERIA_URLS).slice(0, count)
+      };
+    }
+
+    function getCellById(id) {
+      if (!state.round) return null;
+      return state.round.cells.find((cell) => cell.id === id) || null;
+    }
+
+    function claimedCount() {
+      if (!state.round) return 0;
+      return state.round.cells.filter((cell) => cell.claimed).length;
+    }
+
+    function updateScreens() {
+      elements.screenHome.classList.toggle("active", state.screen === "home");
+      elements.screenGame.classList.toggle("active", state.screen === "game");
+    }
+
+    function updateChooserUI() {
+      const isSizeStep = state.chooserStep === "size";
+      elements.chooserCard.classList.toggle("is-size-step", isSizeStep);
+      elements.chooserTitle.textContent = isSizeStep ? "选择网格数量" : "选择模式";
+      elements.chooserActionBtn.textContent = isSizeStep ? "开始游戏" : "下一步";
+      elements.backStepBtn.hidden = !isSizeStep;
+      syncSelectionSliderHeight();
+    }
+
+    function syncSelectionSliderHeight() {
+      if (!elements.selectionTrack || !elements.selectionSlider) return;
+      const panes = elements.selectionTrack.querySelectorAll(".selection-pane");
+      const index = state.chooserStep === "size" ? 1 : 0;
+      const activePane = panes[index];
+      if (!activePane) return;
+      elements.selectionSlider.style.height = `${activePane.offsetHeight}px`;
+    }
+
+    function setScreen(screen) {
+      state.screen = screen;
+      updateScreens();
+    }
+
+    function updateHomeHero() {
+      elements.heroA.src = BACTERIA_URLS[0];
+      elements.heroB.src = BACTERIA_URLS[5];
+      elements.heroC.src = BACTERIA_URLS[11];
+    }
+
+    function renderModeOptions() {
+      elements.modeGrid.innerHTML = Object.values(MODE_CONFIG).map((mode) => {
+        const active = state.selection.mode === mode.key;
+        return `
+          <button
+            type="button"
+            class="choice-card mode-card ${active ? "active" : ""}"
+            data-mode="${mode.key}"
+            role="radio"
+            aria-checked="${active ? "true" : "false"}"
+          >
+            <span class="choice-icon" aria-hidden="true">${renderModePreview(mode.key)}</span>
+            <strong>${mode.title}</strong>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function renderModePreview(modeKey) {
+      if (modeKey === "image") {
+        return `
+          <span class="choice-preview">
+            ${fractionMarkup({ num: 1, den: 2 }, "preview-fraction")}
+            <span class="preview-pie">${pieMarkup({ num: 1, den: 2 }, "preview-pie-svg")}</span>
+          </span>
+        `;
+      }
+
+      return `
+        <span class="choice-preview only-number">
+          ${fractionMarkup({ num: 3, den: 4 }, "preview-fraction")}
+        </span>
+      `;
+    }
+
+    function renderSizeOptions() {
+      const modeConfig = MODE_CONFIG[state.selection.mode];
+      if (!modeConfig.allowSizes.includes(state.selection.size)) {
+        state.selection.size = modeConfig.allowSizes[0];
+      }
+
+      elements.sizeGrid.style.setProperty("--size-grid-columns", String(modeConfig.allowSizes.length));
+      elements.sizeGrid.innerHTML = modeConfig.allowSizes.map((size) => {
+        const active = state.selection.size === size;
+        const labels = {
+          3: "轻松开场",
+          4: "标准挑战",
+          5: "高阶闯关"
+        };
+        return `
+          <button
+            type="button"
+            class="choice-card size-card ${active ? "active" : ""}"
+            data-size="${size}"
+            role="radio"
+            aria-checked="${active ? "true" : "false"}"
+          >
+            <strong>${sizeLabel(size)}</strong>
+            <span>${labels[size]}</span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function polarToCartesian(cx, cy, radius, angle) {
+      return {
+        x: cx + radius * Math.cos(angle),
+        y: cy + radius * Math.sin(angle)
+      };
+    }
+
+    function sectorPath(cx, cy, radius, startAngle, endAngle) {
+      const start = polarToCartesian(cx, cy, radius, startAngle);
+      const end = polarToCartesian(cx, cy, radius, endAngle);
+      const largeArcFlag = endAngle - startAngle > Math.PI ? 1 : 0;
+      return [
+        `M ${cx} ${cy}`,
+        `L ${start.x} ${start.y}`,
+        `A ${radius} ${radius} 0 ${largeArcFlag} 1 ${end.x} ${end.y}`,
+        "Z"
+      ].join(" ");
+    }
+
+    function pieMarkup(frac, className = "") {
+      const sizeClass = className ? ` ${className}` : "";
+      const highlight = "#ff9c2f";
+      const secondary = "#fff8d8";
+      const border = "rgba(69, 41, 13, 0.25)";
+      const parts = [];
+      const step = (Math.PI * 2) / frac.den;
+      const startAngle = -Math.PI / 2;
+
+      for (let index = 0; index < frac.den; index += 1) {
+        const path = sectorPath(50, 50, 38, startAngle + step * index, startAngle + step * (index + 1));
+        parts.push(
+          `<path d="${path}" fill="${index < frac.num ? highlight : secondary}" stroke="${border}" stroke-width="1.6"></path>`
+        );
+      }
+
+      parts.push('<circle cx="50" cy="50" r="38" fill="none" stroke="rgba(67, 40, 12, 0.38)" stroke-width="2.2"></circle>');
+
+      return `
+        <svg class="pie-svg${sizeClass}" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+          ${parts.join("")}
+        </svg>
+      `;
+    }
+
+    function fractionMarkup(frac, className) {
+      return `
+        <span class="${className}">
+          <span class="fraction-top">${frac.num}</span>
+          <span class="fraction-bar"></span>
+          <span class="fraction-bottom">${frac.den}</span>
+        </span>
+      `;
+    }
+
+    function inlineFractionMarkup(frac) {
+      return fractionMarkup(frac, "inline-fraction");
+    }
+
+    function renderCardInner(cell) {
+      const pieces = [
+        fractionMarkup(cell.card, "board-fraction")
+      ];
+
+      if (state.config.mode === "image") {
+        pieces.push(`<span class="pie-wrap">${pieMarkup(cell.card)}</span>`);
+      }
+
+      return `<span class="cell-visual">${pieces.join("")}</span>`;
+    }
+
+    function renderClaimedCell(cell) {
+      return `
+        <div class="grid-cell claimed ${cell.justClaimed ? "just-claimed" : ""}" aria-label="已完成">
+          <div class="claim-body">
+            <img src="${cell.bacteriaUrl}" alt="小细菌占位图">
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBoard() {
+      if (!state.round) {
+        elements.gridBoard.innerHTML = "";
+        return;
+      }
+
+      elements.gridBoard.style.setProperty("--grid-columns", String(state.config.size));
+      elements.gridBoard.className = `grid-board size-${state.config.size} ${state.config.mode === "image" ? "image-board" : "number-board"}`;
+      elements.gridBoard.setAttribute("aria-label", `${sizeLabel(state.config.size)} 分数网格`);
+
+      elements.gridBoard.innerHTML = state.round.cells.map((cell) => {
+        if (cell.claimed) {
+          return renderClaimedCell(cell);
+        }
+
+        const classes = [
+          "grid-cell",
+          "option",
+          state.wrongId === cell.id ? "wrong" : "",
+          state.revealCorrectId === cell.id ? "correct-glow" : ""
+        ].filter(Boolean).join(" ");
+
+        return `
+          <button
+            type="button"
+            class="${classes}"
+            data-cell-id="${cell.id}"
+            aria-label="${fractionText(cell.card)}"
+          >
+            ${renderCardInner(cell)}
+          </button>
+        `;
+      }).join("");
+    }
+
+    function renderQuestion() {
+      if (!state.round || !state.round.currentId) {
+        elements.questionTarget.innerHTML = "";
+        return;
+      }
+
+      const current = getCellById(state.round.currentId);
+      if (!current) return;
+
+      const imageMode = state.config.mode === "image";
+      elements.questionTarget.className = `target-visual ${imageMode ? "image-mode" : "number-mode"}`;
+      elements.questionTarget.innerHTML = `
+        ${fractionMarkup(current.target, "question-fraction")}
+        ${imageMode ? `<div class="target-pie">${pieMarkup(current.target)}</div>` : ""}
+      `;
+    }
+
+    function openModal(mode) {
+      state.modalMode = mode;
+      elements.resultModal.classList.add("show");
+      elements.resultModal.setAttribute("aria-hidden", "false");
+
+      if (mode === "win") {
+        elements.modalTitle.textContent = "挑战成功";
+        elements.modalText.textContent = "所有格子都被小细菌占领啦，继续来一局新的挑战吧。";
+      } else {
+        elements.modalTitle.textContent = "挑战失败";
+        elements.modalText.textContent = "已经累计 5 次失误了，重新开始一局再试试。";
+      }
+    }
+
+    function closeModal() {
+      state.modalMode = null;
+      elements.resultModal.classList.remove("show");
+      elements.resultModal.setAttribute("aria-hidden", "true");
+    }
+
+    function startRound() {
+      state.mistakes = 0;
+      state.wrongId = null;
+      state.revealCorrectId = null;
+      state.busy = false;
+      state.round = buildRound(state.config.mode, state.config.size);
+      closeModal();
+      setScreen("game");
+      advanceQuestion(false);
+      renderAll();
+    }
+
+    function moveToSizeStep() {
+      state.chooserStep = "size";
+      renderSizeOptions();
+      updateChooserUI();
+    }
+
+    function moveToModeStep() {
+      state.chooserStep = "mode";
+      updateChooserUI();
+    }
+
+    function goHome() {
+      state.busy = false;
+      state.wrongId = null;
+      state.revealCorrectId = null;
+      state.round = null;
+      state.chooserStep = "mode";
+      closeModal();
+      setScreen("home");
+      updateChooserUI();
+      renderModeOptions();
+      renderSizeOptions();
+    }
+
+    function advanceQuestion(requeueCurrent) {
+      if (!state.round) return;
+      const currentId = state.round.currentId;
+      if (requeueCurrent && currentId) {
+        state.round.queue.push(currentId);
+      }
+
+      state.round.currentId = state.round.queue.shift() || null;
+
+      if (!state.round.currentId) {
+        renderAll();
+        openModal("win");
+        return;
+      }
+
+      renderQuestion();
+    }
+
+    function markClaimAnimation(cell) {
+      cell.justClaimed = true;
+      window.setTimeout(() => {
+        cell.justClaimed = false;
+        renderBoard();
+      }, 560);
+    }
+
+    function handleCorrect(cell) {
+      state.busy = true;
+      state.wrongId = null;
+      state.revealCorrectId = null;
+      cell.claimed = true;
+      cell.bacteriaUrl = state.round.bacteriaDeck.shift() || randomFrom(BACTERIA_URLS);
+      markClaimAnimation(cell);
+
+      renderBoard();
+
+      window.setTimeout(() => {
+        if (!state.round) return;
+        state.busy = false;
+        advanceQuestion(false);
+        renderAll();
+      }, 960);
+    }
+
+    function handleWrong(clickedCell, correctCell) {
+      state.busy = true;
+      state.mistakes += 1;
+      state.wrongId = clickedCell.id;
+      state.revealCorrectId = correctCell.id;
+      renderBoard();
+
+      window.setTimeout(() => {
+        if (!state.round) return;
+        state.wrongId = null;
+        state.revealCorrectId = null;
+
+        if (state.mistakes >= 5) {
+          state.busy = false;
+          renderBoard();
+          openModal("lose");
+          return;
+        }
+
+        state.busy = false;
+        advanceQuestion(true);
+        renderAll();
+      }, 1500);
+    }
+
+    function onCellClick(cellId) {
+      if (state.busy || !state.round || !state.round.currentId) return;
+      const clickedCell = getCellById(cellId);
+      const correctCell = getCellById(state.round.currentId);
+      if (!clickedCell || !correctCell || clickedCell.claimed) return;
+
+      if (clickedCell.id === correctCell.id) {
+        handleCorrect(clickedCell);
+      } else {
+        handleWrong(clickedCell, correctCell);
+      }
+    }
+
+    function renderAll() {
+      updateChooserUI();
+      renderModeOptions();
+      renderSizeOptions();
+      renderBoard();
+      renderQuestion();
+      syncSelectionSliderHeight();
+    }
+
+    elements.modeGrid.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-mode]");
+      if (!button) return;
+      state.selection.mode = button.dataset.mode;
+      renderModeOptions();
+      renderSizeOptions();
+    });
+
+    elements.sizeGrid.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-size]");
+      if (!button) return;
+      state.selection.size = Number(button.dataset.size);
+      renderSizeOptions();
+    });
+
+    elements.gridBoard.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-cell-id]");
+      if (!button) return;
+      onCellClick(button.dataset.cellId);
+    });
+
+    elements.chooserActionBtn.addEventListener("click", () => {
+      if (state.chooserStep === "mode") {
+        moveToSizeStep();
+        return;
+      }
+
+      state.config = {
+        mode: state.selection.mode,
+        size: state.selection.size
+      };
+      startRound();
+    });
+
+    elements.backStepBtn.addEventListener("click", () => {
+      moveToModeStep();
+    });
+
+    elements.homeFromGameBtn.addEventListener("click", () => {
+      goHome();
+    });
+
+    elements.continueBtn.addEventListener("click", () => {
+      startRound();
+    });
+
+    elements.returnHomeBtn.addEventListener("click", () => {
+      goHome();
+    });
+
+    window.addEventListener("resize", () => {
+      syncSelectionSliderHeight();
+    });
+
+    updateHomeHero();
+    renderAll();
+  </script>
+</body>
+</html>
