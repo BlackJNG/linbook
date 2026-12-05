@@ -1,5 +1,5 @@
 // 布克 AI Service Worker —— 离线缓存核心资源
-const CACHE = 'bukai-v5';
+const CACHE = 'bukai-v6';
 const ASSETS = [
   './',
   './index.html',

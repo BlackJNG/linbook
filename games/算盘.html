@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>传统算盘教学</title>
+    <style>
+        :root {
+            --wood-primary: #8d5e2f;
+            --wood-dark: #5c3a1e;
+            --wood-light: #b58b5e;
+            --bg-color: #fdfbf7;
+            --highlight: #e74c3c;
+            --accent: #8d5e2e;
+            --text-main: #2c3e50;
+        }
+
+        * {
+            box-sizing: border-box;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: "KaiTi", "楷体", "STKaiti", serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        header {
+            width: 100%;
+            padding: 10px 20px;
+            background: var(--wood-dark);
+            color: #fff;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            z-index: 10;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 1.2rem;
+            font-weight: normal;
+        }
+
+        /* 读写数展示区域 */
+        #read-write-display {
+            width: 95%;
+            max-width: 600px;
+            background: #fff;
+            margin: 10px auto;
+            padding: 10px 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-between;
+            /* flex-direction: column; */
+            gap: 5px;
+            border-left: 5px solid var(--accent);
+            transition: all 0.3s ease;
+        }
+
+        .rw-row {
+            display: flex;
+            align-items: baseline;
+            font-size: 18px;
+        }
+
+        .rw-label {
+            font-weight: bold;
+            color: #7f8c8d;
+            margin-right: 10px;
+            min-width: 60px;
+        }
+
+        .rw-value {
+            font-size: 22px;
+            color: var(--text-main);
+            font-family: Arial, sans-serif;
+        }
+
+        .rw-value.chinese {
+            font-family: "KaiTi", "楷体", serif;
+            color: var(--wood-dark);
+        }
+
+        /* Canvas Area */
+        #canvas-container {
+            position: relative;
+            margin: 10px 0;
+            flex-shrink: 0;
+        }
+
+        canvas {
+            background: radial-gradient(circle, #f5e6d3 0%, #e6d0b3 100%);
+            border-radius: 4px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            cursor: pointer;
+        }
+
+        /* Overlays */
+        .label-overlay {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.95);
+            border: 2px solid var(--highlight);
+            color: var(--highlight);
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: bold;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s;
+            transform: translate(-50%, -50%);
+            z-index: 5;
+        }
+
+        .label-overlay.active {
+            opacity: 1;
+        }
+
+        /* Controls */
+        #controls {
+            flex: 1;
+            width: 100%;
+            max-width: 600px;
+            padding: 0 15px 20px;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+
+        .tabs {
+            display: flex;
+            justify-content: center;
+            margin: 10px 0;
+            background: #eee;
+            border-radius: 20px;
+            padding: 3px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 8px 0;
+            border: none;
+            background: transparent;
+            border-radius: 17px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .tab-btn.active {
+            background: var(--wood-primary);
+            color: white;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .panel {
+            display: none;
+        }
+
+        .panel.active {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        .btn {
+            background: var(--wood-primary);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            font-size: 16px;
+            margin: 5px;
+            cursor: pointer;
+        }
+
+        .btn-secondary {
+            background: var(--wood-light);
+            color: #fff;
+        }
+
+        .btn-action {
+            background: var(--accent);
+        }
+
+        input[type="number"] {
+            padding: 8px;
+            font-size: 18px;
+            width: 140px;
+            text-align: center;
+            border: 2px solid var(--wood-light);
+            border-radius: 5px;
+        }
+
+        .feedback {
+            margin-top: 10px;
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        .feedback.correct {
+            color: #27ae60;
+        }
+
+        .feedback.wrong {
+            color: #c0392b;
+        }
+
+        /* Place Values */
+        #place-values {
+            display: flex;
+            justify-content: space-around;
+            width: 100%;
+            height: 45px;
+            padding: 0 10px;
+            font-size: 12px;
+            color: #666;
+            position: absolute;
+            /* bottom: -20px; */
+            left: 0;
+        }
+
+        #place-values span {
+            width: 14.28%;
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>传统算盘：读数与写数</h1>
+    </header>
+
+
+
+    <div id="canvas-container">
+        <canvas id="abacusCanvas"></canvas>
+        <div class="label-overlay" style="top: 1%; left: 10%;">框</div>
+        <div class="label-overlay" style="top: 37%; left: 90%;">梁</div>
+        <div class="label-overlay" style="top: 50%; left: 37%;">档</div>
+        <div class="label-overlay" style="top: 18%; left: 50%;">上珠(每颗代表5,共2颗)<br>顶珠就是上珠的第一颗
+    </div>
+        <div class="label-overlay" style="top: 75%; left: 50%;">下珠(每颗代表1,共5颗)<br>底珠就是下珠的最下面的一颗颗
+    </div>
+
+        <div id="place-values"></div>
+    </div>
+
+    <div id="controls">
+        <div class="tabs">
+            <button class="tab-btn active" onclick="app.setMode('tutorial')">教学演示</button>
+            <button class="tab-btn" onclick="app.setMode('practice')">闯关练习</button>
+        </div>
+
+        <div id="panel-tutorial" class="panel active" style="text-align:center;">
+            <div style="margin: 10px 0;">
+                <button class="btn btn-secondary" onclick="app.toggleStructureLabels()">认识结构</button>
+                <button class="btn btn-secondary" onclick="app.resetAbacus()">清空算盘</button>
+            </div>
+            <div
+                style="background:#fff; padding:8px; border-radius:8px; display: flex; justify-content: center; align-items: center;">
+                <label>输入数字演示：</label>
+                <input type="number" id="demo-input" placeholder="如 531">
+                <button class="btn" onclick="app.runDemo()">演示拨珠</button>
+            </div>
+            <div id="read-write-display">
+                <div class="rw-row">
+                    <span class="rw-label">读作：</span>
+                    <span class="rw-value chinese" id="display-reading">零</span>
+                </div>
+                <div class="rw-row">
+                    <span class="rw-label">写作：</span>
+                    <span class="rw-value" id="display-writing">0</span>
+                </div>
+            </div>
+            <div style="text-align: left; font-size: 14px; color: #666; line-height: 1.5; margin-bottom: 10px;">
+                说明：上珠每颗代表5（共2颗），下珠每颗代表1（共5颗）。
+                观察上方“读作”与“写作”的变化。
+            </div>
+            <div>
+                <h1>算盘歌谣</h1>
+                长长方方一座房,四边框来中间梁。<br>
+            上珠下珠穿成串,中间棍棍叫做档。<br>
+            一颗上珠表示5,一颗下珠表示1。
+        </div>
+        </div>
+
+        <div id="panel-practice" class="panel" style="text-align:center;">
+            <div style="margin-bottom: 15px;">
+                <button class="btn btn-secondary" onclick="app.startChallenge('A')">挑战A: 看算盘写数</button>
+                <button class="btn btn-secondary" onclick="app.startChallenge('B')">挑战B: 看数拨算盘</button>
+            </div>
+
+            <div id="challenge-area"
+                style="display:none; background: #fff; padding: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">
+                <div id="challenge-desc" style="font-weight: bold; margin-bottom:10px;"></div>
+
+                <div id="input-area-a" style="display:none;">
+                    <input type="number" id="answer-input" placeholder="输入数字">
+                    <button class="btn btn-action" onclick="app.checkAnswerA()">提交</button>
+                </div>
+
+                <div id="input-area-b" style="display:none;">
+                    <div style="font-size: 18px; color: #666;">请在算盘上拨出：</div>
+                    <div id="target-number"
+                        style="font-weight:bold; font-size: 32px; color:var(--wood-primary); margin:5px 0;"></div>
+                    <button class="btn btn-action" onclick="app.checkAnswerB()">我拨好了</button>
+                </div>
+
+                <div id="feedback-msg" class="feedback"></div>
+                <button class="btn btn-secondary" style="margin-top:15px;" onclick="app.nextQuestion()">下一题</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class Abacus {
+    constructor(canvasId, columns = 7) {
+        this.canvas = document.getElementById(canvasId);
+        this.ctx = this.canvas.getContext('2d');
+        this.colCount = columns;
+        this.dpr = window.devicePixelRatio || 1;
+        
+        this.config = {
+            margin: 15,
+            beamYRatio: 0.35, 
+            beadHeightRatio: 0.065, 
+            beadWidthRatio: 0.1,
+            upperBeads: 2, 
+            lowerBeads: 5 
+        };
+
+        this.state = Array(columns).fill().map(() => ({ upper: 0, lower: 0 }));
+        this.initCanvas();
+        this.bindEvents();
+        this.render();
+    }
+
+    initCanvas() {
+        const width = Math.min(window.innerWidth - 20, 600);
+        const height = width * 0.65; 
+        
+        this.canvas.style.width = width + 'px';
+        this.canvas.style.height = height + 'px';
+        this.canvas.width = width * this.dpr;
+        this.canvas.height = height * this.dpr;
+        this.ctx.scale(this.dpr, this.dpr);
+
+        this.width = width;
+        this.height = height;
+
+        this.colWidth = (this.width - 2 * this.config.margin) / this.colCount;
+        this.beamY = this.height * this.config.beamYRatio;
+        this.beadHeight = this.height * this.config.beadHeightRatio;
+        this.beadWidth = this.colWidth * 0.85;
+    }
+
+    bindEvents() {
+        const handler = (e) => {
+            e.preventDefault();
+            const rect = this.canvas.getBoundingClientRect();
+            let clientX = e.clientX || e.touches[0].clientX;
+            let clientY = e.clientY || e.touches[0].clientY;
+            this.handleInput(clientX - rect.left, clientY - rect.top);
+        };
+        this.canvas.addEventListener('mousedown', handler);
+        this.canvas.addEventListener('touchstart', handler, { passive: false });
+    }
+
+    handleInput(x, y) {
+        if (x < this.config.margin || x > this.width - this.config.margin) return;
+        const colIndex = Math.floor((x - this.config.margin) / this.colWidth);
+        if (colIndex < 0 || colIndex >= this.colCount) return;
+
+        this.playSound();
+
+        if (y < this.beamY) {
+            const activeCount = this.state[colIndex].upper;
+            const beamTop = this.beamY;
+            const activeStackTop = beamTop - (activeCount * this.beadHeight);
+            
+            if (y > activeStackTop) {
+                if (this.state[colIndex].upper > 0) this.state[colIndex].upper--;
+            } else {
+                if (this.state[colIndex].upper < 2) this.state[colIndex].upper++;
+            }
+        } else {
+            const activeCount = this.state[colIndex].lower;
+            const beamBottom = this.beamY + 10;
+            const activeStackBottom = beamBottom + (activeCount * this.beadHeight);
+            
+            if (y < activeStackBottom) {
+                if (this.state[colIndex].lower > 0) this.state[colIndex].lower--;
+            } else {
+                if (this.state[colIndex].lower < 5) this.state[colIndex].lower++;
+            }
+        }
+
+        this.render();
+        if (window.app) window.app.onAbacusChange();
+    }
+
+    playSound() {
+        try {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContext) return;
+            const ctx = new AudioContext();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.frequency.setValueAtTime(600, ctx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(100, ctx.currentTime + 0.08);
+            gain.gain.setValueAtTime(0.05, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.08);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(0.1);
+        } catch (e) {}
+    }
+
+    reset() {
+        this.state = this.state.map(() => ({ upper: 0, lower: 0 }));
+        this.render();
+    }
+
+    setValue(num) {
+        this.reset();
+        const str = Math.abs(parseInt(num)).toString();
+        const startCol = this.colCount - str.length;
+        
+        for (let i = 0; i < str.length; i++) {
+            const val = parseInt(str[i]);
+            const col = startCol + i;
+            if (col >= 0 && col < this.colCount) {
+                const u = Math.floor(val / 5);
+                const l = val % 5;
+                this.state[col].upper = u;
+                this.state[col].lower = l;
+            }
+        }
+        this.render();
+    }
+
+    getTotalValue() {
+        let total = 0;
+        for (let i = 0; i < this.colCount; i++) {
+            const rodVal = (this.state[i].upper * 5) + this.state[i].lower;
+            const power = this.colCount - 1 - i;
+            total += rodVal * Math.pow(10, power);
+        }
+        return total;
+    }
+
+    drawBead(x, y) {
+        const ctx = this.ctx;
+        const w = this.beadWidth;
+        const h = this.beadHeight;
+        
+        ctx.beginPath();
+        ctx.ellipse(x + w/2, y + h/2, w/2, h/2 - 1, 0, 0, 2 * Math.PI);
+        
+        const grad = ctx.createRadialGradient(x + w*0.3, y + h*0.3, w*0.1, x + w/2, y + h/2, w/2);
+        grad.addColorStop(0, '#f3dba8'); 
+        grad.addColorStop(0.5, '#d48a38');
+        grad.addColorStop(1, '#8a5220');
+        
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.strokeStyle = '#5c3a1e';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+    }
+
+    render() {
+        const ctx = this.ctx;
+        const w = this.width;
+        const h = this.height;
+
+        ctx.clearRect(0, 0, w, h);
+
+        ctx.fillStyle = '#5c3a1e';
+        ctx.fillRect(0, 0, w, this.config.margin);
+        ctx.fillRect(0, h - this.config.margin, w, this.config.margin);
+        ctx.fillRect(0, 0, this.config.margin, h);
+        ctx.fillRect(w - this.config.margin, 0, this.config.margin, h);
+
+        ctx.fillStyle = '#333';
+        ctx.fillRect(this.config.margin, this.beamY, w - 2*this.config.margin, 10);
+
+        for (let i = 0; i < this.colCount; i++) {
+            const cx = this.config.margin + (i * this.colWidth) + (this.colWidth / 2);
+            
+            ctx.beginPath();
+            ctx.moveTo(cx, this.config.margin);
+            ctx.lineTo(cx, h - this.config.margin);
+            ctx.strokeStyle = '#5c3a1f';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            const beadX = cx - (this.beadWidth / 2);
+            const activeUpper = this.state[i].upper;
+            const inactiveUpper = 2 - activeUpper;
+
+            for (let b = 0; b < activeUpper; b++) {
+                const y = this.beamY - ((b + 1) * this.beadHeight) - 2;
+                this.drawBead(beadX, y);
+            }
+            for (let b = 0; b < inactiveUpper; b++) {
+                const y = this.config.margin + 2 + (b * this.beadHeight);
+                this.drawBead(beadX, y);
+            }
+
+            const activeLower = this.state[i].lower;
+            const inactiveLower = 5 - activeLower;
+            const beamBottom = this.beamY + 10;
+
+            for (let b = 0; b < activeLower; b++) {
+                const y = beamBottom + 2 + (b * this.beadHeight);
+                this.drawBead(beadX, y);
+            }
+            for (let b = 0; b < inactiveLower; b++) {
+                const y = h - this.config.margin - ((b + 1) * this.beadHeight) - 2;
+                this.drawBead(beadX, y);
+            }
+        }
+    }
+}
+
+const app = {
+    abacus: null,
+    currentChallenge: null,
+    questions: [],
+    qIndex: 0,
+
+    init: function() {
+        this.abacus = new Abacus('abacusCanvas');
+        this.renderPlaceValues();
+        window.addEventListener('resize', () => {
+            this.abacus.initCanvas();
+            this.abacus.render();
+        });
+        this.updateDisplay();
+    },
+
+    renderPlaceValues: function() {
+        const div = document.getElementById('place-values');
+        div.innerHTML = '';
+        const places = ['百万', '十万', '万', '千', '百', '十', '个'];
+        for(let i=0; i<7; i++) {
+            const span = document.createElement('span');
+            span.innerText = places[i];
+            div.appendChild(span);
+        }
+    },
+
+    numberToChinese: function(num) {
+        if (num === 0) return "零";
+        const chnNumChar = ["零","一","二","三","四","五","六","七","八","九"];
+        const chnUnitSection = ["","万","亿","万亿"];
+        const chnUnitChar = ["","十","百","千"];
+        
+        let strIns = "", chnStr = "";
+        let unitPos = 0;
+        let zero = true;
+        
+        while(num > 0){
+            let section = num % 10000;
+            if(zero){
+                zero = false;
+                chnStr = this.sectionToChinese(section, chnNumChar, chnUnitChar) + (section === 0 ? "" : chnUnitSection[unitPos]) + chnStr;
+            }else{
+                chnStr = this.sectionToChinese(section, chnNumChar, chnUnitChar) + (section === 0 ? "" : chnUnitSection[unitPos]) + chnStr;
+            }
+            if(section < 1000 && section > 0 && num >= 10000){
+                chnStr = chnNumChar[0] + chnStr;
+            }
+            num = Math.floor(num / 10000);
+            unitPos++;
+        }
+        return chnStr;
+    },
+
+    sectionToChinese: function(section, chnNumChar, chnUnitChar) {
+        let strIns = "", chnStr = "";
+        let unitPos = 0;
+        let zero = true;
+        while(section > 0){
+            let v = section % 10;
+            if(v === 0){
+                if(!zero){
+                    zero = true;
+                    chnStr = chnNumChar[v] + chnStr;
+                }
+            }else{
+                zero = false;
+                strIns = chnNumChar[v];
+                strIns += chnUnitChar[unitPos];
+                chnStr = strIns + chnStr;
+            }
+            unitPos++;
+            section = Math.floor(section / 10);
+        }
+        return chnStr;
+    },
+
+    onAbacusChange: function() {
+        this.updateDisplay();
+    },
+
+    updateDisplay: function() {
+        const val = this.abacus.getTotalValue();
+        const chinese = this.numberToChinese(val);
+        
+        document.getElementById('display-writing').innerText = val;
+        document.getElementById('display-reading').innerText = chinese;
+    },
+
+    setMode: function(mode) {
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        document.getElementById(`panel-${mode}`).classList.add('active');
+        
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelector(`.tab-btn[onclick="app.setMode('${mode}')"]`).classList.add('active');
+        
+        document.querySelectorAll('.label-overlay').forEach(el => el.classList.remove('active'));
+        document.getElementById('challenge-area').style.display = 'none';
+        
+        // --- 核心修改：控制读作/写作框的显示 ---
+        const rwDisplay = document.getElementById('read-write-display');
+        if (mode === 'tutorial') {
+            rwDisplay.style.display = 'flex'; // 演示模式显示
+        } else {
+            rwDisplay.style.display = 'none'; // 练习模式隐藏
+        }
+        
+        this.abacus.reset();
+        this.updateDisplay();
+    },
+
+    toggleStructureLabels: function() {
+        const els = document.querySelectorAll('.label-overlay');
+        const active = els[0].classList.contains('active');
+        els.forEach(e => active ? e.classList.remove('active') : e.classList.add('active'));
+    },
+
+    resetAbacus: function() {
+        this.abacus.reset();
+        this.updateDisplay();
+    },
+
+    runDemo: function() {
+        const val = document.getElementById('demo-input').value;
+        if(val === '') return;
+        this.abacus.setValue(parseInt(val));
+        this.updateDisplay();
+    },
+
+    startChallenge: function(type) {
+        this.currentChallenge = type;
+        this.qIndex = 0;
+        document.getElementById('challenge-area').style.display = 'block';
+        document.getElementById('feedback-msg').innerText = '';
+        
+        if (type === 'A') {
+            this.questions = [730, 574, 604, 215, 890];
+            document.getElementById('challenge-desc').innerText = "挑战A：请看算盘，写出数字";
+            document.getElementById('input-area-a').style.display = 'block';
+            document.getElementById('input-area-b').style.display = 'none';
+            this.loadQuestionA();
+        } else {
+            this.questions = [351, 206, 740, 173, 580];
+            document.getElementById('challenge-desc').innerText = "挑战B：请在算盘上拨出以下数字";
+            document.getElementById('input-area-a').style.display = 'none';
+            document.getElementById('input-area-b').style.display = 'block';
+            this.loadQuestionB();
+        }
+    },
+
+    loadQuestionA: function() {
+        const val = this.questions[this.qIndex];
+        this.abacus.setValue(val);
+        document.getElementById('answer-input').value = '';
+        document.getElementById('feedback-msg').innerText = '';
+    },
+
+    checkAnswerA: function() {
+        const userVal = parseInt(document.getElementById('answer-input').value);
+        const correctVal = this.questions[this.qIndex];
+        const fb = document.getElementById('feedback-msg');
+        
+        // 在反馈中显示正确答案的中文读法（作为教育强化）
+        const chinese = this.numberToChinese(correctVal);
+
+        if (userVal === correctVal) {
+            fb.innerText = `正确！写作：${correctVal}，读作：${chinese}`;
+            fb.className = "feedback correct";
+        } else {
+            fb.innerText = `不对哦。应该是：${correctVal} (${chinese})`;
+            fb.className = "feedback wrong";
+        }
+    },
+
+    loadQuestionB: function() {
+        const val = this.questions[this.qIndex];
+        document.getElementById('target-number').innerText = val;
+        this.abacus.reset();
+        // 练习B时，虽然重置了算盘，但读写框已隐藏，所以不会泄露答案
+        this.updateDisplay(); 
+        document.getElementById('feedback-msg').innerText = '';
+    },
+
+    checkAnswerB: function() {
+        const target = this.questions[this.qIndex];
+        const current = this.abacus.getTotalValue();
+        const fb = document.getElementById('feedback-msg');
+        
+        if (current === target) {
+            fb.innerText = "恭喜你！拨对了！";
+            fb.className = "feedback correct";
+        } else {
+            fb.innerText = `还不对，现在是 ${current}，请继续尝试。`;
+            fb.className = "feedback wrong";
+        }
+    },
+
+    nextQuestion: function() {
+        this.qIndex++;
+        if (this.qIndex >= this.questions.length) {
+            alert("挑战完成！");
+            this.setMode('tutorial');
+            return;
+        }
+        if (this.currentChallenge === 'A') this.loadQuestionA();
+        else this.loadQuestionB();
+    }
+};
+
+window.onload = function() { app.init(); };
+    </script>
+</body>
+
+</html>

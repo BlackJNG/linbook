@@ -1,0 +1,543 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>小小超市收银员 - 人民币练习</title>
+    <!-- Tailwind CSS CDN -->
+    <!--<script src="https://cdn.tailwindcss.com"></script>-->
+    <script src="https://yuntisyscdn.bookln.cn/aiagent/comm/3.4.17"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=ZCOOL+XiaoWei&display=swap');
+
+        :root {
+            --primary-red: #FF6B6B;
+            --primary-blue: #4D96FF;
+            --primary-green: #6BCB77;
+            --primary-yellow: #FFD93D;
+            --bg-light: #F7F9FC;
+        }
+
+        body {
+            font-family: 'PingFang SC', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            background-color: var(--bg-light);
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
+        }
+
+        .kids-font {
+            font-family: 'ZCOOL XiaoWei', serif;
+        }
+
+        /* 隐藏滚动条 */
+        ::-webkit-scrollbar {
+            display: none;
+        }
+
+        .category-tab.active {
+            background-color: white;
+            color: var(--primary-blue);
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+        }
+
+        .category-tab {
+            position: relative;
+        }
+
+        .tab-count {
+            position: absolute;
+            top: -6px;
+            right: -6px;
+            min-width: 18px;
+            height: 18px;
+            padding: 0 6px;
+            border-radius: 999px;
+            background: #ef4444;
+            color: #fff;
+            font-size: 12px;
+            font-weight: 800;
+            line-height: 18px;
+            text-align: center;
+            box-shadow: 0 4px 10px rgba(239, 68, 68, 0.35);
+            display: none;
+            pointer-events: none;
+        }
+
+        .tab-count.show {
+            display: inline-block;
+        }
+
+        .money-btn:active {
+            transform: scale(0.9);
+        }
+
+        .product-card:active {
+            transform: scale(0.95);
+        }
+
+        /* 支付成功动画 */
+        @keyframes celebrate {
+            0% {
+                transform: scale(0);
+                opacity: 0;
+            }
+
+            50% {
+                transform: scale(1.2);
+                opacity: 1;
+            }
+
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .success-overlay {
+            animation: celebrate 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        /* 拟物化钱币样式（使用真实人民币图片） */
+        .money-btn {
+            position: relative;
+            overflow: hidden;
+            background-color: transparent !important;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            border: 2px solid rgba(255, 255, 255, 0.65);
+        }
+
+        .money-btn::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(0,0,0,0.12), rgba(0,0,0,0.25));
+            pointer-events: none;
+        }
+
+        .money-btn > span,
+        .money-btn > .money-label {
+            position: relative;
+            z-index: 1;
+        }
+
+        .money-label {
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        .hide-money-label .money-label {
+            opacity: 0;
+            transform: scale(0.98);
+        }
+
+        .bill-100 { background-image: url('https://ajytpan.bookln.cn/btpan/secure/stand/product/user/195949107/195949107_20260202110658_rcu98.jpg'); }
+        .bill-50  { background-image: url('https://ajytpan.bookln.cn/btpan/secure/stand/product/user/195949107/195949107_20260202110658_kj9ry.jpg'); }
+        .bill-20  { background-image: url('https://ajytpan.bookln.cn/btpan/secure/stand/product/user/195949107/195949107_20260202110658_eeuaz.jpg'); }
+        .bill-10  { background-image: url('https://ajytpan.bookln.cn/btpan/secure/stand/product/user/195949107/195949107_20260202110658_jydxy.jpg'); }
+        .bill-5   { background-image: url('https://ajytpan.bookln.cn/btpan/secure/stand/product/user/195949107/195949107_20260202110658_frk7w.png'); }
+        .bill-1   { background-image: url('https://ajytpan.bookln.cn/btpan/secure/stand/product/user/195949107/195949107_20260202110937_eannx.jpg'); }
+
+        .coin-5j  { background-image: url('https://ajytpan.bookln.cn/btpan/secure/stand/product/user/195949107/195949107_20260202135006_9bbzi.png'); }
+        .coin-1j  { background-image: url('https://ajytpan.bookln.cn/btpan/secure/stand/product/user/195949107/195949107_20260202135006_5vh4r.png'); }
+    </style>
+</head>
+
+<body class="safe-area-inset-bottom">
+    <div id="app" class="flex flex-col h-[100dvh] max-w-md mx-auto relative overflow-hidden">
+        <!-- 顶部标题 -->
+        <header class="p-4 bg-white shadow-sm flex justify-between items-center z-10 flex-none">
+            <h1 class="text-2xl font-bold text-gray-800 kids-font">🛒 小小超市</h1>
+            <button onclick="toggleCartModal()" id="cart-summary" class="bg-yellow-100 px-3 py-1 rounded-full text-yellow-700 font-bold active:scale-95 transition-transform">
+                已选: 0 件
+            </button>
+        </header>
+
+        <!-- 分类导航 -->
+        <nav class="flex p-2 bg-gray-100 gap-2 overflow-x-auto whitespace-nowrap flex-none">
+            <button onclick="switchCategory('stationery')" class="category-tab active px-4 py-2 rounded-xl font-bold transition-all" data-category="stationery">
+                ✏️ 文具
+                <span class="tab-count" data-tab-count="stationery">0</span>
+            </button>
+            <button onclick="switchCategory('toy')" class="category-tab px-4 py-2 rounded-xl font-bold transition-all" data-category="toy">
+                🧸 玩具
+                <span class="tab-count" data-tab-count="toy">0</span>
+            </button>
+            <button onclick="switchCategory('food')" class="category-tab px-4 py-2 rounded-xl font-bold transition-all" data-category="food">
+                🥛 食品
+                <span class="tab-count" data-tab-count="food">0</span>
+            </button>
+            <button onclick="switchCategory('fruit')" class="category-tab px-4 py-2 rounded-xl font-bold transition-all" data-category="fruit">
+                🍎 水果
+                <span class="tab-count" data-tab-count="fruit">0</span>
+            </button>
+        </nav>
+
+        <!-- 商品展示区 -->
+        <main id="product-grid" class="flex-1 overflow-y-auto p-4 grid grid-cols-2 gap-4 content-start">
+            <!-- 动态生成 -->
+        </main>
+
+        <!-- 支付面板 (常驻底部) -->
+        <section
+            class="flex-none bg-white border-t-2 border-gray-100 p-4 rounded-t-3xl shadow-[0_-10px_20px_-5px_rgba(0,0,0,0.1)] z-20">
+            <div class="flex justify-between items-end mb-4">
+                <div class="flex-1 cursor-pointer select-none" onclick="togglePriceVisibility()">
+                    <p class="text-gray-500 text-sm">需要支付 (点击显隐)</p>
+                    <p id="total-price" class="text-3xl font-black text-red-500 transition-all duration-300">0元</p>
+                </div>
+                <div class="text-right flex-1">
+                    <p class="text-gray-500 text-sm">我付了</p>
+                    <p id="paid-amount" class="text-3xl font-black text-green-500">¥0.0</p>
+                </div>
+                <div class="ml-4">
+                    <button onclick="resetPayment()" class="bg-gray-200 p-2 rounded-full active:bg-gray-300 transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 人民币面值按钮 -->
+            <div class="grid grid-cols-4 gap-2 mb-4">
+                <button onclick="addMoney(100)" class="money-btn bill-100 text-white font-bold py-3 rounded-lg shadow-md relative">
+                    <span class="money-label">100元</span>
+                    <span id="count-100" onclick="subtractMoney(100, event)" class="absolute -top-2 -right-1 bg-white text-red-500 text-[12px] rounded-full h-5 w-5 flex items-center justify-center hidden border-2 border-red-500 shadow-sm pointer-events-auto">0</span>
+                </button>
+                <button onclick="addMoney(50)" class="money-btn bill-50 text-white font-bold py-3 rounded-lg shadow-md relative">
+                    <span class="money-label">50元</span>
+                    <span id="count-50" onclick="subtractMoney(50, event)" class="absolute -top-2 -right-1 bg-white text-green-600 text-[12px] rounded-full h-5 w-5 flex items-center justify-center hidden border-2 border-green-500 shadow-sm pointer-events-auto">0</span>
+                </button>
+                <button onclick="addMoney(20)" class="money-btn bill-20 text-white font-bold py-3 rounded-lg shadow-md relative">
+                    <span class="money-label">20元</span>
+                    <span id="count-20" onclick="subtractMoney(20, event)" class="absolute -top-2 -right-1 bg-white text-yellow-600 text-[12px] rounded-full h-5 w-5 flex items-center justify-center hidden border-2 border-yellow-500 shadow-sm pointer-events-auto">0</span>
+                </button>
+                <button onclick="addMoney(10)" class="money-btn bill-10 text-white font-bold py-3 rounded-lg shadow-md relative">
+                    <span class="money-label">10元</span>
+                    <span id="count-10" onclick="subtractMoney(10, event)" class="absolute -top-2 -right-1 bg-white text-blue-600 text-[12px] rounded-full h-5 w-5 flex items-center justify-center hidden border-2 border-blue-500 shadow-sm pointer-events-auto">0</span>
+                </button>
+                <button onclick="addMoney(5)" class="money-btn bill-5 text-white font-bold py-3 rounded-lg shadow-md relative">
+                    <span class="money-label">5元</span>
+                    <span id="count-5" onclick="subtractMoney(5, event)" class="absolute -top-2 -right-1 bg-white text-purple-600 text-[12px] rounded-full h-5 w-5 flex items-center justify-center hidden border-2 border-purple-500 shadow-sm pointer-events-auto">0</span>
+                </button>
+                <button onclick="addMoney(1)" class="money-btn bill-1 text-white font-bold py-3 rounded-lg shadow-md relative">
+                    <span class="money-label">1元</span>
+                    <span id="count-1" onclick="subtractMoney(1, event)" class="absolute -top-2 -right-1 bg-white text-gray-600 text-[12px] rounded-full h-5 w-5 flex items-center justify-center hidden border-2 border-gray-500 shadow-sm pointer-events-auto">0</span>
+                </button>
+                <button onclick="addMoney(0.5)" class="money-btn coin-5j text-white font-bold py-3 rounded-lg shadow-md relative">
+                    <span class="money-label">5角</span>
+                    <span id="count-0.5" onclick="subtractMoney(0.5, event)" class="absolute -top-2 -right-1 bg-white text-orange-600 text-[12px] rounded-full h-5 w-5 flex items-center justify-center hidden border-2 border-orange-500 shadow-sm pointer-events-auto">0</span>
+                </button>
+                <button onclick="addMoney(0.1)" class="money-btn coin-1j text-white font-bold py-3 rounded-lg shadow-md relative">
+                    <span class="money-label">1角</span>
+                    <span id="count-0.1" onclick="subtractMoney(0.1, event)" class="absolute -top-2 -right-1 bg-white text-gray-500 text-[12px] rounded-full h-5 w-5 flex items-center justify-center hidden border-2 border-gray-400 shadow-sm pointer-events-auto">0</span>
+                </button>
+            </div>
+
+            <button id="checkout-btn" onclick="checkCheckout()" disabled class="w-full bg-gray-300 text-white py-4 rounded-2xl text-xl font-black shadow-lg transition-all disabled:opacity-50">
+                结 账
+            </button>
+        </section>
+
+        <!-- 购物车详情弹窗 -->
+        <div id="cart-modal" class="hidden absolute inset-0 bg-black/50 z-40 flex items-end justify-center">
+            <div class="bg-white rounded-t-3xl p-6 w-full max-h-[70vh] flex flex-col shadow-2xl overflow-hidden">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-bold text-gray-800 kids-font">📝 已选商品</h2>
+                    <button onclick="toggleCartModal()" class="text-gray-400 p-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+                <div id="cart-items-list" class="flex-1 overflow-y-auto space-y-3 mb-4">
+                    <!-- 动态生成 -->
+                </div>
+                <button onclick="toggleCartModal()" class="w-full bg-blue-500 text-white py-3 rounded-xl font-bold">
+                    返回购物
+                </button>
+            </div>
+        </div>
+
+        <!-- 成功弹窗 -->
+        <div id="success-modal" class="hidden absolute inset-0 bg-black/50 z-50 flex items-center justify-center p-6">
+            <div class="bg-white rounded-3xl p-8 text-center success-overlay shadow-2xl w-full">
+                <div class="text-7xl mb-4">🎉</div>
+                <h2 class="text-3xl font-black text-green-500 mb-2 kids-font">支付成功！</h2>
+                <p class="text-gray-600 mb-6">你真棒，算得非常准！</p>
+                <button onclick="restartGame()" class="w-full bg-blue-500 hover:bg-blue-600 text-white py-4 rounded-2xl text-xl font-bold shadow-lg transition-all">
+                    继续购物
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 商品数据
+        const products = [
+            // 文具
+            { id: 1, name: '彩色铅笔', price: 1.5, category: 'stationery', icon: '✏️', color: 'bg-red-50' },
+            { id: 2, name: '练习本', price: 3.2, category: 'stationery', icon: '📒', color: 'bg-blue-50' },
+            { id: 3, name: '橡皮擦', price: 1.5, category: 'stationery', icon: '🧽', color: 'bg-green-50' },
+            { id: 4, name: '书包', price: 88.0, category: 'stationery', icon: '🎒', color: 'bg-yellow-50' },
+            { id: 5, name: '直尺', price: 2.1, category: 'stationery', icon: '📏', color: 'bg-purple-50' },
+            // 玩具
+            { id: 6, name: '积木', price: 45.0, category: 'toy', icon: '🧱', color: 'bg-red-50' },
+            { id: 7, name: '小汽车', price: 25.8, category: 'toy', icon: '🚗', color: 'bg-blue-50' },
+            { id: 8, name: '洋娃娃', price: 56.0, category: 'toy', icon: '🪆', color: 'bg-pink-50' },
+            { id: 9, name: '足球', price: 35.0, category: 'toy', icon: '⚽', color: 'bg-green-50' },
+            { id: 10, name: '风筝', price: 15.5, category: 'toy', icon: '🪁', color: 'bg-orange-50' },
+            // 食品
+            { id: 11, name: '纯牛奶', price: 3.5, category: 'food', icon: '🥛', color: 'bg-white' },
+            { id: 12, name: '面包', price: 6.8, category: 'food', icon: '🍞', color: 'bg-yellow-50' },
+            { id: 13, name: '棒棒糖', price: 1.2, category: 'food', icon: '🍭', color: 'bg-pink-50' },
+            { id: 14, name: '饼干', price: 12.8, category: 'food', icon: '🍪', color: 'bg-brown-50' },
+            { id: 15, name: '巧克力', price: 15.0, category: 'food', icon: '🍫', color: 'bg-purple-50' },
+            // 水果
+            { id: 16, name: '红苹果', price: 4.5, category: 'fruit', icon: '🍎', color: 'bg-red-50' },
+            { id: 17, name: '黄香蕉', price: 3.8, category: 'fruit', icon: '🍌', color: 'bg-yellow-50' },
+            { id: 18, name: '大西瓜', price: 18.0, category: 'fruit', icon: '🍉', color: 'bg-green-50' },
+            { id: 19, name: '紫葡萄', price: 12.0, category: 'fruit', icon: '🍇', color: 'bg-purple-50' },
+            { id: 20, name: '草莓', price: 25.0, category: 'fruit', icon: '🍓', color: 'bg-red-50' }
+        ];
+
+        // 状态管理
+        let cart = [];
+        let currentCategory = 'stationery';
+        let paidAmount = 0;
+        let isPriceVisible = false;
+        let moneyCounts = {
+            '100': 0, '50': 0, '20': 0, '10': 0, '5': 0, '1': 0, '0.5': 0, '0.1': 0
+        };
+
+        // 初始化渲染
+        window.onload = () => {
+            renderProducts();
+            updateUI();
+        };
+
+        function formatPrice(price) {
+            if (price === 0) return '0元';
+            
+            // 使用精确乘法避免浮点数精度问题
+            const totalFen = Math.round(price * 100);
+            const yuan = Math.floor(totalFen / 100);
+            const jiao = Math.floor((totalFen % 100) / 10);
+            const fen = totalFen % 10;
+            
+            let result = '';
+            if (yuan > 0) result += yuan + '元';
+            if (jiao > 0) result += jiao + '角';
+            if (fen > 0) result += fen + '分';
+            
+            return result || '0元';
+        }
+
+        function renderProducts() {
+            const grid = document.getElementById('product-grid');
+            const filtered = products.filter(p => p.category === currentCategory);
+            
+            grid.innerHTML = filtered.map(p => {
+                const count = cart.filter(item => item.id === p.id).length;
+                return `
+                    <div class="product-card ${p.color} p-4 rounded-3xl shadow-sm border-2 border-transparent hover:border-blue-400 transition-all active:scale-95 flex flex-col items-center text-center relative" onclick="addToCart(${p.id})">
+                        ${count > 0 ? `<div class="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full shadow-sm">x${count}</div>` : ''}
+                        <div class="text-5xl mb-3">${p.icon}</div>
+                        <div class="font-bold text-gray-800 mb-1">${p.name}</div>
+                        <div class="text-red-500 font-black">${formatPrice(p.price)}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function switchCategory(cat) {
+            currentCategory = cat;
+            document.querySelectorAll('.category-tab').forEach(tab => {
+                tab.classList.toggle('active', tab.dataset.category === cat);
+            });
+            renderProducts();
+        }
+
+        function addToCart(id) {
+            const product = products.find(p => p.id === id);
+            cart.push(product);
+            updateUI();
+            
+            // 简单的震动反馈
+            if (window.navigator.vibrate) window.navigator.vibrate(50);
+        }
+
+        function updateTabCounts() {
+            const categoryCounts = cart.reduce((acc, item) => {
+                const cat = item && item.category ? item.category : 'unknown';
+                acc[cat] = (acc[cat] || 0) + 1;
+                return acc;
+            }, {});
+
+            document.querySelectorAll('.tab-count[data-tab-count]').forEach(el => {
+                const cat = el.getAttribute('data-tab-count');
+                const count = categoryCounts[cat] || 0;
+                el.textContent = count;
+                el.classList.toggle('show', count > 0);
+            });
+        }
+
+        function updateUI() {
+            renderProducts(); // 重新渲染商品列表以更新选中数量
+            updateTabCounts();
+            const total = cart.reduce((sum, item) => sum + item.price, 0);
+            document.getElementById('cart-summary').innerText = `已选: ${cart.length} 件`;
+            
+            const priceElement = document.getElementById('total-price');
+            if (isPriceVisible || total === 0) {
+                priceElement.innerText = formatPrice(total);
+                priceElement.style.filter = 'none';
+                priceElement.style.opacity = '1';
+            } else {
+                priceElement.innerText = '点击查看';
+                priceElement.style.filter = 'blur(4px)';
+                priceElement.style.opacity = '0.5';
+            }
+            
+            document.getElementById('paid-amount').innerText = formatPrice(paidAmount);
+
+            // 人民币图片上的数字：跟随“需要支付”一起显隐
+            const moneyPanel = document.querySelector('section');
+            if (moneyPanel) {
+                moneyPanel.classList.toggle('hide-money-label', !isPriceVisible && total > 0);
+            }
+            
+            // 更新面值使用次数显示
+            for (let val in moneyCounts) {
+                const badge = document.getElementById(`count-${val}`);
+                if (badge) {
+                    badge.innerText = moneyCounts[val];
+                    if (moneyCounts[val] > 0) {
+                        badge.classList.remove('hidden');
+                    } else {
+                        badge.classList.add('hidden');
+                    }
+                }
+            }
+
+            const checkoutBtn = document.getElementById('checkout-btn');
+            
+            // 判断逻辑：已付金额等于总额，且总额大于0
+            const isExact = (Math.abs(paidAmount - total) < 0.01) && total > 0;
+            
+            if (isExact) {
+                checkoutBtn.disabled = false;
+                checkoutBtn.classList.remove('bg-gray-300');
+                checkoutBtn.classList.add('bg-green-500', 'animate-pulse');
+                checkoutBtn.innerText = '点 我 结 账';
+            } else {
+                checkoutBtn.disabled = true;
+                checkoutBtn.classList.add('bg-gray-300');
+                checkoutBtn.classList.remove('bg-green-500', 'animate-pulse');
+                
+                if (paidAmount > total && total > 0) {
+                    checkoutBtn.innerText = '钱给多啦！';
+                } else if (total > 0) {
+                    if (isPriceVisible) {
+                        checkoutBtn.innerText = `还差 ${formatPrice(total - paidAmount)}`;
+                    } else {
+                        checkoutBtn.innerText = '金额还没凑够哦';
+                    }
+                } else {
+                    checkoutBtn.innerText = '请先选购商品';
+                }
+            }
+        }
+
+        function addMoney(value) {
+            paidAmount += value;
+            moneyCounts[value.toString()]++;
+            updateUI();
+        }
+
+        function subtractMoney(value, event) {
+            event.stopPropagation(); // 阻止冒泡，防止触发父按钮的 addMoney
+            if (moneyCounts[value.toString()] > 0) {
+                paidAmount -= value;
+                moneyCounts[value.toString()]--;
+                updateUI();
+            }
+        }
+
+        function togglePriceVisibility() {
+            isPriceVisible = !isPriceVisible;
+            updateUI();
+        }
+
+        function resetOnlyMoney() {
+            paidAmount = 0;
+            for (let val in moneyCounts) moneyCounts[val] = 0;
+            updateUI();
+            // 添加一个轻微的震动反馈
+            if (window.navigator.vibrate) window.navigator.vibrate([30, 30, 30]);
+        }
+
+        function resetPayment() {
+            paidAmount = 0;
+            for (let val in moneyCounts) moneyCounts[val] = 0;
+            updateUI();
+        }
+
+        function toggleCartModal() {
+            const modal = document.getElementById('cart-modal');
+            const isHidden = modal.classList.toggle('hidden');
+            if (!isHidden) {
+                renderCartItems();
+            }
+        }
+
+        function renderCartItems() {
+            const list = document.getElementById('cart-items-list');
+            if (cart.length === 0) {
+                list.innerHTML = '<div class="text-center py-8 text-gray-400">购物车空空如也~</div>';
+                return;
+            }
+            list.innerHTML = cart.map((item, index) => `
+                <div class="flex items-center justify-between bg-gray-50 p-3 rounded-2xl">
+                    <div class="flex items-center gap-3">
+                        <span class="text-3xl">${item.icon}</span>
+                        <div>
+                            <p class="font-bold text-gray-800">${item.name}</p>
+                            <p class="text-red-500 text-sm font-black">${formatPrice(item.price)}</p>
+                        </div>
+                    </div>
+                    <button onclick="removeFromCart(${index})" class="text-gray-300 hover:text-red-500 p-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
+                        </svg>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function removeFromCart(index) {
+            cart.splice(index, 1);
+            updateUI();
+            renderCartItems();
+        }
+
+        function checkCheckout() {
+            document.getElementById('success-modal').classList.remove('hidden');
+        }
+
+        function restartGame() {
+            cart = [];
+            paidAmount = 0;
+            for (let val in moneyCounts) moneyCounts[val] = 0;
+            document.getElementById('success-modal').classList.add('hidden');
+            updateUI();
+            renderProducts();
+        }
+    </script>
+</body>
+
+</html>

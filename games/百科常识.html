@@ -1,0 +1,1834 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>百科常识 · 少儿学习卡</title>
+  <style>
+    :root {
+      --paper: #fffdf6;
+      --paper-deep: #f3ecde;
+      --ink: #243033;
+      --muted: #637072;
+      --line: rgba(36, 48, 51, .14);
+      --shadow: 0 12px 26px rgba(43, 35, 24, .08);
+      --red: #a93f34;
+      --green: #416f61;
+      --blue: #405f8f;
+      --gold: #b98a39;
+      --good: #3d775f;
+      --warn: #a86530;
+      --card: #fffefa;
+      --radius: 8px;
+      color-scheme: light;
+      font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Hiragino Sans GB", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 12% 8%, rgba(169, 63, 52, .08), transparent 26%),
+        radial-gradient(circle at 86% 14%, rgba(65, 111, 97, .09), transparent 24%),
+        linear-gradient(180deg, #fffaf0 0%, #f8f4ea 48%, #f5f0e5 100%);
+      min-height: 100vh;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: .23;
+      background-image:
+        linear-gradient(rgba(36, 48, 51, .06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(36, 48, 51, .04) 1px, transparent 1px);
+      background-size: 28px 28px, 28px 28px;
+      mask-image: linear-gradient(180deg, rgba(0,0,0,.85), rgba(0,0,0,.15));
+    }
+    button, input { font: inherit; }
+    button { color: inherit; }
+    .app {
+      width: min(1180px, 100%);
+      margin: 0 auto;
+      padding: 18px 16px 42px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 34px;
+      padding: 6px 10px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, .68);
+      color: #4c585a;
+      font-size: 14px;
+      font-weight: 850;
+      white-space: nowrap;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 258px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+    .side {
+      position: sticky;
+      top: 12px;
+      display: grid;
+      gap: 12px;
+    }
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(255, 253, 246, .9);
+      box-shadow: 0 8px 18px rgba(43, 35, 24, .06);
+      overflow: hidden;
+    }
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 13px 14px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(247, 240, 226, .72);
+      font-weight: 950;
+    }
+    .panel-body { padding: 12px; }
+    .search {
+      position: relative;
+    }
+    .search input {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px 10px 38px;
+      border: 1px solid rgba(36, 48, 51, .18);
+      border-radius: var(--radius);
+      background: #fffdf8;
+      color: var(--ink);
+      outline: none;
+      font-size: 15px;
+    }
+    .search input:focus {
+      border-color: rgba(169, 63, 52, .55);
+      box-shadow: 0 0 0 3px rgba(169, 63, 52, .1);
+    }
+    .search svg {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #7a6761;
+    }
+    .filter-group {
+      display: grid;
+      gap: 8px;
+    }
+    .filter-btn {
+      width: 100%;
+      min-height: 42px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 10px;
+      border: 1px solid rgba(36, 48, 51, .12);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, .55);
+      cursor: pointer;
+      text-align: left;
+      transition: transform .16s ease, border-color .16s ease, background .16s ease;
+    }
+    .filter-btn:hover { transform: translateY(-1px); }
+    .filter-btn.active {
+      border-color: var(--accent, rgba(169, 63, 52, .35));
+      background: color-mix(in srgb, var(--accent, #a93f34) 10%, white);
+    }
+    .filter-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 900;
+    }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--accent, var(--red));
+    }
+    .count {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 850;
+    }
+    .progress-list {
+      display: grid;
+      gap: 10px;
+    }
+    .progress-row {
+      display: grid;
+      gap: 6px;
+      padding: 10px 12px;
+      border: 1px solid rgba(36, 48, 51, .08);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, .72);
+    }
+    .progress-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      color: #556467;
+      font-size: 13px;
+      font-weight: 850;
+    }
+    .progress-note {
+      color: #7a8587;
+      font-size: 12px;
+      line-height: 1.45;
+      font-weight: 760;
+    }
+    .category-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
+      gap: 10px;
+    }
+    .strip-tile {
+      padding: 12px 14px;
+      border: 1px solid rgba(36, 48, 51, .1);
+      border-radius: 12px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, .86), rgba(252, 247, 237, .92));
+      box-shadow: 0 8px 18px rgba(43, 35, 24, .05);
+    }
+    .strip-tile strong {
+      display: block;
+      margin-bottom: 4px;
+      color: #2e3a3d;
+      font-size: 16px;
+      line-height: 1.2;
+      font-family: "Songti SC", "STSong", "SimSun", serif;
+    }
+    .strip-tile span {
+      display: block;
+      color: #5f6b6d;
+      font-size: 12px;
+      line-height: 1.45;
+      font-weight: 760;
+    }
+    .main {
+      display: grid;
+      gap: 16px;
+      min-width: 0;
+    }
+    .hero {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background:
+        radial-gradient(circle at top right, rgba(185, 138, 57, .14), transparent 28%),
+        linear-gradient(135deg, rgba(255, 252, 244, .96), rgba(247, 240, 226, .92));
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .hero-inner {
+      padding: 18px 18px 16px;
+      display: grid;
+      gap: 14px;
+    }
+    .hero-kicker {
+      color: #85622f;
+      font-size: 12px;
+      font-weight: 950;
+      letter-spacing: .16em;
+    }
+    .hero-head {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .hero-copy h1 {
+      margin: 0;
+      font: 900 28px/1.15 "Songti SC", "STSong", "SimSun", serif;
+      letter-spacing: 0;
+    }
+    .hero-copy p {
+      margin: 8px 0 0;
+      color: #556467;
+      font-size: 15px;
+      line-height: 1.65;
+      font-weight: 760;
+      max-width: 48em;
+    }
+    .hero-note {
+      min-width: 220px;
+      padding: 12px 13px;
+      border: 1px solid rgba(36, 48, 51, .12);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, .66);
+      color: #4f5b5d;
+      font-size: 13px;
+      line-height: 1.55;
+      font-weight: 820;
+    }
+    .hero-note strong {
+      display: block;
+      margin-bottom: 5px;
+      color: #2f3c3f;
+      font-size: 14px;
+    }
+    .hero-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .stat-pill {
+      min-width: 132px;
+      padding: 10px 12px;
+      border: 1px solid rgba(36, 48, 51, .1);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, .7);
+      box-shadow: 0 6px 14px rgba(43, 35, 24, .04);
+    }
+    .stat-pill strong {
+      display: block;
+      margin-bottom: 3px;
+      color: #2e3a3d;
+      font-size: 18px;
+      line-height: 1.1;
+    }
+    .stat-pill span {
+      color: #627072;
+      font-size: 13px;
+      font-weight: 820;
+    }
+    .category-tiles {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .category-tile {
+      min-height: 122px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(255, 253, 246, .88);
+      box-shadow: 0 8px 18px rgba(43, 35, 24, .05);
+      position: relative;
+      overflow: hidden;
+    }
+    .category-tile::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 5px;
+      background: var(--accent, var(--red));
+    }
+    .tile-code {
+      color: var(--accent, var(--red));
+      font: 900 13px/1 "Songti SC", "STSong", "SimSun", serif;
+      letter-spacing: .08em;
+    }
+    .category-tile h2 {
+      margin: 10px 0 6px;
+      font-size: 22px;
+      line-height: 1.2;
+      font-family: "Songti SC", "STSong", "SimSun", serif;
+      letter-spacing: 0;
+    }
+    .category-tile p {
+      margin: 0;
+      color: #5d686a;
+      font-size: 14px;
+      line-height: 1.55;
+      font-weight: 750;
+    }
+    .section-title {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 4px 1px 0;
+    }
+    .section-title h2 {
+      margin: 0;
+      font: 900 24px/1.2 "Songti SC", "STSong", "SimSun", serif;
+      letter-spacing: 0;
+    }
+    .section-title p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 800;
+    }
+    .today-grid, .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .cards-grid {
+      align-items: start;
+    }
+    .knowledge-card {
+      --accent: var(--red);
+      border: 1px solid rgba(36, 48, 51, .14);
+      border-radius: var(--radius);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, .9), rgba(255, 252, 244, .96));
+      box-shadow: 0 9px 18px rgba(43, 35, 24, .06);
+      overflow: hidden;
+      min-width: 0;
+      animation: cardIn .28s ease both;
+    }
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .card-topline {
+      height: 5px;
+      background: var(--accent);
+    }
+    .card-inner {
+      padding: 13px;
+    }
+    .card-meta {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .card-id {
+      color: var(--accent);
+      font-family: "Songti SC", "STSong", "SimSun", serif;
+      font-weight: 950;
+      letter-spacing: .08em;
+    }
+    .level {
+      padding: 4px 7px;
+      border: 1px solid rgba(36, 48, 51, .12);
+      border-radius: var(--radius);
+      color: #5c5043;
+      background: #fff8ea;
+      font-size: 12px;
+      font-weight: 950;
+      white-space: nowrap;
+    }
+    .level[data-level="必知"] { color: #7d342c; background: rgba(169, 63, 52, .09); }
+    .level[data-level="了解"] { color: #3d6657; background: rgba(65, 111, 97, .1); }
+    .level[data-level="拓展"] { color: #6a5524; background: rgba(185, 138, 57, .12); }
+    .knowledge-card h3 {
+      margin: 0 0 8px;
+      font: 900 22px/1.25 "Songti SC", "STSong", "SimSun", serif;
+      letter-spacing: 0;
+      overflow-wrap: anywhere;
+    }
+    .path {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 10px;
+      color: #657173;
+      font-size: 13px;
+      font-weight: 850;
+    }
+    .summary {
+      margin: 0;
+      color: #39474a;
+      font-size: 16px;
+      line-height: 1.66;
+      font-weight: 760;
+    }
+    .hook {
+      margin-top: 11px;
+      padding: 10px;
+      border: 1px dashed color-mix(in srgb, var(--accent) 42%, transparent);
+      border-radius: var(--radius);
+      background: color-mix(in srgb, var(--accent) 8%, #fffdf7);
+      color: #4d4a40;
+      font-size: 14px;
+      line-height: 1.55;
+      font-weight: 850;
+    }
+    .card-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .action-btn {
+      min-height: 38px;
+      flex: 1;
+      border: 1px solid rgba(36, 48, 51, .14);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, .72);
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 900;
+      transition: background .16s ease, transform .16s ease, border-color .16s ease;
+    }
+    .action-btn:hover { transform: translateY(-1px); }
+    .action-btn.primary {
+      border-color: color-mix(in srgb, var(--accent) 38%, transparent);
+      background: color-mix(in srgb, var(--accent) 12%, white);
+    }
+    .action-btn.mastered {
+      background: rgba(61, 119, 95, .13);
+      border-color: rgba(61, 119, 95, .28);
+      color: #315d4c;
+    }
+    .details {
+      display: none;
+      padding: 0 13px 13px;
+    }
+    .knowledge-card.open .details { display: block; }
+    .detail-block {
+      margin-top: 9px;
+      padding: 12px;
+      border: 1px solid rgba(36, 48, 51, .12);
+      border-radius: var(--radius);
+      background: rgba(255, 253, 246, .7);
+    }
+    .detail-block h4 {
+      margin: 0 0 8px;
+      font-size: 15px;
+      line-height: 1.25;
+    }
+    .facts {
+      margin: 0;
+      padding: 0 0 0 18px;
+      color: #3f4c4f;
+      font-size: 15px;
+      line-height: 1.62;
+      font-weight: 740;
+    }
+    .facts li + li { margin-top: 5px; }
+    .mistake {
+      margin: 0;
+      color: #6d5634;
+      font-size: 14px;
+      line-height: 1.6;
+      font-weight: 820;
+    }
+    .quiz-options {
+      display: grid;
+      gap: 8px;
+      margin-top: 9px;
+    }
+    .quiz-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .quiz-head h4 {
+      margin: 0;
+    }
+    .quiz-option {
+      min-height: 38px;
+      padding: 8px 10px;
+      border: 1px solid rgba(36, 48, 51, .14);
+      border-radius: var(--radius);
+      background: #fffefa;
+      text-align: left;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 850;
+    }
+    .quiz-option.correct {
+      border-color: rgba(61, 119, 95, .36);
+      background: rgba(61, 119, 95, .12);
+      color: #315d4c;
+    }
+    .quiz-option.wrong {
+      border-color: rgba(169, 63, 52, .3);
+      background: rgba(169, 63, 52, .08);
+      color: #7d342c;
+    }
+    .feedback {
+      display: none;
+      margin-top: 9px;
+      padding: 9px 10px;
+      border-radius: var(--radius);
+      background: rgba(185, 138, 57, .1);
+      color: #594727;
+      font-size: 14px;
+      line-height: 1.5;
+      font-weight: 830;
+    }
+    .feedback.show { display: block; }
+    .reroll-btn {
+      min-height: 30px;
+      padding: 0 10px;
+      border: 1px solid rgba(36, 48, 51, .12);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .8);
+      color: #556467;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+    .reroll-btn:hover {
+      background: rgba(255, 252, 244, .96);
+    }
+    .review-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .review-box {
+      min-height: 116px;
+      padding: 13px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(255, 253, 246, .86);
+    }
+    .review-box strong {
+      display: block;
+      margin-bottom: 7px;
+      color: #3b484b;
+      font-size: 16px;
+    }
+    .review-box p {
+      margin: 0;
+      color: #5b686b;
+      font-size: 14px;
+      line-height: 1.56;
+      font-weight: 760;
+    }
+    .empty {
+      display: none;
+      padding: 30px 18px;
+      border: 1px dashed rgba(36, 48, 51, .2);
+      border-radius: var(--radius);
+      color: #5b686b;
+      background: rgba(255, 253, 246, .78);
+      text-align: center;
+      font-weight: 850;
+    }
+    mark {
+      background: rgba(185, 138, 57, .24);
+      color: inherit;
+      padding: 0 .08em;
+      border-radius: 3px;
+    }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 980px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+      .side {
+        position: relative;
+        top: auto;
+        z-index: 30;
+        grid-template-columns: 1fr;
+      }
+      .filter-group {
+        display: flex;
+        overflow-x: auto;
+        padding-bottom: 2px;
+      }
+      .filter-btn {
+        min-width: 150px;
+      }
+      .hero-head {
+        display: grid;
+      }
+      .hero-note {
+        min-width: 0;
+      }
+      .category-tiles, .review-grid {
+        grid-template-columns: 1fr;
+      }
+      .today-grid, .cards-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .app { padding: 12px 10px 30px; }
+      .section-title {
+        display: grid;
+        gap: 4px;
+      }
+      .hero-inner {
+        padding: 16px 14px 14px;
+      }
+      .hero-copy h1 {
+        font-size: 24px;
+      }
+      .knowledge-card h3 { font-size: 20px; }
+      .summary { font-size: 15px; }
+      .card-actions {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="layout">
+      <aside class="side">
+        <section class="panel">
+          <div class="panel-head">分类入口 <span class="count" id="resultCount" hidden aria-hidden="true"></span></div>
+          <div class="panel-body">
+            <div class="filter-group" id="categoryFilters"></div>
+          </div>
+        </section>
+
+      </aside>
+
+      <main class="main">
+        <section>
+          <div class="section-title">
+            <h2>知识索引</h2>
+          </div>
+          <div class="cards-grid" id="cardsGrid"></div>
+          <div class="empty" id="emptyState">当前分类下没有可显示的知识卡。</div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script id="knowledge-data" type="application/json">{"cards":[{"id":"TC-03","category":"中国传统文化常识","path":"节日民俗","title":"传统节日及常见节日","level":"必知","summary":"传统节日把时间、家庭、习俗和祝愿连在一起，是理解中国文化生活的重要入口。","keyFacts":["春节重团圆和辞旧迎新，常见习俗有贴春联、守岁、拜年。","清明节常与扫墓、踏青有关，端午节常与粽子、龙舟、纪念屈原联系在一起。","中秋节重团圆赏月，重阳节常和登高、敬老联系在一起。"],"memoryHook":"按一年顺序记：春节、元宵、清明、端午、七夕、中秋、重阳、除夕。","commonMistake":"不要只背吃什么，还要知道节日背后的团圆、纪念、祈愿、敬老等文化含义。","quiz":{"question":"中秋节最常见的文化主题是什么？","options":["团圆赏月","赛龙舟","登高避灾"],"answer":"团圆赏月","feedback":"对。中秋节常和月亮、月饼、家人团圆联系在一起。"},"tags":["传统文化","节日","民俗"]},{"id":"TC-04","category":"中国传统文化常识","path":"诗词与节日","title":"古诗词里的传统节日","level":"必知","summary":"古诗词常用节日来表达思乡、团圆、纪念和惜时等情感，读诗时要抓住节日线索。","keyFacts":["“清明时节雨纷纷”提示清明节，也写出行人心情。","“独在异乡为异客，每逢佳节倍思亲”常和重阳节、思亲联系在一起。","“但愿人长久，千里共婵娟”常和中秋月色、亲人祝愿联系在一起。"],"memoryHook":"看见节日词，就问自己：这首诗是在写风俗，还是借节日写心情？","commonMistake":"古诗里的节日不只是背景，有时是理解情感的钥匙。","quiz":{"question":"“每逢佳节倍思亲”最突出表达了什么？","options":["节日里的思亲之情","节日里的天气变化","节日里的比赛场面"],"answer":"节日里的思亲之情","feedback":"对。这句诗借节日写人在异乡时更加思念亲人。"},"tags":["传统文化","古诗词","节日"]},{"id":"TC-05","category":"中国传统文化常识","path":"历法时间","title":"十二时辰","level":"必知","summary":"十二时辰是古人划分一天的方法，一个时辰约等于现在两个小时。","keyFacts":["子时大致是23点到1点，午时大致是11点到13点。","十二时辰常按地支排列：子、丑、寅、卯、辰、巳、午、未、申、酉、戌、亥。","古诗文、历史故事和传统生活记录里常会出现时辰说法。"],"memoryHook":"先抓两个锚点：午夜附近是子时，中午附近是午时，再往前后推。","commonMistake":"“午时”不是整个下午，而是接近中午的一段时间。","quiz":{"question":"一个传统时辰大约相当于现在多久？","options":["两个小时","一个小时","半天"],"answer":"两个小时","feedback":"对。十二时辰把一天分成十二段，所以每段大约两个小时。"},"tags":["传统文化","时间","历法"]},{"id":"TC-06","category":"中国传统文化常识","path":"历法时间","title":"十二生肖","level":"必知","summary":"十二生肖用十二种动物配合年份，是中国传统纪年和民俗文化中常见的符号。","keyFacts":["顺序是鼠、牛、虎、兔、龙、蛇、马、羊、猴、鸡、狗、猪。","生肖和地支相配，如子鼠、丑牛、寅虎、卯兔。","生肖常出现在春节、年画、祝福语和民间故事中。"],"memoryHook":"用顺口溜记：鼠牛虎兔龙蛇马，羊猴鸡狗猪到家。","commonMistake":"生肖是民俗纪年符号，不应把它当作判断一个人性格和命运的依据。","quiz":{"question":"十二生肖中排在“兔”后面的是哪一个？","options":["龙","蛇","马"],"answer":"龙","feedback":"对。顺序是鼠牛虎兔龙蛇马羊猴鸡狗猪。"},"tags":["传统文化","生肖","民俗"]},{"id":"TC-07","category":"中国传统文化常识","path":"历法时间","title":"二十四节气","level":"必知","summary":"二十四节气反映一年中季节、气候和农事变化，是古人观察自然形成的时间知识。","keyFacts":["立春、立夏、立秋、立冬提示季节开始。","春分、秋分昼夜长短接近，夏至白天较长，冬至白天较短。","清明、谷雨、小满、芒种等节气和农事、天气感受联系紧密。"],"memoryHook":"先按四季分组记，每季六个节气，比一口气背二十四个更轻松。","commonMistake":"节气不是节日。清明既是节气，也发展出重要节日习俗。","quiz":{"question":"下面哪一项最能说明二十四节气的作用？","options":["帮助观察季节和农事变化","记录十二生肖顺序","专门区分朋友关系"],"answer":"帮助观察季节和农事变化","feedback":"对。节气是古人认识自然时间的重要方式。"},"tags":["传统文化","节气","自然"]},{"id":"TC-02","category":"中国传统文化常识","path":"艺术与审美","title":"中国画名家及代表作","level":"了解","summary":"中国画常讲究笔墨、意境和气韵，认识画家时可以按“时代、人物、代表作、画面特点”来记。","keyFacts":["顾恺之是东晋画家，常和人物画联系在一起。","吴道子是唐代画家，有“画圣”之称。","张择端的《清明上河图》描绘了北宋城市生活，是常见的文化常识。"],"memoryHook":"记画家不要只背名字，可以想一幅画面：人物、山水、花鸟、城市生活各有特点。","commonMistake":"《清明上河图》不是节日风俗画的简单插图，它也记录了城市、交通、商业等社会生活。","quiz":{"question":"《清明上河图》通常和哪位画家联系在一起？","options":["张择端","吴道子","齐白石"],"answer":"张择端","feedback":"对。《清明上河图》是张择端的代表作，常用来了解北宋城市生活。"},"tags":["传统文化","美术","中国画"]},{"id":"TC-09","category":"中国传统文化常识","path":"语言称谓","title":"借代词语","level":"了解","summary":"借代是用相关事物来代替本来要说的事物，古诗文和现代书面表达里都常见。","keyFacts":["“桃李”常借指学生，“桑梓”常借指故乡。","“社稷”常借指国家，“布衣”可借指平民。","理解借代时，要看词语和所代表对象之间有什么联系。"],"memoryHook":"问一句：这个词表面说什么，实际替谁说话？","commonMistake":"不要把借代和比喻混在一起。借代重在相关关系，比喻重在相似关系。","quiz":{"question":"“桃李满天下”中的“桃李”常借指什么？","options":["学生","水果","花园"],"answer":"学生","feedback":"对。“桃李”常用来称学生或培养出的人才。"},"tags":["传统文化","语言","修辞"]},{"id":"TC-10","category":"中国传统文化常识","path":"语言称谓","title":"不同年龄的称谓","level":"了解","summary":"古代常用特别的词称呼不同年龄，读古诗文时知道高频词就能少一些障碍。","keyFacts":["垂髫、总角常指儿童时期。","及笄多指女子十五岁左右，弱冠多指男子二十岁左右。","而立、不惑、知天命、花甲、古稀分别常和三十、四十、五十、六十、七十联系在一起。"],"memoryHook":"儿童看头发，青年看礼仪，成年后常用数字阶段来记。","commonMistake":"这些称谓有传统文化背景，现代生活中不一定按古代礼俗使用。","quiz":{"question":"“而立之年”通常指多少岁左右？","options":["三十岁","四十岁","六十岁"],"answer":"三十岁","feedback":"对。“三十而立”是常见说法。"},"tags":["传统文化","称谓","古代文化"]},{"id":"TC-11","category":"中国传统文化常识","path":"语言称谓","title":"不同朋友之间的称谓","level":"了解","summary":"古人常用特别称谓表达朋友关系，这些词能帮助我们理解古文和成语中的情谊。","keyFacts":["竹马之交常指从小一起长大的朋友。","莫逆之交指非常投合、情谊深厚的朋友。","忘年之交指年龄差距较大但感情深厚的朋友。"],"memoryHook":"先看关系特点：小时候、很投合、年龄差、共患难，再对应称谓。","commonMistake":"不要把所有好朋友都叫“知己”。不同称谓强调的关系角度不同。","quiz":{"question":"年龄差距较大但情谊深厚的朋友，常称为什么？","options":["忘年之交","竹马之交","点头之交"],"answer":"忘年之交","feedback":"对。“忘年”强调不因年龄差距影响情谊。"},"tags":["传统文化","称谓","朋友"]},{"id":"TC-01","category":"中国传统文化常识","path":"思想与人物","title":"中国古代主要思想流派","level":"拓展","summary":"先认识几种常见思想流派：儒家重礼与仁，道家重自然，墨家重兼爱，法家重法度，兵家重谋略。","keyFacts":["儒家代表人物有孔子、孟子，常和“仁”“礼”“修身”联系在一起。","道家代表人物有老子、庄子，强调顺应自然、少一些强求。","墨家、法家、兵家常出现在历史故事和成语典故中，小学阶段知道代表主张即可。"],"memoryHook":"记住一句话：儒讲仁礼，道讲自然，墨讲兼爱，法讲法度，兵讲谋略。","commonMistake":"不要把思想流派写成互相“谁最好”的排名，它们产生于不同历史背景，各有关注的问题。","quiz":{"question":"小学阶段认识古代思想流派，最适合先抓住什么？","options":["代表人物和一句话主张","完整哲学体系比较","所有著作篇目"],"answer":"代表人物和一句话主张","feedback":"对。先知道代表人物和核心主张，才能慢慢理解更深的思想内容。"},"tags":["传统文化","思想","诸子百家"]},{"id":"TC-08","category":"中国传统文化常识","path":"历法时间","title":"月令的别称","level":"拓展","summary":"月令别称是古人给月份的文化称呼，读古诗文时遇到它们，可以帮助判断时间和季节。","keyFacts":["正月、腊月是生活中较常见的月份别称。","孟、仲、季常表示一季中的第一、第二、第三个月，如孟春、仲夏、季秋。","古诗文中还会出现杏月、荷月、桂月等带有物候特点的称呼。"],"memoryHook":"先记高频生活词，再看季节词：正月迎新，腊月岁末；孟仲季像一季里的三个座位。","commonMistake":"月令别称较多，小学阶段不需要完整背诵冷僻名称。","quiz":{"question":"“腊月”通常指一年中的什么时候？","options":["农历十二月","农历五月","农历八月"],"answer":"农历十二月","feedback":"对。腊月常指农历十二月，接近岁末。"},"tags":["传统文化","月份","拓展"]},{"id":"HS-03","category":"历史常识","path":"中国历史脉络","title":"中国历史朝代","level":"必知","summary":"认识中国历史朝代，先抓住大致顺序，再了解每个时期的代表人物、制度和文化。","keyFacts":["常见朝代顺序口诀可从夏、商、周、秦、汉开始记。","秦汉、隋唐、宋元、明清是小学和初中常见历史文化线索。","朝代学习不是只背名字，还要知道统一、分裂、交流、制度、文化等变化。"],"memoryHook":"先背主干：夏商周秦汉，三国两晋南北朝，隋唐五代宋元明清。","commonMistake":"不要把所有朝代都看成整齐连续的统一王朝，中间有分裂和并立时期。","quiz":{"question":"学习中国历史朝代，第一步最适合先掌握什么？","options":["大致朝代顺序","所有皇帝年号","每场战争细节"],"answer":"大致朝代顺序","feedback":"对。先有时间主干，再把人物、事件和文化放到对应时期。"},"tags":["历史常识","朝代","中国史"]},{"id":"HS-06","category":"历史常识","path":"诗文典故","title":"成语典故中的历史人物","level":"必知","summary":"许多成语来自历史故事，知道人物和故事，才能真正理解成语的意思。","keyFacts":["“负荆请罪”常和廉颇、蔺相如的故事联系在一起。","“破釜沉舟”常和项羽有关，表现下定决心。","“三顾茅庐”常和刘备、诸葛亮有关，表现诚心求才。"],"memoryHook":"成语典故按“成语-人物-事件-意思”四格来记。","commonMistake":"不要只看成语字面意思，典故类成语常要结合故事理解。","quiz":{"question":"“负荆请罪”常和哪组人物有关？","options":["廉颇和蔺相如","李白和杜甫","孔子和孟子"],"answer":"廉颇和蔺相如","feedback":"对。这个典故表现承认错误、请求责罚，也体现了顾全大局。"},"tags":["历史常识","成语","人物"]},{"id":"HS-02","category":"历史常识","path":"地球与文明","title":"世界四大文明古国","level":"了解","summary":"常见说法中的四大文明古国，通常指古埃及、古巴比伦、古印度和中国。","keyFacts":["这些文明多产生在大河流域，农业、城市、文字和国家形态逐渐发展。","古埃及与尼罗河流域联系紧密，古巴比伦与两河流域联系紧密。","中国文明源远流长，黄河、长江流域都是重要文明发源区域。"],"memoryHook":"用“大河孕育文明”来记：尼罗河、两河、印度河、黄河和长江。","commonMistake":"“四大文明古国”是常见概括说法，学习时不要把文明贡献简单排名。","quiz":{"question":"学习四大文明古国时，常用哪条线索帮助理解？","options":["大河流域","十二生肖","古代朋友称谓"],"answer":"大河流域","feedback":"对。许多早期文明与河流、农业和城市发展密切相关。"},"tags":["历史常识","文明","世界史"]},{"id":"HS-04","category":"历史常识","path":"中国历史脉络","title":"各朝代重要人物及历史贡献","level":"了解","summary":"重要历史人物要放回时代中理解，记住身份、主要事情和影响，比只背名字更有用。","keyFacts":["秦始皇与统一、郡县制、文字和度量衡统一等内容常联系在一起。","汉武帝、唐太宗、宋太祖、成吉思汗、朱元璋、康熙帝等人物常作为时代入口。","文学家、科学家、改革者和民族交往中的人物也属于历史学习的重要部分。"],"memoryHook":"人物卡三问：他是谁？做了什么？对后来有什么影响？","commonMistake":"不要用“好人、坏人”简单评价历史人物，应结合时代和具体事件看。","quiz":{"question":"认识历史人物，下面哪种方法更合适？","options":["放回时代看身份和贡献","只背外号","只看故事是否有趣"],"answer":"放回时代看身份和贡献","feedback":"对。历史人物要和时代背景、具体事件、历史影响联系起来。"},"tags":["历史常识","人物","中国史"]},{"id":"HS-05","category":"历史常识","path":"诗文典故","title":"古诗词中的历史人物","level":"了解","summary":"古诗词常借历史人物表达志向、感慨或评价，读到人名时要想想背后的故事。","keyFacts":["项羽常和楚汉相争、垓下之围等故事联系在一起。","诸葛亮常和智慧、忠诚、三国故事联系在一起。","曹操既是历史人物，也有《观沧海》等诗文作品流传。"],"memoryHook":"读诗遇到人名，先问：这个人属于哪个时代？诗人借他表达什么？","commonMistake":"不要只把历史人物当作诗里的装饰，人名常是理解诗意的重要线索。","quiz":{"question":"古诗词中出现历史人物时，读者最应该关注什么？","options":["人物背后的故事和诗人情感","人名有几个字","人物画像颜色"],"answer":"人物背后的故事和诗人情感","feedback":"对。历史人物常帮助诗人表达志向、感慨或评价。"},"tags":["历史常识","古诗词","人物"]},{"id":"HS-07","category":"历史常识","path":"战争与策略","title":"中国历史著名以少胜多战役","level":"了解","summary":"以少胜多的战役常能体现战略、地形、时机和指挥，但学习时不应只记谁赢谁输。","keyFacts":["官渡之战、赤壁之战、淝水之战都是常见的以少胜多战役。","这些战役分别处在不同历史时期，影响了当时的政治格局。","理解战役要看背景、双方形势、关键策略和结果影响。"],"memoryHook":"按三个问题记战役：什么时候？谁和谁？为什么会影响历史走向？","commonMistake":"不要把战争知识写成崇拜武力，重点应放在历史背景和策略分析上。","quiz":{"question":"学习以少胜多战役时，除了胜负还应关注什么？","options":["背景、策略和影响","兵器颜色","故事是否刺激"],"answer":"背景、策略和影响","feedback":"对。战役学习要理解历史原因和影响，不是只记输赢。"},"tags":["历史常识","战役","策略"]},{"id":"HS-01","category":"历史常识","path":"地球与文明","title":"地球五次生物大灭绝","level":"拓展","summary":"地球生命史上曾发生多次大规模生物灭绝，它提醒我们生命演化很漫长，也会受到环境变化影响。","keyFacts":["“五次生物大灭绝”是科学学习中的常见说法，属于地球生命史内容。","最著名的一次与恐龙大量灭绝有关，常被认为发生在约6600万年前。","小学阶段了解“大变化影响许多生物”即可，不必背复杂地质年代。"],"memoryHook":"把它当作“地球生命史上的重大转折”，不要和人类历史朝代混在一起。","commonMistake":"这不是中国历史内容，而是科学常识拓展；不要把它放进朝代时间线。","quiz":{"question":"“五次生物大灭绝”更接近哪类知识？","options":["地球生命史","古代官职","传统节日"],"answer":"地球生命史","feedback":"对。它属于科学常识拓展，帮助理解生命演化和环境变化。"},"tags":["历史常识","科学","拓展"]},{"id":"LT-02","category":"文学常识","path":"作家作品","title":"古代诗人及著作","level":"必知","summary":"认识古代诗人，要把朝代、代表作品和诗歌特点连起来记，不能只背人名。","keyFacts":["李白是唐代诗人，想象奇特，常被称为“诗仙”。","杜甫是唐代诗人，作品关注社会现实，常被称为“诗圣”。","苏轼是宋代文学家，诗、词、文、书画都有成就。"],"memoryHook":"诗人卡三连：朝代、代表作、关键词。如李白-唐-豪放想象。","commonMistake":"“著作”不一定只有一本书，诗人常以许多作品共同形成文学影响。","quiz":{"question":"认识古代诗人时，下面哪组信息最有帮助？","options":["朝代、代表作、关键词","身高、住址、衣服颜色","所有朋友名字"],"answer":"朝代、代表作、关键词","feedback":"对。这样能把诗人放进文学和历史线索中理解。"},"tags":["文学常识","诗人","作品"]},{"id":"LT-01","category":"文学常识","path":"文学称谓","title":"文学并称","level":"了解","summary":"文学并称是把有相近时代、风格或地位的作家作品合在一起称呼，方便记忆文学史线索。","keyFacts":["“李杜”通常指李白和杜甫，“小李杜”通常指李商隐和杜牧。","“唐宋八大家”指唐宋时期八位重要散文家。","“苏辛”常指苏轼和辛弃疾，两人都与宋词豪放风格联系较多。"],"memoryHook":"并称不是随便凑名字，要看时代、文体、风格或文学地位之间的关系。","commonMistake":"小学阶段只需掌握高频并称，不必背冷僻文学组合。","quiz":{"question":"“李杜”通常指哪两位诗人？","options":["李白和杜甫","李商隐和杜牧","李清照和杜甫"],"answer":"李白和杜甫","feedback":"对。“李杜”常指李白和杜甫，是非常高频的文学并称。"},"tags":["文学常识","并称","诗人"]},{"id":"LT-04","category":"文学常识","path":"文体基础","title":"诗、词、曲的基本区别","level":"了解","summary":"诗、词、曲都是古代文学中的重要形式，读作品时先看标题、句式和节奏，可以帮助判断文体。","keyFacts":["古诗常有五言、七言等句式，讲究节奏和意境。","词常有词牌名，如《水调歌头》《清平乐》。","曲在元代特别兴盛，语言常更口语化、生活化。"],"memoryHook":"看见词牌名，先想到“词”；看见元曲作家和更口语的句子，可留意“曲”。","commonMistake":"词牌名不一定等于作品题目，它更多规定词的格式。","quiz":{"question":"《水调歌头》中的“水调歌头”通常是什么？","options":["词牌名","朝代名","官职名"],"answer":"词牌名","feedback":"对。词牌名规定词的格式和节奏，作品还可能另有题目或题序。"},"tags":["文学常识","文体","诗词曲"]},{"id":"LT-03","category":"文学常识","path":"古文阅读","title":"官职变动","level":"拓展","summary":"古文中常用一些词表示官职升降调动，小学阶段只需认识高频词，帮助读懂人物经历。","keyFacts":["“迁”有时表示调动官职，具体升降要看上下文。","“贬”常表示被降职或外放，“罢”常表示免去职务。","“拜、授、除”常和任命官职有关，是古文阅读中的常见词。"],"memoryHook":"官职词要放进句子看：是被任命、被调走，还是被降职？","commonMistake":"不要把“迁”一律理解成升官，它在不同句子里可能有不同含义。","quiz":{"question":"古文中看到官职变动词，最可靠的理解方法是什么？","options":["结合上下文判断","只看一个字就下结论","直接跳过不读"],"answer":"结合上下文判断","feedback":"对。官职变动词常有具体语境，不能孤立判断。"},"tags":["文学常识","古文","拓展"]}],"categoryMeta":{"中国传统文化常识":{"code":"TC","short":"传统文化","tone":"朱砂","icon":"calendar","intro":"从节日、历法、称谓和艺术中，看见日常生活里的文化线索。"},"历史常识":{"code":"HS","short":"历史","tone":"青铜","icon":"timeline","intro":"把人物、朝代、文明和故事放回时间中理解。"},"文学常识":{"code":"LT","short":"文学","tone":"靛蓝","icon":"book","intro":"认识诗人、作品、文体和古文阅读中的高频线索。"}},"searchBlobs":{"TC-03":"中国传统文化常识 节日民俗 传统节日及常见节日 必知 传统节日把时间、家庭、习俗和祝愿连在一起，是理解中国文化生活的重要入口。 按一年顺序记：春节、元宵、清明、端午、七夕、中秋、重阳、除夕。 不要只背吃什么，还要知道节日背后的团圆、纪念、祈愿、敬老等文化含义。 春节重团圆和辞旧迎新，常见习俗有贴春联、守岁、拜年。 清明节常与扫墓、踏青有关，端午节常与粽子、龙舟、纪念屈原联系在一起。 中秋节重团圆赏月，重阳节常和登高、敬老联系在一起。 传统文化 节日 民俗","TC-04":"中国传统文化常识 诗词与节日 古诗词里的传统节日 必知 古诗词常用节日来表达思乡、团圆、纪念和惜时等情感，读诗时要抓住节日线索。 看见节日词，就问自己：这首诗是在写风俗，还是借节日写心情？ 古诗里的节日不只是背景，有时是理解情感的钥匙。 “清明时节雨纷纷”提示清明节，也写出行人心情。 “独在异乡为异客，每逢佳节倍思亲”常和重阳节、思亲联系在一起。 “但愿人长久，千里共婵娟”常和中秋月色、亲人祝愿联系在一起。 传统文化 古诗词 节日","TC-05":"中国传统文化常识 历法时间 十二时辰 必知 十二时辰是古人划分一天的方法，一个时辰约等于现在两个小时。 先抓两个锚点：午夜附近是子时，中午附近是午时，再往前后推。 “午时”不是整个下午，而是接近中午的一段时间。 子时大致是23点到1点，午时大致是11点到13点。 十二时辰常按地支排列：子、丑、寅、卯、辰、巳、午、未、申、酉、戌、亥。 古诗文、历史故事和传统生活记录里常会出现时辰说法。 传统文化 时间 历法","TC-06":"中国传统文化常识 历法时间 十二生肖 必知 十二生肖用十二种动物配合年份，是中国传统纪年和民俗文化中常见的符号。 用顺口溜记：鼠牛虎兔龙蛇马，羊猴鸡狗猪到家。 生肖是民俗纪年符号，不应把它当作判断一个人性格和命运的依据。 顺序是鼠、牛、虎、兔、龙、蛇、马、羊、猴、鸡、狗、猪。 生肖和地支相配，如子鼠、丑牛、寅虎、卯兔。 生肖常出现在春节、年画、祝福语和民间故事中。 传统文化 生肖 民俗","TC-07":"中国传统文化常识 历法时间 二十四节气 必知 二十四节气反映一年中季节、气候和农事变化，是古人观察自然形成的时间知识。 先按四季分组记，每季六个节气，比一口气背二十四个更轻松。 节气不是节日。清明既是节气，也发展出重要节日习俗。 立春、立夏、立秋、立冬提示季节开始。 春分、秋分昼夜长短接近，夏至白天较长，冬至白天较短。 清明、谷雨、小满、芒种等节气和农事、天气感受联系紧密。 传统文化 节气 自然","TC-02":"中国传统文化常识 艺术与审美 中国画名家及代表作 了解 中国画常讲究笔墨、意境和气韵，认识画家时可以按“时代、人物、代表作、画面特点”来记。 记画家不要只背名字，可以想一幅画面：人物、山水、花鸟、城市生活各有特点。 《清明上河图》不是节日风俗画的简单插图，它也记录了城市、交通、商业等社会生活。 顾恺之是东晋画家，常和人物画联系在一起。 吴道子是唐代画家，有“画圣”之称。 张择端的《清明上河图》描绘了北宋城市生活，是常见的文化常识。 传统文化 美术 中国画","TC-09":"中国传统文化常识 语言称谓 借代词语 了解 借代是用相关事物来代替本来要说的事物，古诗文和现代书面表达里都常见。 问一句：这个词表面说什么，实际替谁说话？ 不要把借代和比喻混在一起。借代重在相关关系，比喻重在相似关系。 “桃李”常借指学生，“桑梓”常借指故乡。 “社稷”常借指国家，“布衣”可借指平民。 理解借代时，要看词语和所代表对象之间有什么联系。 传统文化 语言 修辞","TC-10":"中国传统文化常识 语言称谓 不同年龄的称谓 了解 古代常用特别的词称呼不同年龄，读古诗文时知道高频词就能少一些障碍。 儿童看头发，青年看礼仪，成年后常用数字阶段来记。 这些称谓有传统文化背景，现代生活中不一定按古代礼俗使用。 垂髫、总角常指儿童时期。 及笄多指女子十五岁左右，弱冠多指男子二十岁左右。 而立、不惑、知天命、花甲、古稀分别常和三十、四十、五十、六十、七十联系在一起。 传统文化 称谓 古代文化","TC-11":"中国传统文化常识 语言称谓 不同朋友之间的称谓 了解 古人常用特别称谓表达朋友关系，这些词能帮助我们理解古文和成语中的情谊。 先看关系特点：小时候、很投合、年龄差、共患难，再对应称谓。 不要把所有好朋友都叫“知己”。不同称谓强调的关系角度不同。 竹马之交常指从小一起长大的朋友。 莫逆之交指非常投合、情谊深厚的朋友。 忘年之交指年龄差距较大但感情深厚的朋友。 传统文化 称谓 朋友","TC-01":"中国传统文化常识 思想与人物 中国古代主要思想流派 拓展 先认识几种常见思想流派：儒家重礼与仁，道家重自然，墨家重兼爱，法家重法度，兵家重谋略。 记住一句话：儒讲仁礼，道讲自然，墨讲兼爱，法讲法度，兵讲谋略。 不要把思想流派写成互相“谁最好”的排名，它们产生于不同历史背景，各有关注的问题。 儒家代表人物有孔子、孟子，常和“仁”“礼”“修身”联系在一起。 道家代表人物有老子、庄子，强调顺应自然、少一些强求。 墨家、法家、兵家常出现在历史故事和成语典故中，小学阶段知道代表主张即可。 传统文化 思想 诸子百家","TC-08":"中国传统文化常识 历法时间 月令的别称 拓展 月令别称是古人给月份的文化称呼，读古诗文时遇到它们，可以帮助判断时间和季节。 先记高频生活词，再看季节词：正月迎新，腊月岁末；孟仲季像一季里的三个座位。 月令别称较多，小学阶段不需要完整背诵冷僻名称。 正月、腊月是生活中较常见的月份别称。 孟、仲、季常表示一季中的第一、第二、第三个月，如孟春、仲夏、季秋。 古诗文中还会出现杏月、荷月、桂月等带有物候特点的称呼。 传统文化 月份 拓展","HS-03":"历史常识 中国历史脉络 中国历史朝代 必知 认识中国历史朝代，先抓住大致顺序，再了解每个时期的代表人物、制度和文化。 先背主干：夏商周秦汉，三国两晋南北朝，隋唐五代宋元明清。 不要把所有朝代都看成整齐连续的统一王朝，中间有分裂和并立时期。 常见朝代顺序口诀可从夏、商、周、秦、汉开始记。 秦汉、隋唐、宋元、明清是小学和初中常见历史文化线索。 朝代学习不是只背名字，还要知道统一、分裂、交流、制度、文化等变化。 历史常识 朝代 中国史","HS-06":"历史常识 诗文典故 成语典故中的历史人物 必知 许多成语来自历史故事，知道人物和故事，才能真正理解成语的意思。 成语典故按“成语-人物-事件-意思”四格来记。 不要只看成语字面意思，典故类成语常要结合故事理解。 “负荆请罪”常和廉颇、蔺相如的故事联系在一起。 “破釜沉舟”常和项羽有关，表现下定决心。 “三顾茅庐”常和刘备、诸葛亮有关，表现诚心求才。 历史常识 成语 人物","HS-02":"历史常识 地球与文明 世界四大文明古国 了解 常见说法中的四大文明古国，通常指古埃及、古巴比伦、古印度和中国。 用“大河孕育文明”来记：尼罗河、两河、印度河、黄河和长江。 “四大文明古国”是常见概括说法，学习时不要把文明贡献简单排名。 这些文明多产生在大河流域，农业、城市、文字和国家形态逐渐发展。 古埃及与尼罗河流域联系紧密，古巴比伦与两河流域联系紧密。 中国文明源远流长，黄河、长江流域都是重要文明发源区域。 历史常识 文明 世界史","HS-04":"历史常识 中国历史脉络 各朝代重要人物及历史贡献 了解 重要历史人物要放回时代中理解，记住身份、主要事情和影响，比只背名字更有用。 人物卡三问：他是谁？做了什么？对后来有什么影响？ 不要用“好人、坏人”简单评价历史人物，应结合时代和具体事件看。 秦始皇与统一、郡县制、文字和度量衡统一等内容常联系在一起。 汉武帝、唐太宗、宋太祖、成吉思汗、朱元璋、康熙帝等人物常作为时代入口。 文学家、科学家、改革者和民族交往中的人物也属于历史学习的重要部分。 历史常识 人物 中国史","HS-05":"历史常识 诗文典故 古诗词中的历史人物 了解 古诗词常借历史人物表达志向、感慨或评价，读到人名时要想想背后的故事。 读诗遇到人名，先问：这个人属于哪个时代？诗人借他表达什么？ 不要只把历史人物当作诗里的装饰，人名常是理解诗意的重要线索。 项羽常和楚汉相争、垓下之围等故事联系在一起。 诸葛亮常和智慧、忠诚、三国故事联系在一起。 曹操既是历史人物，也有《观沧海》等诗文作品流传。 历史常识 古诗词 人物","HS-07":"历史常识 战争与策略 中国历史著名以少胜多战役 了解 以少胜多的战役常能体现战略、地形、时机和指挥，但学习时不应只记谁赢谁输。 按三个问题记战役：什么时候？谁和谁？为什么会影响历史走向？ 不要把战争知识写成崇拜武力，重点应放在历史背景和策略分析上。 官渡之战、赤壁之战、淝水之战都是常见的以少胜多战役。 这些战役分别处在不同历史时期，影响了当时的政治格局。 理解战役要看背景、双方形势、关键策略和结果影响。 历史常识 战役 策略","HS-01":"历史常识 地球与文明 地球五次生物大灭绝 拓展 地球生命史上曾发生多次大规模生物灭绝，它提醒我们生命演化很漫长，也会受到环境变化影响。 把它当作“地球生命史上的重大转折”，不要和人类历史朝代混在一起。 这不是中国历史内容，而是科学常识拓展；不要把它放进朝代时间线。 “五次生物大灭绝”是科学学习中的常见说法，属于地球生命史内容。 最著名的一次与恐龙大量灭绝有关，常被认为发生在约6600万年前。 小学阶段了解“大变化影响许多生物”即可，不必背复杂地质年代。 历史常识 科学 拓展","LT-02":"文学常识 作家作品 古代诗人及著作 必知 认识古代诗人，要把朝代、代表作品和诗歌特点连起来记，不能只背人名。 诗人卡三连：朝代、代表作、关键词。如李白-唐-豪放想象。 “著作”不一定只有一本书，诗人常以许多作品共同形成文学影响。 李白是唐代诗人，想象奇特，常被称为“诗仙”。 杜甫是唐代诗人，作品关注社会现实，常被称为“诗圣”。 苏轼是宋代文学家，诗、词、文、书画都有成就。 文学常识 诗人 作品","LT-01":"文学常识 文学称谓 文学并称 了解 文学并称是把有相近时代、风格或地位的作家作品合在一起称呼，方便记忆文学史线索。 并称不是随便凑名字，要看时代、文体、风格或文学地位之间的关系。 小学阶段只需掌握高频并称，不必背冷僻文学组合。 “李杜”通常指李白和杜甫，“小李杜”通常指李商隐和杜牧。 “唐宋八大家”指唐宋时期八位重要散文家。 “苏辛”常指苏轼和辛弃疾，两人都与宋词豪放风格联系较多。 文学常识 并称 诗人","LT-04":"文学常识 文体基础 诗、词、曲的基本区别 了解 诗、词、曲都是古代文学中的重要形式，读作品时先看标题、句式和节奏，可以帮助判断文体。 看见词牌名，先想到“词”；看见元曲作家和更口语的句子，可留意“曲”。 词牌名不一定等于作品题目，它更多规定词的格式。 古诗常有五言、七言等句式，讲究节奏和意境。 词常有词牌名，如《水调歌头》《清平乐》。 曲在元代特别兴盛，语言常更口语化、生活化。 文学常识 文体 诗词曲","LT-03":"文学常识 古文阅读 官职变动 拓展 古文中常用一些词表示官职升降调动，小学阶段只需认识高频词，帮助读懂人物经历。 官职词要放进句子看：是被任命、被调走，还是被降职？ 不要把“迁”一律理解成升官，它在不同句子里可能有不同含义。 “迁”有时表示调动官职，具体升降要看上下文。 “贬”常表示被降职或外放，“罢”常表示免去职务。 “拜、授、除”常和任命官职有关，是古文阅读中的常见词。 文学常识 古文 拓展"}}</script>
+  <script>
+    (() => {
+      const data = JSON.parse(document.getElementById("knowledge-data").textContent);
+      const meta = {
+        ...data.categoryMeta,
+        "地理常识": {
+          code: "DL",
+          short: "地理",
+          tone: "沙金",
+          icon: "map",
+          intro: "从山河、陆海和空间分布入门，建立认识中国和世界的地理坐标。"
+        },
+        "科学常识": {
+          code: "SC",
+          short: "科学",
+          tone: "岩灰",
+          icon: "planet",
+          intro: "从地球、生命和自然现象里，认识人类之外更大的时间尺度。"
+        }
+      };
+
+      const contentOverrides = {
+        "TC-03": {
+          summary: "传统节日把时间、家庭、习俗和祝愿连在一起，是理解中国人日常生活、情感表达和文化记忆的重要入口。",
+          keyFacts: [
+            "春节常和辞旧迎新、团圆守岁联系在一起，元宵节常有赏灯、猜灯谜等节日活动。",
+            "清明常和扫墓、踏青有关，端午常和纪念屈原、吃粽子、赛龙舟联系在一起。",
+            "中秋突出团圆赏月，重阳常和登高、敬老联系在一起，不同节日有不同的情感重点。",
+            "传统节日不仅是“吃什么、玩什么”，更重要的是它们背后的纪念、团圆、敬老、祈愿等文化含义。"
+          ],
+          whyItMatters: "节日常识能帮助我们理解很多诗词、民俗和生活表达，也能看见中国人怎样用一年中的不同时间寄托情感。",
+          useIt: "遇到节日题材时，可以先问自己三个问题：这是哪个节日、常见习俗是什么、它最强调哪种情感或文化意义？",
+          quiz: {
+            question: "学习传统节日时，下面哪种理解更完整？",
+            options: ["既知道习俗，也知道节日背后的情感和文化意义", "只记住吃什么，不用管为什么", "只要知道节日在几月，不必理解内容"],
+            answer: "既知道习俗，也知道节日背后的情感和文化意义",
+            feedback: "对。节日真正重要的不只是活动本身，还包括它承载的文化情感。"
+          }
+        },
+        "TC-04": {
+          path: "节日文化",
+          title: "传统节日的文化意象",
+          summary: "传统节日不只是日历上的日期，它们还积累了追思、团圆、思亲、祈愿等稳定的文化意象，所以会不断出现在诗词、民俗和日常表达里。",
+          keyFacts: [
+            "清明常和扫墓、追思、春雨、踏青联系在一起，所以它既有节令意味，也常带有怀念色彩。",
+            "重阳常和登高、敬老、思亲联系在一起，中秋常和月亮、团圆、远方祝愿联系在一起。",
+            "节日进入诗词时，往往不是简单写风俗，而是借大家熟悉的节日感受来传递情感。",
+            "理解节日文化时，可以同时看“习俗做什么”和“人们为什么这样做”，这样比只背节日名更完整。"
+          ],
+          whyItMatters: "掌握节日意象后，不管是在生活、诗词还是传统故事里遇到它们，都能更快理解背后的情感和文化意义。",
+          useIt: "遇到某个节日时，可以先说出它的代表习俗，再补一句它最常传达的情感或文化主题。",
+          quiz: {
+            question: "学习传统节日时，哪种理解更接近“文化意象”？",
+            options: ["既知道习俗，也知道它常传达什么情感", "只记住节日当天吃什么", "只知道节日在几月，不管文化含义"],
+            answer: "既知道习俗，也知道它常传达什么情感",
+            feedback: "对。节日意象的核心，是习俗和情感、文化意义连在一起。"
+          }
+        },
+        "TC-05": {
+          summary: "十二时辰是古人划分一天的方法，一个时辰大约相当于现在两个小时，很多古诗文和历史故事里都会用到这种说法。",
+          keyFacts: [
+            "子时大致是23点到1点，午时大致是11点到13点，这两个时段最适合当作记忆锚点。",
+            "十二时辰按地支排列：子、丑、寅、卯、辰、巳、午、未、申、酉、戌、亥。",
+            "时辰说法常出现在古诗文、史书、戏曲和传统生活记录中，是理解古代时间表达的重要基础。",
+            "学习时辰，不只是背顺序，还要把它和“深夜、清晨、正午、傍晚”这些生活感受对应起来。"
+          ],
+          whyItMatters: "看懂时辰说法，能帮助我们把古人写的场景放回具体时间里，也更容易理解故事节奏和环境氛围。",
+          useIt: "读到“子时”“午时”这类词时，可以先换算成大致现代时间，再想这个时间段通常会发生什么。",
+          quiz: {
+            question: "学习十二时辰时，哪种方法更有帮助？",
+            options: ["先抓子时和午时，再顺着前后推其他时段", "一口气硬背十二个名称，不管对应时间", "只记住“午时”一个词就够了"],
+            answer: "先抓子时和午时，再顺着前后推其他时段",
+            feedback: "对。先有几个清楚的锚点，再扩展开来，理解会更稳。"
+          }
+        },
+        "TC-06": {
+          summary: "十二生肖是中国传统纪年和民俗文化中的常见符号，既和年份顺序有关，也常进入节俗、祝福语和民间故事。",
+          keyFacts: [
+            "顺序是鼠、牛、虎、兔、龙、蛇、马、羊、猴、鸡、狗、猪，常和年份轮换联系在一起。",
+            "生肖和地支相配，如子鼠、丑牛、寅虎、卯兔，因此它不仅是动物名单，也和传统时间体系有关。",
+            "生肖常出现在春节、年画、剪纸、吉祥话和民间叙事中，所以它带有鲜明的文化象征意义。",
+            "学习生肖时，重点是理解它在传统文化中的作用，而不是把它当成判断性格和命运的依据。"
+          ],
+          whyItMatters: "生肖常识能帮助我们读懂很多节庆场景和文化表达，也能看见传统纪年和民俗想象是怎样结合起来的。",
+          useIt: "碰到生肖相关内容时，可以同时想两条线：它在年份顺序里排第几，它在文化表达里象征什么。",
+          quiz: {
+            question: "学习十二生肖时，哪种理解更合适？",
+            options: ["把它看作传统纪年和民俗文化中的符号系统", "把它当成判断人命运的科学方法", "只把它当成十二种动物的名单"],
+            answer: "把它看作传统纪年和民俗文化中的符号系统",
+            feedback: "对。生肖最重要的是它的纪年功能和文化象征意义。"
+          }
+        },
+        "TC-07": {
+          summary: "二十四节气反映一年中季节、气候和农事变化，是古人长期观察自然形成的时间知识，也深深影响了中国人的生活节奏和表达方式。",
+          keyFacts: [
+            "立春、立夏、立秋、立冬提示四季开端，春分、秋分、夏至、冬至帮助人们判断昼夜长短和季节变化。",
+            "清明、谷雨、小满、芒种等节气常和播种、收获、雨水多少、作物生长联系在一起，带有明显的农事经验。",
+            "节气不仅出现在农事安排里，也常进入诗词、谚语和日常表达，例如“清明时节雨纷纷”“白露为霜”等。",
+            "今天人们虽然不靠节气安排全部生产生活，但它仍影响饮食、养生、节俗和季节感受。"
+          ],
+          whyItMatters: "学会节气，不只是多背二十四个名字，而是理解古人怎样把自然变化变成时间秩序，也更容易读懂诗句里的季节信息。",
+          useIt: "遇到写景、写农事、写时令的内容时，先判断它对应哪个节气或季节，再看作者借景在表达什么。",
+          quiz: {
+            question: "看到“芒种”“白露”这样的词，最合适的理解方向是什么？",
+            options: ["它们是节气，常和季节感受及农事经验有关", "它们只是古人给花草起的名字", "它们专门用来表示朋友关系"],
+            answer: "它们是节气，常和季节感受及农事经验有关",
+            feedback: "对。节气既是时间知识，也常进入诗词、谚语和生活经验。"
+          }
+        },
+        "HS-03": {
+          summary: "认识中国历史朝代，不只是记顺序，更重要的是把人物、制度、文化和重大变化放回时间线中理解。",
+          keyFacts: [
+            "常见朝代顺序可以先抓主干：夏商周秦汉，三国两晋南北朝，隋唐五代宋元明清。",
+            "秦汉、隋唐、宋元、明清常被当作学习主线，因为这些时期在统一格局、制度建设、文化交流和社会生活上都很有代表性。",
+            "历史并不是一路整齐向前，中间既有统一时期，也有分裂并立时期，理解这点比死背顺序更重要。",
+            "学习朝代时，最好同时带上“代表人物、关键制度、文化特点、时代变化”四条线索。"
+          ],
+          whyItMatters: "朝代顺序像历史学习的骨架。骨架搭好以后，人物、事件、诗文和制度变化才知道该放在哪个时代里。",
+          useIt: "读到历史人物、古诗背景或典故时，先问一句“这大约是哪个朝代”，很多内容就不会混成一团。",
+          quiz: {
+            question: "学习朝代时，哪种方法最能帮助真正理解历史？",
+            options: ["按顺序记，并结合人物、制度和文化线索一起看", "只背朝代名字，不管发生了什么", "只记皇帝称号，忽略时代变化"],
+            answer: "按顺序记，并结合人物、制度和文化线索一起看",
+            feedback: "对。顺序是骨架，人物、制度和文化变化才让历史真正立起来。"
+          }
+        },
+        "HS-07": {
+          summary: "以少胜多的战役常能体现战略、地形、时机和指挥，但学习时不应只记谁赢谁输，更要看它为什么能改变局势。",
+          keyFacts: [
+            "官渡之战、赤壁之战、淝水之战都是常见的以少胜多战役，分别处在不同历史时期。",
+            "以少胜多往往不是“弱的一方突然更厉害”，而是地形、时机、士气、指挥和对手失误共同作用的结果。",
+            "这些战役之所以常被反复提到，是因为它们改变了当时的政治格局，例如赤壁之战影响了三国鼎立的形成。",
+            "学习战役时，可以按“背景-双方形势-关键策略-结果影响”四步来梳理。"
+          ],
+          whyItMatters: "战役常识不仅帮助记历史，也有助于理解成语、人物评价和很多历史故事为什么会这样展开。",
+          useIt: "遇到战争题材的故事或典故，不要急着记结论，先看“谁占优势、转折点在哪里、结果为什么重要”。",
+          quiz: {
+            question: "学习“以少胜多”战役时，最值得重点关注的是什么？",
+            options: ["背景、策略、转折点和结果影响", "双方谁的名字更熟", "哪一方兵器更好看"],
+            answer: "背景、策略、转折点和结果影响",
+            feedback: "对。真正重要的是战役为什么会这样发展，以及它改变了什么。"
+          }
+        },
+        "LT-02": {
+          path: "文学扩展",
+          title: "古代诗人及代表作品",
+          level: "拓展",
+          summary: "古代诗人和代表作品更适合作为文学兴趣拓展来了解，先知道几位高频作者的大致时代和作品特点即可。",
+          keyFacts: [
+            "李白是唐代诗人，常以想象奇特、气势奔放著称，代表作常有《静夜思》《望庐山瀑布》《早发白帝城》等。",
+            "杜甫也是唐代诗人，作品常关注现实与民生，代表作常有《春望》《绝句》《登高》等，因此常被称为“诗圣”。",
+            "苏轼是宋代文学家，诗、词、文、书画都有成就，读他的作品时常能看到开阔旷达的气度。",
+            "这一类内容更适合在已经有基础历史文化框架后再补充，不必放在百科入门阶段优先背诵。"
+          ],
+          whyItMatters: "它能帮助喜欢古典文学的读者建立更细的作者印象，但在百科常识页里更适合作为补充阅读。",
+          useIt: "如果已经认识朝代和基本文化背景，再顺手补这张卡，会更容易把作者放回时代里理解。",
+          quiz: {
+            question: "在这张卡里，最合适的学习定位是什么？",
+            options: ["把它当作文学兴趣拓展，不必放在百科入门最前面", "把它当作百科页里最优先背诵的主干内容", "只背诗人外号，不看作品特点"],
+            answer: "把它当作文学兴趣拓展，不必放在百科入门最前面",
+            feedback: "对。这类内容有价值，但更适合作为扩展而不是百科页的核心骨架。"
+          }
+        },
+        "LT-03": {
+          category: "历史常识",
+          path: "制度与称谓",
+          title: "古代官职与仕途常识",
+          summary: "古代人物经历里常会写到官职任命、升调、贬谪和罢免，认识这些高频词，能帮助我们更快看懂人物命运和古代制度运行方式。",
+          keyFacts: [
+            "“拜、授、除”常和任命官职有关，看到这类词时，要先往“被任用”方向理解。",
+            "“贬、谪、左迁”常和降职、外放有关；“擢、迁”有时和升调有关，但具体意思仍要结合上下文判断。",
+            "同一个“迁”字并不总表示升官，所以不能只看单字，必须看它前后的搭配和整句语境。",
+            "这类词常出现在人物传记、史书、奏章和古代制度介绍里，是了解古代仕途文化的常见入口。"
+          ],
+          whyItMatters: "官职词往往决定一句话的方向。看懂它，人物是被重用、被调走还是被贬谪，立刻就清楚了，也更容易理解古代政治生活。",
+          useIt: "看到官职变动词时，可以先判断它大致是任命、升调、平调还是降职，再回头串联人物经历。",
+          quiz: {
+            question: "看到古代人物经历中的“迁”字，最稳妥的做法是什么？",
+            options: ["先结合上下文判断，再决定是升调还是转调", "一律理解成升官", "直接略过，不影响阅读"],
+            answer: "先结合上下文判断，再决定是升调还是转调",
+            feedback: "对。官职变动词常带有具体语境，孤立看一个字很容易误判。"
+          }
+        },
+        "TC-09": {
+          path: "语言文化",
+          title: "古代常见借代表达",
+          summary: "借代是用关系密切的事物来代替本来要说的对象，它既是语言表达方式，也是一种浓缩文化信息的说法。",
+          keyFacts: [
+            "“桃李”常借指学生，“桑梓”常借指故乡，“社稷”常借指国家，“布衣”常借指平民。",
+            "借代不是随便换词，而是因为两个对象之间原本就有稳定联系，所以读者能顺着线索理解真正所指。",
+            "理解借代时，不能只看字面意思，要问自己：这个词表面说的是什么，实际上在代替什么。",
+            "借代常能让表达更简洁、更有文化意味，所以在成语、书面表达和传统文化语境里出现频率很高。"
+          ],
+          whyItMatters: "看不懂借代，常会出现“字都认识，意思却不明白”的情况；看懂借代，就更容易读懂很多浓缩的文化表达。",
+          useIt: "遇到字面上看得懂、放进句子里却不太通顺的词，可以试着想想它是不是在借代别的对象。",
+          quiz: {
+            question: "理解借代最可靠的方法是什么？",
+            options: ["先看字面，再判断它和真正所指对象有什么联系", "只按字面翻译，不必多想", "把所有特殊词都当比喻看待"],
+            answer: "先看字面，再判断它和真正所指对象有什么联系",
+            feedback: "对。借代的关键不在相似，而在稳定的相关关系。"
+          }
+        },
+        "TC-10": {
+          summary: "古代常用特别的词称呼不同年龄，认识这些高频称谓，能帮助我们读懂古诗文和传统文化语境中的年龄信息。",
+          keyFacts: [
+            "垂髫、总角常指儿童时期，及笄多指女子十五岁左右，弱冠多指男子二十岁左右。",
+            "而立、不惑、知天命、花甲、古稀分别常和三十、四十、五十、六十、七十等年龄阶段联系在一起。",
+            "这些称谓不只是数字替换，还带有古代礼俗和文化背景，因此常见于古文、诗词和人物描写里。",
+            "学习这类词时，先抓高频词，再连到具体年龄段和生活礼俗，比零散硬背更有效。"
+          ],
+          whyItMatters: "年龄称谓常常是理解人物状态、礼仪场景和古代生活方式的重要线索。",
+          useIt: "读到这类词时，可以先判断大致年龄，再想作者写这个年龄信息是为了表现身份、经历还是人生阶段。",
+          quiz: {
+            question: "学习古代年龄称谓时，最值得先掌握什么？",
+            options: ["高频词和它们对应的大致年龄阶段", "所有冷僻称谓一次背完", "只记名字，不用管年龄含义"],
+            answer: "高频词和它们对应的大致年龄阶段",
+            feedback: "对。先掌握高频称谓，阅读古文时就能先扫清最大障碍。"
+          }
+        },
+        "TC-11": {
+          summary: "古人常用特别称谓表达朋友关系，这些词能帮助我们理解古文、成语和传统表达中的情谊深浅。",
+          keyFacts: [
+            "竹马之交常指从小一起长大的朋友，强调共同成长的经历。",
+            "莫逆之交指非常投合、情谊深厚的朋友，忘年之交则强调年龄差距较大却感情深厚。",
+            "不同称谓强调的关系角度并不一样，有的重经历，有的重投合，有的重年龄差。",
+            "理解这些词时，先抓住它们在“交情为什么特别”这一点上的区别，而不是笼统都当成“好朋友”。"
+          ],
+          whyItMatters: "朋友称谓常出现在成语、古文和人物故事中，看懂它们能帮助我们更准确地判断人物关系。",
+          useIt: "遇到朋友称谓时，可以先问：这个词强调的是一起长大、特别投合，还是不受年龄限制的情谊？",
+          quiz: {
+            question: "理解古代朋友称谓时，最关键的是看什么？",
+            options: ["它强调的是哪一种特别的关系特点", "这个词一共有几个字", "是不是所有朋友都能随便套用"],
+            answer: "它强调的是哪一种特别的关系特点",
+            feedback: "对。不同称谓的价值就在于它们强调的关系角度不同。"
+          }
+        },
+        "TC-01": {
+          summary: "中国古代常见思想流派包括儒家、道家、墨家、法家、兵家等，认识它们的核心关注点，有助于理解传统文化中的价值观和表达方式。",
+          keyFacts: [
+            "儒家常和孔子、孟子联系在一起，常讲仁、礼、修身、治国，影响很深。",
+            "道家常和老子、庄子联系在一起，强调顺应自然、少一些强求，表达上常显得超脱开阔。",
+            "墨家讲兼爱，法家重法度，兵家重谋略，这些流派也常出现在历史故事、成语典故和文化讨论里。",
+            "入门学习时，不必一下子比较完整思想体系，但要先抓住“代表人物 + 一句话主张 + 常见场景”这三条线。"
+          ],
+          whyItMatters: "很多传统文化内容、历史人物评价和古代语言表达，背后都带着某种思想倾向，知道流派差异会更容易看懂这些表达。",
+          useIt: "看到“仁礼”“自然”“法度”“谋略”这类关键词时，可以顺手想想它们大致对应哪类思想传统。",
+          quiz: {
+            question: "入门学习古代思想流派时，哪种方法更合适？",
+            options: ["先抓代表人物和核心主张，再慢慢扩展", "一开始就要求完整比较所有哲学体系", "只背流派名字，不管它们讲什么"],
+            answer: "先抓代表人物和核心主张，再慢慢扩展",
+            feedback: "对。先有稳定的基本印象，后面再比较细节，会更容易建立框架。"
+          }
+        },
+        "TC-08": {
+          summary: "月令别称是古人给月份和季节起的文化称呼，读古诗文时遇到这些词，可以帮助判断时间、景物和时令氛围。",
+          keyFacts: [
+            "正月、腊月是生活中较常见的月份别称，理解它们有助于快速把握岁首和岁末。",
+            "孟、仲、季常表示一季中的第一、第二、第三个月，如孟春、仲夏、季秋。",
+            "古诗文中还会出现杏月、荷月、桂月等带有物候特点的称呼，这些词常和植物、季节景象有关。",
+            "学习月令别称时，不用追求一次背全，而应先抓高频词，再把它们和具体季节感受连起来。"
+          ],
+          whyItMatters: "月令词常常是古诗文里判断时间和氛围的重要线索，看懂它们，画面和季节就更容易立起来。",
+          useIt: "遇到陌生月令词时，可以先看它像不像在提示季节，再结合上下文里的景物判断大致时间。",
+          quiz: {
+            question: "学习月令别称时，下面哪种方法更稳妥？",
+            options: ["先掌握高频词，再结合季节景象理解", "一开始就死背所有冷僻称呼", "只看字面，不用联系季节"],
+            answer: "先掌握高频词，再结合季节景象理解",
+            feedback: "对。月令别称最有价值的地方，就是它和季节感受、景物线索连在一起。"
+          }
+        },
+        "HS-06": {
+          summary: "许多成语来自历史故事，知道人物、事件和成语今义，才能真正理解它为什么这样说、又该怎样用。",
+          keyFacts: [
+            "“负荆请罪”常和廉颇、蔺相如的故事联系在一起，强调承认错误、主动赔礼，也体现顾全大局。",
+            "“破釜沉舟”常和项羽有关，常用来形容下定决心、背水一战，不留退路。",
+            "“三顾茅庐”常和刘备、诸葛亮有关，强调诚心求才、反复邀请贤才出山。",
+            "学习成语典故时，最好把“成语-人物-事件-今天怎么用”四个部分一起记。"
+          ],
+          whyItMatters: "很多成语如果只按字面理解，意思会变得很浅；知道典故之后，才能看见它真正的感情色彩和使用场景。",
+          useIt: "遇到典故类成语时，别只背解释，可以顺手补一句“这个成语和谁的什么故事有关”，理解会更稳。",
+          quiz: {
+            question: "学习典故成语时，哪种方法更有效？",
+            options: ["把人物、故事和今天的用法一起理解", "只记四个字，不管来历", "只看成语字面，不需要故事背景"],
+            answer: "把人物、故事和今天的用法一起理解",
+            feedback: "对。典故类成语离开故事，就只剩下很浅的一层意思。"
+          }
+        },
+        "HS-04": {
+          summary: "重要历史人物要放回时代中理解，记住身份、主要事情和影响，比只背名字更有用。",
+          keyFacts: [
+            "秦始皇常和统一六国、郡县制、统一文字和度量衡等内容联系在一起，是中国古代统一国家形成的重要人物。",
+            "汉武帝、唐太宗、宋太祖、成吉思汗、朱元璋、康熙帝等人物，常作为不同时代的重要入口。",
+            "历史人物不只包括帝王，还包括文学家、科学家、改革者和民族交往中的关键人物。",
+            "学习人物时，可以顺着“他是谁、做了什么、为什么重要、后来影响了什么”这四步来理解。"
+          ],
+          whyItMatters: "人物常识像理解一个时代的入口。记住人，不是为了背名字，而是为了借人看懂时代变化。",
+          useIt: "碰到历史人物时，尽量别只记一个外号或片段故事，而要顺手连上时代、事件和影响。",
+          quiz: {
+            question: "认识历史人物时，哪种方法更接近真正理解？",
+            options: ["把人物放回时代，结合事件和影响一起看", "只记人物名字和外号", "只挑有趣故事，不管历史背景"],
+            answer: "把人物放回时代，结合事件和影响一起看",
+            feedback: "对。人物只有放进时代里，才不会变成零散的名字清单。"
+          }
+        },
+        "HS-02": {
+          summary: "常见说法中的四大文明古国，通常指古埃及、古巴比伦、古印度和中国。理解它们时，关键是看到文明与大河流域、农业和早期国家形成之间的联系。",
+          keyFacts: [
+            "这些文明多产生在大河流域，因为稳定水源和农业发展更容易支持人口聚集、城市形成和国家发展。",
+            "古埃及与尼罗河联系紧密，古巴比伦常和两河流域联系在一起，古印度与印度河流域关系密切，中国则和黄河、长江流域都有关。",
+            "学习四大文明古国时，重点不是排高低，而是理解文字、城市、制度和农业文明怎样慢慢出现。",
+            "这类常识常作为进入世界古代文明的起点，帮助我们建立“文明是怎样发展起来的”这一基本印象。"
+          ],
+          whyItMatters: "它能帮助我们把“文明”从抽象名词变成有地理背景、有生活条件和有发展过程的真实概念。",
+          useIt: "遇到文明起源相关内容时，可以先看它和哪条大河、哪种生产生活方式联系更紧，再理解其文明特点。",
+          quiz: {
+            question: "理解四大文明古国时，最值得抓住的主线是什么？",
+            options: ["大河流域与农业文明的发展关系", "哪一个名字更长", "哪一个文明最好，直接排出名次"],
+            answer: "大河流域与农业文明的发展关系",
+            feedback: "对。文明起源最核心的线索之一，就是自然环境与生产生活方式。"
+          }
+        },
+        "HS-05": {
+          path: "人物与文化记忆",
+          title: "历史人物的文化形象",
+          summary: "一些历史人物之所以被不断提起，不只是因为他们真实存在过，还因为他们逐渐形成了稳定的文化形象，会在故事、成语、诗词和戏剧里反复出现。",
+          keyFacts: [
+            "项羽常和楚汉相争、垓下之围等故事联系在一起，后来逐渐带上英雄末路、悲壮不屈等文化意味。",
+            "诸葛亮常和智慧、忠诚、鞠躬尽瘁等形象联系在一起，所以在很多故事和表达里都代表谋略与责任。",
+            "曹操既是历史人物，也留下诗文作品，因此人们谈到他时，往往会同时想到政治人物和文学形象两层身份。",
+            "学习人物常识时，不只要知道他做过什么，还要知道后人通常怎样记住和评价他。"
+          ],
+          whyItMatters: "人物一旦变成文化形象，就会从历史教材走进成语、故事、诗词和日常表达，理解它能把零散知识连起来。",
+          useIt: "遇到熟悉的历史人物时，可以先说出“他最典型的故事”和“后人最常怎样评价他”，这样更容易建立整体印象。",
+          quiz: {
+            question: "学习历史人物的“文化形象”时，最值得关注什么？",
+            options: ["他最典型的故事和后人常赋予他的评价", "只记住名字，不看背景", "只按照片段传说判断，不管时代"],
+            answer: "他最典型的故事和后人常赋予他的评价",
+            feedback: "对。文化形象的形成，常来自真实经历和后世反复讲述。"
+          }
+        },
+        "LT-01": {
+          path: "文学扩展",
+          level: "拓展",
+          summary: "文学并称是文学史里的压缩线索，更适合作为古典文学兴趣拓展，不必在百科常识入门阶段优先掌握。",
+          keyFacts: [
+            "“李杜”通常指李白和杜甫，“小李杜”通常指李商隐和杜牧，这些并称常帮助我们快速定位诗人组合。",
+            "“唐宋八大家”指唐宋时期八位重要散文家，“苏辛”常指苏轼和辛弃疾，常和豪放词风联系在一起。",
+            "并称不是随便把名字放在一起，而是因为他们在时代、文体、风格或文学地位上有明显联系。",
+            "这类内容有助于建立文学史网络，但在百科页中更适合作为补充线索而不是核心框架。"
+          ],
+          whyItMatters: "它适合帮助对古典文学有兴趣的读者继续往深处走，但不是百科常识页最先要搭的骨架。",
+          useIt: "如果已经认识相关作者和时代，再来看并称，会更容易理解它们为什么常被放在一起。",
+          quiz: {
+            question: "文学并称在这页里更适合扮演什么角色？",
+            options: ["文学兴趣拓展线索", "百科主干必背内容", "完全没有背景的零碎冷知识"],
+            answer: "文学兴趣拓展线索",
+            feedback: "对。它有价值，但更适合放在扩展层来读。"
+          }
+        },
+        "LT-04": {
+          path: "文学扩展",
+          level: "拓展",
+          summary: "诗、词、曲的区别属于古代文学文体知识，在百科常识页里更适合作为兴趣拓展，而不是核心基础卡。",
+          keyFacts: [
+            "古诗常有五言、七言等句式，节奏相对整齐，常重意境、节奏和语言凝练。",
+            "词常有词牌名，如《水调歌头》《清平乐》，格式和节奏比一般古诗更有固定要求。",
+            "曲在元代特别兴盛，语言常更口语化、生活化，表达上也更灵动。",
+            "这类内容对文学阅读很有帮助，但在百科页中不必排在地理、科学、历史等基础通识之前。"
+          ],
+          whyItMatters: "它对古典文学阅读有帮助，但在这页里更适合作为补充阅读，避免整页重心重新滑向语文页。",
+          useIt: "如果后面专门做古诗常识页，这张卡会更适合放到那一页里展开。",
+          quiz: {
+            question: "这张卡现在更适合放在什么层级？",
+            options: ["拓展层级，作为文学补充阅读", "必知层级，作为百科主干", "删除所有文体信息"],
+            answer: "拓展层级，作为文学补充阅读",
+            feedback: "对。它可以保留，但更适合弱化到扩展层。"
+          }
+        },
+        "HS-01": {
+          category: "科学常识",
+          path: "地球与生命",
+          summary: "地球生命史上曾发生多次大规模生物灭绝，它提醒我们生命演化非常漫长，也会受到环境巨变影响。",
+          keyFacts: [
+            "“五次生物大灭绝”是科学学习中的常见说法，指地球生命史上几次大规模物种消失事件。",
+            "最著名的一次常和恐龙大量灭绝联系在一起，通常被认为发生在约6600万年前。",
+            "科学家研究这类事件时，会结合化石、地层和环境变化来推测原因，因此它属于科学常识，不属于中国历史朝代线索。",
+            "学习它的重点不是背复杂年代，而是知道地球环境变化会深刻影响生命演化。"
+          ],
+          whyItMatters: "它帮助我们建立更大的时间尺度意识，也提醒我们“人类历史”之外还有更漫长的“地球生命史”。",
+          useIt: "遇到和恐龙、化石、地层、远古环境变化相关的内容时，可以把它放到“地球生命史”这条线里理解。",
+          quiz: {
+            question: "“五次生物大灭绝”更应该放进哪类知识理解？",
+            options: ["科学常识中的地球生命史", "中国朝代更替", "古代官职制度"],
+            answer: "科学常识中的地球生命史",
+            feedback: "对。它属于科学常识，帮助理解生命演化和环境变化。"
+          },
+          tags: ["科学常识", "地球", "生命史"]
+        }
+      };
+
+      const extraCards = [
+        {
+          id: "DG-01",
+          category: "地理常识",
+          path: "世界地理",
+          title: "七大洲与四大洋",
+          level: "必知",
+          summary: "认识七大洲和四大洋，是进入世界地理最基础的一张地图框架卡。",
+          keyFacts: [
+            "七大洲通常指亚洲、欧洲、非洲、北美洲、南美洲、大洋洲、南极洲。",
+            "四大洋通常指太平洋、大西洋、印度洋、北冰洋，其中太平洋面积最大。",
+            "大洲主要看大片陆地的分布，大洋主要看海洋空间的分布，两者一起构成世界地图的基本骨架。",
+            "学习世界地理时，先建立“哪块陆地大致在哪、哪片海洋把它们分开或连接”的空间感，比单背名字更有用。"
+          ],
+          memoryHook: "先抓最大块的亚洲、最大洋的太平洋，再顺着地图向西向东扩展。",
+          commonMistake: "不要把“洲”和“国家”混在一起。洲是更大的地理单元，一个洲里可以有很多国家。",
+          whyItMatters: "有了洲洋框架，新闻、历史、气候和国际常识才更容易找到位置。",
+          useIt: "看到国家、海峡、洋流或航线时，先把它放回对应的大洲和大洋，再理解细节。",
+          quiz: {
+            question: "下面哪一项属于“洲”和“洋”的正确搭配理解？",
+            options: ["洲看陆地分布，洋看海洋分布", "洲就是国家，洋就是河流", "只要记国家，不必认识洲洋"],
+            answer: "洲看陆地分布，洋看海洋分布",
+            feedback: "对。洲和洋一起构成了世界地理的基础框架。"
+          },
+          tags: ["地理常识", "世界地理", "地图"]
+        },
+        {
+          id: "DG-02",
+          category: "地理常识",
+          path: "中国地理",
+          title: "中国地形与山河骨架",
+          level: "必知",
+          summary: "认识中国地理，既要看长江、黄河这样的水系，也要看山脉、地势和南北分界这样的空间骨架。",
+          keyFacts: [
+            "长江是中国第一长河，黄河是中华文明的重要发源河流，它们都是认识中国地理的重要主线。",
+            "中国地势常概括为西高东低、呈三级阶梯分布，所以很多大河总体上向东流入海洋。",
+            "秦岭-淮河一线常被看作中国南北自然地理的重要分界，气候、农业和生活方式常会表现出差异。",
+            "山脉不仅影响交通和气候，也常成为地区分界和河流走向的重要背景。"
+          ],
+          memoryHook: "先记“西高东低、两大河流、秦岭淮河”，再慢慢补山脉和区域差异。",
+          commonMistake: "中国地理不只是背省份名称，更重要的是知道山河怎样影响气候、农业和人们生活。",
+          whyItMatters: "这张骨架搭起来后，很多历史发展、城市分布和区域文化差异都会更容易理解。",
+          useIt: "读到某个地区时，可以先问三个问题：它靠近哪条河、位于南方还是北方、地势大致怎样。",
+          quiz: {
+            question: "下面哪条线常被视为中国南北自然地理的重要分界？",
+            options: ["秦岭-淮河一线", "长城沿线", "京杭大运河"],
+            answer: "秦岭-淮河一线",
+            feedback: "对。秦岭-淮河一线常被用来理解中国南北差异。"
+          },
+          tags: ["地理常识", "中国地理", "山河"]
+        },
+        {
+          id: "SC-02",
+          category: "科学常识",
+          path: "宇宙与天文",
+          title: "太阳系与八大行星",
+          level: "必知",
+          summary: "太阳系以太阳为中心，八大行星沿着各自轨道绕太阳运行，是认识宇宙常识的基础框架。",
+          keyFacts: [
+            "八大行星通常按离太阳由近到远排列为水星、金星、地球、火星、木星、土星、天王星、海王星。",
+            "地球只是太阳系中的一颗行星，它适合生命生存，与水、空气和适宜温度等条件有关。",
+            "木星体积最大，土星有显著光环，这些特点常作为入门识别线索。",
+            "学习太阳系时，先建立“中心是太阳、成员有行星、它们沿轨道运动”的整体概念，再记个别特点。"
+          ],
+          memoryHook: "先记离太阳最近和最远的行星，再把地球放在第三位作为中间锚点。",
+          commonMistake: "不要把恒星和行星混在一起。太阳自己会发光，行星主要靠反射太阳光被看见。",
+          whyItMatters: "太阳系是很多天文知识的起点，理解它能帮助我们建立更大的宇宙视角。",
+          useIt: "看到行星、卫星、轨道这些词时，可以先判断它属于太阳系中的哪一层关系。",
+          quiz: {
+            question: "下面哪一项最能说明太阳和行星的区别？",
+            options: ["太阳是恒星，行星绕太阳运行", "太阳和行星都绕地球转", "行星自己会持续发光"],
+            answer: "太阳是恒星，行星绕太阳运行",
+            feedback: "对。太阳是恒星，八大行星围绕太阳运行。"
+          },
+          tags: ["科学常识", "天文", "太阳系"]
+        },
+        {
+          id: "SC-03",
+          category: "科学常识",
+          path: "地球运动",
+          title: "昼夜和四季怎样形成",
+          level: "必知",
+          summary: "昼夜和四季都和地球运动有关，但原因并不相同：昼夜主要来自自转，四季主要和公转及地轴倾斜有关。",
+          keyFacts: [
+            "地球自转使地球不同区域轮流面对太阳，所以会出现白天和黑夜的交替。",
+            "地球绕太阳公转，同时地轴有倾斜，这会让不同地区在一年中获得的太阳热量不同，于是形成四季变化。",
+            "赤道附近四季变化通常不如高纬地区明显，这和太阳照射角度变化有关。",
+            "理解昼夜和四季时，关键是把“自转”和“公转”分开，不要混成一个原因。"
+          ],
+          memoryHook: "记一句：一天一转出昼夜，一年一圈加倾斜出四季。",
+          commonMistake: "四季不是因为地球有时离太阳远、有时离太阳近，而主要与地轴倾斜和公转有关。",
+          whyItMatters: "这张卡能帮助我们把很多日常感受和地球运动联系起来，科学常识会更成系统。",
+          useIt: "遇到季节、昼长夜短或太阳高度变化时，可以先判断它更对应自转还是公转。",
+          quiz: {
+            question: "四季形成的主要原因是什么？",
+            options: ["地球公转并且地轴倾斜", "月亮绕地球转", "地球每天自转一圈"],
+            answer: "地球公转并且地轴倾斜",
+            feedback: "对。四季主要与公转和地轴倾斜有关。"
+          },
+          tags: ["科学常识", "地球运动", "四季"]
+        },
+        {
+          id: "SC-04",
+          category: "科学常识",
+          path: "天气与气候",
+          title: "天气和气候的区别",
+          level: "必知",
+          summary: "天气和气候都和大气状况有关，但天气更看短时间变化，气候更看长时间平均特点。",
+          keyFacts: [
+            "天气常指某地短时间内的阴晴、风雨、冷热变化，比如今天下雨、明天气温下降。",
+            "气候常指一个地区多年形成的总体大气特点，比如常年温暖湿润或冬冷夏热。",
+            "同一个地方的天气天天会变，但它的气候类型通常不会在短时间内突然改变。",
+            "学习时可以把天气看作“今天怎样”，把气候看作“这里长期通常怎样”。"
+          ],
+          memoryHook: "天气看眼前，气候看多年。",
+          commonMistake: "不要因为几天冷暖变化就说一个地方“气候变了”，那通常只是天气变化。",
+          whyItMatters: "分清天气和气候，才能更准确地理解预报、季节特点和区域差异。",
+          useIt: "听到新闻里说降雨、寒潮、台风时先想到天气；看到“热带季风气候”这类说法时想到气候。",
+          quiz: {
+            question: "“这个城市夏季高温多雨”更接近哪类描述？",
+            options: ["气候特征", "今天的天气", "一小时的气温变化"],
+            answer: "气候特征",
+            feedback: "对。这是在概括长期稳定的区域特点。"
+          },
+          tags: ["科学常识", "天气", "气候"]
+        },
+        {
+          id: "SC-05",
+          category: "科学常识",
+          path: "生命与生态",
+          title: "食物链与生态平衡",
+          level: "了解",
+          summary: "生物之间通过吃与被吃形成食物链，许多食物链相互交织，构成生态系统中的食物网和平衡关系。",
+          keyFacts: [
+            "植物通常通过光合作用制造有机物，常作为很多食物链的起点。",
+            "草食动物、肉食动物和分解者在生态系统中承担不同角色，彼此相互影响。",
+            "某一种生物数量变化过大，往往会带动其他生物数量变化，影响生态平衡。",
+            "生态平衡不是所有生物一样多，而是不同生物之间保持相对稳定、相互制约的关系。"
+          ],
+          memoryHook: "先找生产者，再看谁吃谁，最后看分解者怎样把物质送回环境。",
+          commonMistake: "不要把食物链理解成单独一条直线，真实自然环境里常常是许多关系交织在一起。",
+          whyItMatters: "这张卡能帮助我们理解为什么保护环境不是只保护一种动物，而是要看整个生态系统。",
+          useIt: "看到某种动物减少或外来物种入侵时，可以先想它会影响哪几层食物关系。",
+          quiz: {
+            question: "下面哪种理解更符合“生态平衡”？",
+            options: ["不同生物之间保持相对稳定、相互制约的关系", "所有生物数量永远完全一样", "只要猛兽少就一定更平衡"],
+            answer: "不同生物之间保持相对稳定、相互制约的关系",
+            feedback: "对。生态平衡强调的是整体关系的稳定。"
+          },
+          tags: ["科学常识", "生态", "生命"]
+        },
+        {
+          id: "SC-06",
+          category: "科学常识",
+          path: "人体与健康",
+          title: "人体主要器官及作用",
+          level: "必知",
+          summary: "人体由多个器官系统共同协作，认识主要器官及其基本作用，是理解身体运转和健康常识的基础。",
+          keyFacts: [
+            "心脏推动血液循环，肺负责气体交换，二者共同保证身体获得氧气并运走部分代谢废物。",
+            "胃和肠道参与食物消化吸收，肝脏参与代谢、解毒和储存等多种重要功能。",
+            "大脑负责调控感觉、运动、思考和部分生命活动，是神经系统的重要中枢。",
+            "人体器官不是各干各的，而是彼此协作，所以健康问题常常也和整个系统有关。"
+          ],
+          memoryHook: "先记三组核心搭档：心肺管循环呼吸，胃肠管消化吸收，大脑管调控指挥。",
+          commonMistake: "不要把器官作用理解得过于单一。很多器官都承担不止一种功能，而且彼此密切配合。",
+          whyItMatters: "认识器官基础功能，有助于建立正确的健康常识，也能更好理解身体为什么会出现某些反应。",
+          useIt: "遇到呼吸、消化、运动或睡眠相关问题时，可以先想是哪个系统在参与工作。",
+          quiz: {
+            question: "下面哪组搭配是正确的？",
+            options: ["心脏推动血液循环，肺负责气体交换", "胃负责思考，大脑负责消化", "肠道只负责呼吸"],
+            answer: "心脏推动血液循环，肺负责气体交换",
+            feedback: "对。心肺系统共同支持身体的基本生命活动。"
+          },
+          tags: ["科学常识", "人体", "健康"]
+        },
+        {
+          id: "HS-08",
+          category: "历史常识",
+          path: "科技与文明",
+          title: "中国古代四大发明",
+          level: "必知",
+          summary: "造纸术、印刷术、火药、指南针常被并称为中国古代四大发明，它们不仅影响中国，也影响世界文明的发展。",
+          keyFacts: [
+            "造纸术和印刷术推动了知识记录、保存和传播，使书籍和文化传播更便利。",
+            "指南针帮助人们更稳定地辨认方向，推动了航海与交通发展。",
+            "火药最初和炼丹活动有关，后来在军事和工程等方面产生了重要影响。",
+            "学习四大发明时，重点不是只背名称，而是理解它们分别改变了信息传播、出行探索和技术应用。"
+          ],
+          memoryHook: "纸和印刷管知识传播，指南针管方向，火药管技术应用。",
+          commonMistake: "四大发明不是抽象荣誉称号，更重要的是看它们怎样真正改变了社会生活和文明交流。",
+          whyItMatters: "它能帮助我们把“古代科技”从口号变成具体影响，看到技术与文明之间的关系。",
+          useIt: "遇到书籍传播、远航探索、技术变革等话题时，可以想想四大发明分别带来了什么变化。",
+          quiz: {
+            question: "学习四大发明时，哪种理解更完整？",
+            options: ["既知道名称，也知道它们分别改变了什么", "只会背四个名字就够了", "把它们都理解成同一类工具"],
+            answer: "既知道名称，也知道它们分别改变了什么",
+            feedback: "对。真正的常识不只是记住名称，还要知道影响。"
+          },
+          tags: ["历史常识", "科技", "文明"]
+        },
+        {
+          id: "HS-09",
+          category: "历史常识",
+          path: "交流与交通",
+          title: "丝绸之路",
+          level: "了解",
+          summary: "丝绸之路不是单一的一条路，而是连接中国与中亚、西亚乃至欧洲的重要交流网络，它承载的不只是商品，还有技术、宗教和文化传播。",
+          keyFacts: [
+            "“丝绸之路”之所以得名，是因为中国丝绸曾是沿线交流中的重要商品之一。",
+            "这条交流网络沟通了不同地区的人群、城市和文明，所以它既是商路，也是文化交流通道。",
+            "沿线传播的不只是货物，还包括植物、乐器、工艺、宗教和技术等多种内容。",
+            "学习丝绸之路时，重点应放在“交流”两个字，而不只是记某一条固定路线。"
+          ],
+          memoryHook: "记住它是“路网”不是“单一路”，核心词是交流、连接、传播。",
+          commonMistake: "不要把丝绸之路理解成只卖丝绸的商业路线，它更重要的意义在文明交流。",
+          whyItMatters: "它能帮助我们理解古代世界并不是彼此隔绝的，很多文明一直在互相接触和影响。",
+          useIt: "看到外来作物、乐器、宗教或工艺传入中国的内容时，可以想想它是否和古代交流路线有关。",
+          quiz: {
+            question: "学习丝绸之路时，最核心的关键词是什么？",
+            options: ["交流与连接", "只看哪一种商品最贵", "只记一条固定道路"],
+            answer: "交流与连接",
+            feedback: "对。丝绸之路最重要的意义，在于跨地区的交流网络。"
+          },
+          tags: ["历史常识", "丝绸之路", "文明交流"]
+        },
+        {
+          id: "DG-03",
+          category: "地理常识",
+          path: "中国地理",
+          title: "中国主要气候类型与南北差异",
+          level: "了解",
+          summary: "中国地域广阔，不同地区在气温、降水和季节变化上差异明显，因此形成了多样的气候类型和生活方式。",
+          keyFacts: [
+            "中国东部从南到北大致会经历热带、亚热带、暖温带、中温带等不同气候带，南方通常更温暖湿润，北方冬季更冷。",
+            "秦岭-淮河一线常被用来理解南北气候差异，例如冬季冷暖、降水多少和农作物类型会有所不同。",
+            "季风对中国气候影响很大，夏季风常带来较多水汽，因此东南沿海和南方降水通常较多。",
+            "气候差异不仅影响穿衣感受，也会影响农业、饮食、房屋形式和生活节奏。"
+          ],
+          memoryHook: "先抓“南暖北冷、东湿西干、季风影响大”三条主线。",
+          commonMistake: "不要把个别天气现象当成一个地区的全部气候特点，气候要看长期平均情况。",
+          whyItMatters: "理解中国气候差异后，很多地理现象、农作物分布和生活习惯就更容易串起来。",
+          useIt: "看到某个地区的饮食、农作物或气候新闻时，可以先想它大致位于中国的哪类气候区域。",
+          quiz: {
+            question: "下面哪种说法更适合概括中国南北气候差异？",
+            options: ["南方通常更温暖湿润，北方冬季通常更冷", "全国各地气候基本完全一样", "中国气候只受海拔影响，不受季风影响"],
+            answer: "南方通常更温暖湿润，北方冬季通常更冷",
+            feedback: "对。南北差异是认识中国气候的重要基础。"
+          },
+          tags: ["地理常识", "气候", "中国地理"]
+        },
+        {
+          id: "SC-07",
+          category: "科学常识",
+          path: "自然现象",
+          title: "蒸发、凝结与降水",
+          level: "必知",
+          summary: "水在自然界中会不断变化状态，蒸发、凝结和降水是理解云、雨、雾等现象的基础线索。",
+          keyFacts: [
+            "液态水受热后会变成水蒸气进入空气，这个过程叫蒸发，晒衣服会干就是常见例子。",
+            "空气中的水蒸气遇冷后会重新变成小水滴，这个过程叫凝结，云和雾都和凝结有关。",
+            "当云中的小水滴或小冰晶不断聚集变大，空气托不住它们时，就会形成雨、雪等降水现象。",
+            "这几个过程连在一起，构成了自然界中重要的水循环现象。"
+          ],
+          memoryHook: "受热变轻往上走叫蒸发，遇冷变回小水滴叫凝结，聚大落下来就是降水。",
+          commonMistake: "云不是“白烟”，而是空气中的小水滴或小冰晶聚集形成的现象。",
+          whyItMatters: "很多日常天气现象都离不开这条线索，理解它之后，看天和学气象都会更有感觉。",
+          useIt: "看到起雾、结露、下雨这些现象时，可以试着判断它对应了蒸发、凝结、降水中的哪一步。",
+          quiz: {
+            question: "晒在阳台上的衣服慢慢变干，最直接相关的过程是什么？",
+            options: ["蒸发", "凝结", "降水"],
+            answer: "蒸发",
+            feedback: "对。衣服变干是液态水变成水蒸气进入空气。"
+          },
+          tags: ["科学常识", "自然现象", "水循环"]
+        },
+        {
+          id: "SC-08",
+          category: "科学常识",
+          path: "安全与防护",
+          title: "常见自然灾害与应急避险",
+          level: "必知",
+          summary: "地震、洪水、台风、雷电等自然灾害各有不同特点，了解基本避险原则，比只记名称更重要。",
+          keyFacts: [
+            "地震发生时要尽量就地避险，保护头部，远离易坠落物，震后再有序撤离到安全区域。",
+            "遇到洪水时不要贸然涉水或驾车穿越积水，要尽快向地势较高、稳固的地方转移。",
+            "台风和强对流天气来临前，要关好门窗，减少外出，关注预警信息，不在广告牌、大树等危险区域停留。",
+            "雷雨天气中应避免在空旷高地、孤立大树下停留，也不要在室外使用容易导电的金属物。"
+          ],
+          memoryHook: "先保命、再撤离、听预警，不逞强。",
+          commonMistake: "应急避险不是靠勇敢硬扛，而是要尽快做出正确判断，远离危险源。",
+          whyItMatters: "这类常识和日常安全直接相关，掌握基本原则，在突发情况下可能真正帮得上忙。",
+          useIt: "看到天气预警或灾害新闻时，可以顺手想一想：这种情况最重要的第一步避险动作是什么。",
+          quiz: {
+            question: "遇到洪水积水路段时，最稳妥的做法是什么？",
+            options: ["尽快远离并转移到地势较高处", "为了赶时间直接涉水通过", "停在桥下避雨等待"],
+            answer: "尽快远离并转移到地势较高处",
+            feedback: "对。洪水来临时，迅速远离低洼积水区域更安全。"
+          },
+          tags: ["科学常识", "安全", "灾害"]
+        },
+        {
+          id: "SC-09",
+          category: "科学常识",
+          path: "环境与能源",
+          title: "能源与环境保护",
+          level: "了解",
+          summary: "能源支撑着交通、照明、生产和生活，而能源的获取与使用方式也会影响环境，因此节能和清洁利用很重要。",
+          keyFacts: [
+            "煤、石油、天然气常被归入传统化石能源，它们使用广泛，但也会带来资源消耗和环境压力。",
+            "太阳能、风能、水能等常被看作可再生能源，它们在合适条件下可以持续利用。",
+            "节约用电、减少浪费、绿色出行、垃圾分类等做法，都是日常生活中能参与的环保行动。",
+            "环境保护不是只靠某一种技术，而是要结合能源结构、生活习惯和社会管理共同推进。"
+          ],
+          memoryHook: "先分清“传统能源”和“可再生能源”，再看生活里能做什么。",
+          commonMistake: "环保不只是喊口号，也不只是垃圾分类，它和能源使用方式、资源消耗习惯都有关。",
+          whyItMatters: "这张卡能把“环保”从抽象概念变成和生活直接相关的判断与行动。",
+          useIt: "看到节能、低碳、新能源这些词时，可以先判断它是在谈能源来源，还是在谈生活方式改变。",
+          quiz: {
+            question: "下面哪一项更接近可再生能源？",
+            options: ["太阳能", "煤炭", "石油"],
+            answer: "太阳能",
+            feedback: "对。太阳能通常被归入可再生能源。"
+          },
+          tags: ["科学常识", "能源", "环保"]
+        },
+        {
+          id: "SC-10",
+          category: "科学常识",
+          path: "现代科技",
+          title: "现代科技基础：卫星、导航与互联网",
+          level: "了解",
+          summary: "今天的很多生活便利都和现代科技系统有关，例如卫星帮助定位，互联网帮助信息传输，导航帮助规划路径。",
+          keyFacts: [
+            "人造卫星运行在地球周围，可以承担通信、导航、气象观测、遥感等多种任务。",
+            "导航系统会结合卫星信号和地图数据，帮助人们判断位置、规划路线和估算到达时间。",
+            "互联网让不同设备能够交换信息，因此学习、交流、支付和查找资料都变得更方便。",
+            "现代科技通常不是单一发明独立工作，而是多个系统共同协作，例如地图、通信和定位会一起发挥作用。"
+          ],
+          memoryHook: "卫星给位置，网络传信息，导航把数据变成路线。",
+          commonMistake: "不要把“互联网”“卫星”“导航”当成完全相同的东西，它们是相互配合但功能不同的系统。",
+          whyItMatters: "理解这些基础概念后，我们使用科技产品时就不只是会用，还知道它们大致是怎样工作的。",
+          useIt: "打开地图、看天气、视频通话时，可以试着想想背后分别依赖了哪些技术系统。",
+          quiz: {
+            question: "手机导航能工作，通常离不开下面哪种支持？",
+            options: ["定位系统和地图数据", "只有手机外壳颜色", "只靠电池形状决定路线"],
+            answer: "定位系统和地图数据",
+            feedback: "对。导航一般需要定位和地图等多种信息协同工作。"
+          },
+          tags: ["科学常识", "科技", "互联网"]
+        },
+        {
+          id: "SC-11",
+          category: "科学常识",
+          path: "现代科技",
+          title: "人工智能是什么",
+          level: "拓展",
+          summary: "人工智能可以理解为让机器完成一部分原本需要人来判断、识别或生成的任务，但它并不等于真正像人一样什么都懂。",
+          keyFacts: [
+            "人工智能常被用在语音识别、图像识别、推荐系统、智能助手等场景中。",
+            "它往往依赖大量数据和算法，从中学习规律，再完成分类、预测、生成等任务。",
+            "人工智能擅长处理某些明确任务，但并不代表它在所有情境下都能像人一样可靠理解世界。",
+            "学习人工智能时，既要看到它带来的便利，也要知道它可能出现错误、偏差和滥用风险。"
+          ],
+          memoryHook: "它像会做某类题的机器助手，不是万能大脑。",
+          commonMistake: "不要把人工智能神秘化，也不要把它想成完全不会出错的“万能老师”。",
+          whyItMatters: "人工智能已经进入很多日常场景，理解它的基本边界，有助于更理性地使用科技工具。",
+          useIt: "遇到智能推荐、语音助手、自动识别功能时，可以想想它背后是不是人工智能在参与。",
+          quiz: {
+            question: "下面哪种理解更符合人工智能的特点？",
+            options: ["它能在某些任务上帮助人，但并不是万能且不会出错", "它和人脑完全一样", "它只会出现在科幻电影里"],
+            answer: "它能在某些任务上帮助人，但并不是万能且不会出错",
+            feedback: "对。人工智能有用，但也有边界和局限。"
+          },
+          tags: ["科学常识", "人工智能", "现代科技"]
+        },
+        {
+          id: "SC-12",
+          category: "科学常识",
+          path: "人体与健康",
+          title: "营养与均衡饮食",
+          level: "必知",
+          summary: "均衡饮食不是只吃“有营养的某一种东西”，而是让身体在一段时间内获得较全面、较合适的营养来源。",
+          keyFacts: [
+            "主食、蔬菜、水果、蛋奶、豆类、鱼肉等不同食物能提供不同种类的营养，单靠一种食物很难满足全部需要。",
+            "身体需要能量，也需要蛋白质、维生素、矿物质和膳食纤维等多方面支持。",
+            "饮食均衡不等于吃得越多越好，还要注意适量、规律、少油少盐少糖和饮水习惯。",
+            "零食和饮料并不是完全不能吃，但如果长期比例过高，可能会影响正常饮食结构。"
+          ],
+          memoryHook: "种类多一点、搭配全一点、分量稳一点。",
+          commonMistake: "不要把“有营养”理解成只吃贵的、补的或某一种热门食物，关键在整体搭配。",
+          whyItMatters: "饮食是每天都会做的事，建立正确的营养观念，比背很多零散健康口号更有用。",
+          useIt: "看一餐饭时，可以先问自己：主食、蔬菜、蛋白质来源够不够，甜饮和零食是不是太多了。",
+          quiz: {
+            question: "下面哪种做法更接近均衡饮食？",
+            options: ["多样搭配、适量进食、注意长期习惯", "长期只吃一种所谓最有营养的食物", "正餐很少吃，主要靠零食和饮料"],
+            answer: "多样搭配、适量进食、注意长期习惯",
+            feedback: "对。均衡饮食看的是整体结构和长期习惯。"
+          },
+          tags: ["科学常识", "健康", "饮食"]
+        }
+      ];
+
+      const cards = data.cards.map((card) => {
+        const override = contentOverrides[card.id];
+        if (!override) return { ...card };
+        return {
+          ...card,
+          ...override,
+          quiz: override.quiz ? { ...card.quiz, ...override.quiz } : card.quiz
+        };
+      }).concat(extraCards);
+
+      const searchBlobs = Object.fromEntries(cards.map((card) => [
+        card.id,
+        [
+          card.category,
+          card.path,
+          card.title,
+          card.level,
+          card.summary,
+          card.memoryHook,
+          card.commonMistake,
+          card.whyItMatters,
+          card.useIt,
+          ...(card.keyFacts || []),
+          ...(card.tags || [])
+        ].filter(Boolean).join(" ")
+      ]));
+
+      function shuffle(items) {
+        const list = [...items];
+        for (let i = list.length - 1; i > 0; i -= 1) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [list[i], list[j]] = [list[j], list[i]];
+        }
+        return list;
+      }
+
+      function pickDistinct(items, count, exclude=[]) {
+        const excluded = new Set(exclude.filter(Boolean));
+        const filtered = items.filter(item => item && !excluded.has(item));
+        return shuffle(filtered).slice(0, count);
+      }
+
+      function buildQuizPool(card) {
+        const pools = [];
+        const otherCards = cards.filter(item => item.id !== card.id);
+        const otherFacts = otherCards.flatMap(item => item.keyFacts || []);
+        const otherPaths = [...new Set(otherCards.map(item => item.path).filter(Boolean))];
+        const otherCategories = [...new Set(Object.keys(meta).filter(category => category !== card.category))];
+
+        const correctFact = (card.keyFacts || [])[Math.floor(Math.random() * (card.keyFacts || []).length)];
+        if (correctFact) {
+          const distractors = pickDistinct(otherFacts, 2, [correctFact]);
+          if (distractors.length === 2) {
+            pools.push({
+              question: `下面哪一项符合“${card.title}”的内容？`,
+              options: shuffle([correctFact, ...distractors]),
+              answer: correctFact,
+              feedback: `正确。这道题是根据这张卡的“核心事实”随机生成的。`
+            });
+          }
+        }
+
+        if (card.path) {
+          const distractors = pickDistinct(otherPaths, 2, [card.path]);
+          if (distractors.length === 2) {
+            pools.push({
+              question: `“${card.title}”最接近下面哪个知识方向？`,
+              options: shuffle([card.path, ...distractors]),
+              answer: card.path,
+              feedback: `正确。这张卡当前归在“${card.path}”这个知识方向下。`
+            });
+          }
+        }
+
+        if (card.category) {
+          const distractors = pickDistinct(otherCategories, 2, [card.category]);
+          if (distractors.length === 2) {
+            pools.push({
+              question: `“${card.title}”属于下面哪一类常识？`,
+              options: shuffle([card.category, ...distractors]),
+              answer: card.category,
+              feedback: `正确。这张卡属于“${card.category}”。`
+            });
+          }
+        }
+
+        if (card.quiz) {
+          pools.push({
+            question: card.quiz.question,
+            options: [...card.quiz.options],
+            answer: card.quiz.answer,
+            feedback: card.quiz.feedback
+          });
+        }
+
+        return pools.length ? pools : [{
+          question: `下面哪一项最符合“${card.title}”的学习重点？`,
+          options: [card.summary, card.memoryHook, card.category].slice(0, 3),
+          answer: card.summary,
+          feedback: "正确。这张卡的摘要就是最直接的内容概括。"
+        }];
+      }
+
+      const quizPools = Object.fromEntries(cards.map(card => [card.id, buildQuizPool(card)]));
+
+      const accentMap = {
+        "中国传统文化常识": "var(--red)",
+        "历史常识": "var(--green)",
+        "文学常识": "var(--blue)",
+        "地理常识": "var(--gold)",
+        "科学常识": "var(--warn)"
+      };
+
+      const state = {
+        category: "全部"
+      };
+
+      const $ = (id) => document.getElementById(id);
+      const escapeHtml = (value) => String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+
+      function highlight(value) {
+        const text = escapeHtml(value);
+        const q = "";
+        if (!q) return text;
+        const safe = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        return text.replace(new RegExp(safe, "gi"), (match) => `<mark>${match}</mark>`);
+      }
+
+      function categoryAccent(category) {
+        return accentMap[category] || "var(--red)";
+      }
+
+      function filteredCards() {
+        return cards.filter((card) => {
+          const categoryOk = state.category === "全部" || card.category === state.category;
+          return categoryOk;
+        });
+      }
+
+      function renderHero(items) {
+        const heroSummary = $("heroSummary");
+        const heroNote = $("heroNote");
+        const heroStats = $("heroStats");
+        if (!heroSummary || !heroNote || !heroStats) return;
+        const total = cards.length;
+        const mustKnow = cards.filter(card => card.level === "必知").length;
+        const visible = items.length;
+        const categoryCount = Object.keys(meta).length;
+        const currentCategory = state.category === "全部" ? "全部主题" : (meta[state.category]?.short || state.category);
+        heroSummary.textContent = `当前查看：${currentCategory}。从主题框架进入，再顺着事实、例子和题目把知识点真正看懂。`;
+        heroNote.innerHTML = "<strong>阅读提示</strong>先从“必知”卡建立基础框架，再看“了解”和“拓展”，会更容易形成完整认识。";
+        heroStats.innerHTML = [
+          { value: `${total} 张`, label: "知识卡总数" },
+          { value: `${mustKnow} 张`, label: "基础必知" },
+          { value: `${categoryCount} 类`, label: "常识主题" },
+          { value: `${visible} 张`, label: "当前显示" }
+        ].map(item => `<div class="stat-pill"><strong>${item.value}</strong><span>${item.label}</span></div>`).join("");
+      }
+
+      function renderCategoryStrip() {
+        const strip = $("categoryStrip");
+        if (!strip) return;
+        strip.innerHTML = Object.keys(meta).map(category => {
+          const total = cards.filter(card => card.category === category).length;
+          const intro = meta[category]?.intro || "";
+          return `<div class="strip-tile" style="border-left:4px solid ${categoryAccent(category)}">
+            <strong>${escapeHtml(meta[category].short)}</strong>
+            <span>${total} 张知识卡</span>
+            <span>${escapeHtml(intro)}</span>
+          </div>`;
+        }).join("");
+      }
+
+      function renderFilters() {
+        const categories = ["全部", ...Object.keys(meta)];
+        $("categoryFilters").innerHTML = categories.map(category => {
+          const active = state.category === category ? " active" : "";
+          const accent = category === "全部" ? "var(--gold)" : categoryAccent(category);
+          const label = category === "全部" ? "全部内容" : meta[category].short;
+          return `<button class="filter-btn${active}" style="--accent:${accent}" data-category="${escapeHtml(category)}">
+            <span class="filter-label"><i class="dot"></i>${escapeHtml(label)}</span>
+          </button>`;
+        }).join("");
+
+        document.querySelectorAll("[data-category]").forEach(button => {
+          button.addEventListener("click", () => {
+            state.category = button.dataset.category;
+            renderAll();
+          });
+        });
+      }
+
+      function renderProgress() {
+        const progressList = $("progressList");
+        if (!progressList) return;
+        progressList.innerHTML = Object.keys(meta).map(category => {
+          const total = cards.filter(card => card.category === category).length;
+          const mustKnow = cards.filter(card => card.category === category && card.level === "必知").length;
+          return `<div class="progress-row" style="--accent:${categoryAccent(category)}">
+            <div class="progress-top"><span>${escapeHtml(meta[category].short)}</span><span>${total}张 · ${mustKnow}张必知</span></div>
+            <div class="progress-note">${escapeHtml(meta[category].intro || "")}</div>
+          </div>`;
+        }).join("");
+      }
+
+      function cardTemplate(card) {
+        const facts = card.keyFacts.map(fact => `<li>${highlight(fact)}</li>`).join("");
+        return `<article class="knowledge-card" style="--accent:${categoryAccent(card.category)}" data-card="${card.id}">
+          <div class="card-topline"></div>
+          <div class="card-inner">
+            <div class="card-meta">
+              <span class="level" data-level="${escapeHtml(card.level)}">${escapeHtml(card.level)}</span>
+            </div>
+            <h3>${highlight(card.title)}</h3>
+            <span class="path">${escapeHtml(card.category)} / ${escapeHtml(card.path)}</span>
+            <p class="summary">${highlight(card.summary)}</p>
+            <div class="hook"><strong>小提示：</strong>${highlight(card.memoryHook)}</div>
+            <div class="card-actions">
+              <button class="action-btn primary" data-toggle="${card.id}">展开内容</button>
+            </div>
+          </div>
+          <div class="details">
+            <div class="detail-block">
+              <h4>核心事实</h4>
+              <ol class="facts">${facts}</ol>
+            </div>
+            ${card.commonMistake ? `<div class="detail-block"><h4>易混提醒</h4><p class="mistake">${highlight(card.commonMistake)}</p></div>` : ""}
+            ${card.whyItMatters ? `<div class="detail-block"><h4>为什么重要</h4><p class="mistake">${highlight(card.whyItMatters)}</p></div>` : ""}
+            ${card.useIt ? `<div class="detail-block"><h4>怎么用这张卡</h4><p class="mistake">${highlight(card.useIt)}</p></div>` : ""}
+            <div class="detail-block">
+              <div class="quiz-host" data-quiz-host="${card.id}"></div>
+            </div>
+          </div>
+        </article>`;
+      }
+
+      function quizMarkup(cardId, quizIndex=0) {
+        const pool = quizPools[cardId] || [];
+        const quiz = pool[quizIndex] || pool[0];
+        if (!quiz) return "";
+        const options = quiz.options.map(option => `<button class="quiz-option" data-answer="${escapeHtml(quiz.answer)}" data-option="${escapeHtml(option)}">${escapeHtml(option)}</button>`).join("");
+        return `<div class="quiz-head">
+          <h4>${escapeHtml(quiz.question)}</h4>
+          <button class="reroll-btn" type="button" data-reroll="${cardId}" data-current="${quizIndex}">换一题</button>
+        </div>
+        <div class="quiz-options">${options}</div>
+        <div class="feedback">${escapeHtml(quiz.feedback)}</div>`;
+      }
+
+      function mountQuiz(host, cardId, nextIndex=null) {
+        const pool = quizPools[cardId] || [];
+        if (!host || !pool.length) return;
+        const current = Number(host.dataset.quizIndex || 0);
+        const resolved = nextIndex == null ? current : nextIndex;
+        host.dataset.quizIndex = String(resolved);
+        host.innerHTML = quizMarkup(cardId, resolved);
+      }
+
+      function attachCardEvents(root=document) {
+        root.querySelectorAll("[data-toggle]").forEach(button => {
+          button.addEventListener("click", () => {
+            const card = button.closest(".knowledge-card");
+            card.classList.toggle("open");
+            button.textContent = card.classList.contains("open") ? "收起内容" : "展开内容";
+          });
+        });
+        root.querySelectorAll("[data-quiz-host]").forEach(host => {
+          mountQuiz(host, host.dataset.quizHost, Math.floor(Math.random() * ((quizPools[host.dataset.quizHost] || []).length || 1)));
+        });
+        root.querySelectorAll("[data-reroll]").forEach(button => {
+          button.addEventListener("click", () => {
+            const cardId = button.dataset.reroll;
+            const host = button.closest("[data-quiz-host]");
+            const pool = quizPools[cardId] || [];
+            if (!host || pool.length < 2) return;
+            const current = Number(button.dataset.current || 0);
+            const candidates = pool.map((_, index) => index).filter(index => index !== current);
+            const next = candidates[Math.floor(Math.random() * candidates.length)];
+            mountQuiz(host, cardId, next);
+            attachCardEvents(host);
+          });
+        });
+        root.querySelectorAll(".quiz-option").forEach(button => {
+          button.addEventListener("click", () => {
+            const wrap = button.closest(".detail-block");
+            wrap.querySelectorAll(".quiz-option").forEach(option => {
+              option.classList.remove("correct", "wrong");
+              option.disabled = true;
+              if (option.dataset.option === option.dataset.answer) option.classList.add("correct");
+            });
+            if (button.dataset.option !== button.dataset.answer) button.classList.add("wrong");
+            wrap.querySelector(".feedback").classList.add("show");
+          });
+        });
+      }
+
+      function renderCards() {
+        const items = filteredCards();
+        const resultCount = $("resultCount");
+        const activeHint = $("activeHint");
+        if (resultCount) resultCount.textContent = `${items.length}张`;
+        renderHero(items);
+        if (activeHint) activeHint.textContent = `当前：${state.category === "全部" ? "全部主题" : state.category} / ${items.length} 张`;
+        $("cardsGrid").innerHTML = items.map(card => cardTemplate(card)).join("");
+        $("emptyState").style.display = items.length ? "none" : "block";
+        attachCardEvents($("cardsGrid"));
+      }
+
+      function renderAll() {
+        renderFilters();
+        renderCategoryStrip();
+        renderProgress();
+        renderCards();
+      }
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1426 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>分数配对</title>
+  <style>
+    :root {
+      --sky-1: #78dde5;
+      --sky-2: #58bfcb;
+      --sky-3: #43aebe;
+      --tile: #ffffff;
+      --tile-shadow: rgba(17, 76, 97, 0.22);
+      --empty: rgba(230, 247, 249, 0.42);
+      --navy: #283b8b;
+      --navy-soft: rgba(40, 59, 139, 0.18);
+      --text: #134b5a;
+      --muted: rgba(19, 75, 90, 0.78);
+      --danger: #d75d68;
+      --warning: #f4c54f;
+      --white-line: rgba(255, 255, 255, 0.34);
+      --panel-shadow: 0 22px 40px rgba(14, 83, 105, 0.2);
+      --radius-xl: 24px;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --animal-main: #f3a14c;
+      --animal-accent: #fff1d4;
+      --animal-soft: #f7c37d;
+      --animal-detail: #da7f45;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+    }
+
+    body {
+      display: grid;
+      place-items: center;
+      padding: 18px 14px 24px;
+      font-family: "Avenir Next", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 14% 10%, rgba(255, 255, 255, 0.28), transparent 18%),
+        radial-gradient(circle at 82% 18%, rgba(255, 255, 255, 0.18), transparent 22%),
+        linear-gradient(180deg, #83e3e8 0%, var(--sky-1) 24%, var(--sky-2) 62%, var(--sky-3) 100%);
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        radial-gradient(circle at 25% 30%, rgba(255, 255, 255, 0.18) 0 1px, transparent 1px),
+        radial-gradient(circle at 60% 70%, rgba(17, 76, 97, 0.06) 0 1px, transparent 1px);
+      background-size: 18px 18px, 24px 24px;
+      opacity: 0.34;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .page-shell {
+      position: relative;
+      width: min(94vw, 520px);
+      display: grid;
+      gap: 14px;
+      z-index: 1;
+    }
+
+    .topbar {
+      display: grid;
+      gap: 12px;
+      padding: 16px 16px 14px;
+      border-radius: var(--radius-xl);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.72));
+      border: 1px solid rgba(255, 255, 255, 0.42);
+      box-shadow: var(--panel-shadow);
+      backdrop-filter: blur(10px);
+    }
+
+    .topbar-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: start;
+    }
+
+    .brand-block {
+      display: grid;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand-chip {
+      display: inline-flex;
+      align-items: center;
+      width: fit-content;
+      min-height: 32px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(79, 183, 199, 0.14);
+      border: 1px solid rgba(79, 183, 199, 0.2);
+      color: #237185;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+    }
+
+    .status-line {
+      margin: 0;
+      min-height: 42px;
+      display: flex;
+      align-items: center;
+      font-size: 14px;
+      line-height: 1.55;
+      font-weight: 800;
+      color: var(--muted);
+    }
+
+    .status-line.rich {
+      flex-wrap: wrap;
+      gap: 4px 6px;
+      align-content: center;
+    }
+
+    .status-line .status-text {
+      display: inline;
+    }
+
+    .status-line .status-inline-fraction {
+      display: inline-grid;
+      justify-items: center;
+      gap: 2px;
+      min-width: 22px;
+      color: var(--navy);
+      font-family: "Baskerville", "Times New Roman", "Songti SC", serif;
+      line-height: 1;
+      vertical-align: middle;
+    }
+
+    .status-line .status-inline-fraction .fraction-top,
+    .status-line .status-inline-fraction .fraction-bottom {
+      font-size: 18px;
+      font-weight: 900;
+    }
+
+    .status-line .status-inline-fraction .fraction-bar {
+      width: 28px;
+      height: 2px;
+      border-radius: 999px;
+      background: currentColor;
+    }
+
+    .status-line .status-inline-fraction.compact .fraction-top,
+    .status-line .status-inline-fraction.compact .fraction-bottom {
+      font-size: 15px;
+    }
+
+    .status-line .status-inline-fraction.compact .fraction-bar {
+      width: 24px;
+    }
+
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .stat-pill {
+      min-width: 88px;
+      padding: 8px 10px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.84);
+      border: 1px solid rgba(19, 75, 90, 0.08);
+      box-shadow: 0 10px 18px rgba(17, 76, 97, 0.08);
+      text-align: center;
+    }
+
+    .stat-pill span {
+      display: block;
+      font-size: 11px;
+      line-height: 1.1;
+      font-weight: 900;
+      color: rgba(19, 75, 90, 0.68);
+      letter-spacing: 0.02em;
+    }
+
+    .stat-pill strong {
+      display: block;
+      margin-top: 4px;
+      font-size: 18px;
+      line-height: 1.05;
+      font-weight: 900;
+      color: var(--text);
+    }
+
+    .stat-pill.danger strong {
+      color: #bb5160;
+    }
+
+    .primary-btn {
+      appearance: none;
+      min-height: 52px;
+      padding: 0 18px;
+      border: 0;
+      border-radius: 16px;
+      background: linear-gradient(180deg, #2f93aa, #237c91);
+      color: #fff;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      box-shadow: 0 12px 24px rgba(23, 102, 121, 0.24);
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+    }
+
+    .primary-btn:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.03);
+    }
+
+    .primary-btn:active {
+      transform: translateY(0);
+    }
+
+    .board-shell {
+      padding: 14px;
+      border-radius: 26px;
+      background:
+        radial-gradient(circle at 50% -10%, rgba(255, 255, 255, 0.28), transparent 32%),
+        linear-gradient(180deg, #68d1db 0%, #56c0cf 58%, #4baebf 100%);
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      box-shadow:
+        0 24px 40px rgba(18, 87, 108, 0.22),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+
+    .growth-rule {
+      display: grid;
+      grid-template-columns: 170px minmax(0, 1fr);
+      gap: 14px;
+      padding: 14px 16px;
+      border-radius: 20px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(241, 252, 254, 0.82));
+      border: 1px solid rgba(255, 255, 255, 0.38);
+      box-shadow: 0 16px 28px rgba(17, 76, 97, 0.12);
+      backdrop-filter: blur(8px);
+      align-items: center;
+    }
+
+    .growth-animal-card {
+      display: grid;
+      gap: 8px;
+      justify-items: center;
+    }
+
+    .growth-animal-stage {
+      position: relative;
+      width: min(100%, 150px);
+      aspect-ratio: 1 / 1;
+    }
+
+    .growth-animal-target,
+    .growth-animal-current {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+    }
+
+    .growth-animal-target img,
+    .growth-animal-current img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .growth-animal-target {
+      opacity: 0.18;
+      filter: grayscale(1) brightness(1.05);
+    }
+
+    .growth-animal-current img {
+      transform: scale(var(--animal-scale, 0.56));
+      transform-origin: center;
+      transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .growth-animal-current.grow-burst img {
+      animation: animal-pop 0.52s ease;
+    }
+
+    .growth-animal-base {
+      position: absolute;
+      left: 24%;
+      right: 24%;
+      bottom: 16px;
+      height: 10px;
+      border-radius: 999px;
+      background: radial-gradient(ellipse at center, rgba(69, 129, 143, 0.22) 0%, rgba(69, 129, 143, 0.1) 58%, rgba(69, 129, 143, 0) 100%);
+      filter: blur(1.8px);
+      pointer-events: none;
+    }
+
+    .growth-progress {
+      min-height: 28px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(79, 183, 199, 0.12);
+      color: #237185;
+      font-size: 12px;
+      line-height: 1.2;
+      font-weight: 900;
+      text-align: center;
+    }
+
+    .growth-rule-body {
+      display: grid;
+      gap: 8px;
+      align-content: center;
+    }
+
+    .growth-rule-title {
+      display: inline-flex;
+      align-items: center;
+      width: fit-content;
+      min-height: 28px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(79, 183, 199, 0.12);
+      color: #237185;
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+    }
+
+    .growth-rule-copy {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.65;
+      font-weight: 800;
+      color: var(--muted);
+    }
+
+    .growth-rule-copy strong {
+      color: var(--text);
+    }
+
+    .board-inner {
+      position: relative;
+    }
+
+    .board-overlay {
+      position: absolute;
+      inset: 0;
+      border-radius: 16px;
+      background: rgba(229, 235, 238, 0.62);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease;
+      z-index: 1;
+    }
+
+    .board-overlay.show {
+      opacity: 1;
+    }
+
+    .grid-board {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .fraction-card,
+    .empty-slot {
+      aspect-ratio: 1 / 1;
+      border-radius: var(--radius-md);
+    }
+
+    .fraction-card {
+      appearance: none;
+      position: relative;
+      display: grid;
+      place-items: center;
+      padding: 8px;
+      border: 0;
+      background: linear-gradient(180deg, #ffffff 0%, #fcfeff 100%);
+      box-shadow:
+        0 4px 0 rgba(19, 75, 90, 0.1),
+        0 10px 18px rgba(17, 76, 97, 0.16);
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+    }
+
+    .fraction-card:hover {
+      transform: translateY(-1px);
+      box-shadow:
+        0 5px 0 rgba(19, 75, 90, 0.11),
+        0 14px 20px rgba(17, 76, 97, 0.18);
+    }
+
+    .fraction-card:active {
+      transform: scale(0.985);
+    }
+
+    .fraction-card.selected {
+      background: linear-gradient(180deg, #fffdf2 0%, #fff8d8 100%);
+      box-shadow:
+        0 4px 0 rgba(19, 75, 90, 0.12),
+        0 0 0 3px rgba(248, 211, 86, 0.68),
+        0 14px 20px rgba(17, 76, 97, 0.18);
+      transform: translateY(-1px);
+    }
+
+    .fraction-card.wrong {
+      background: linear-gradient(180deg, #fff5f5 0%, #ffeaea 100%);
+      box-shadow:
+        0 4px 0 rgba(19, 75, 90, 0.1),
+        0 0 0 3px rgba(215, 93, 104, 0.24),
+        0 12px 18px rgba(17, 76, 97, 0.14);
+      animation: card-shake 0.35s ease;
+    }
+
+    .empty-slot {
+      background: var(--empty);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+    }
+
+    .empty-slot.fresh {
+      animation: empty-pop 0.22s ease;
+    }
+
+    .fraction {
+      display: inline-grid;
+      justify-items: center;
+      gap: 5px;
+      min-width: 44px;
+      color: var(--navy);
+      font-family: "Baskerville", "Times New Roman", "Songti SC", serif;
+      line-height: 1;
+      user-select: none;
+    }
+
+    .fraction-top,
+    .fraction-bottom {
+      font-size: 34px;
+      font-weight: 900;
+    }
+
+    .fraction-bar {
+      width: 54px;
+      height: 3px;
+      border-radius: 999px;
+      background: currentColor;
+    }
+
+    .fraction.compact .fraction-top,
+    .fraction.compact .fraction-bottom {
+      font-size: 28px;
+    }
+
+    .fraction.compact .fraction-bar {
+      width: 48px;
+    }
+
+    .merge-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: visible;
+      z-index: 2;
+    }
+
+    .merge-fraction,
+    .merge-one {
+      position: absolute;
+      left: 0;
+      top: 0;
+      transform: translate(-50%, -50%);
+      will-change: transform, opacity;
+    }
+
+    .merge-fraction {
+      opacity: 1;
+      transition: transform 0.52s cubic-bezier(0.18, 0.74, 0.18, 1), opacity 0.52s ease;
+      filter: drop-shadow(0 6px 12px rgba(17, 76, 97, 0.16));
+    }
+
+    .merge-fraction .fraction-top,
+    .merge-fraction .fraction-bottom {
+      font-size: 30px;
+    }
+
+    .merge-fraction .fraction-bar {
+      width: 48px;
+    }
+
+    .merge-fraction .fraction.compact .fraction-top,
+    .merge-fraction .fraction.compact .fraction-bottom {
+      font-size: 24px;
+    }
+
+    .merge-fraction .fraction.compact .fraction-bar {
+      width: 42px;
+    }
+
+    .merge-one {
+      color: var(--warning);
+      font-family: "Baskerville", "Times New Roman", "Songti SC", serif;
+      font-size: clamp(44px, 10vw, 58px);
+      line-height: 1;
+      font-weight: 900;
+      opacity: 0;
+      text-shadow: 0 10px 18px rgba(255, 214, 84, 0.26);
+      transition: transform 0.26s ease, opacity 0.26s ease;
+      transform: translate(-50%, -50%) translateY(10px) scale(0.68);
+    }
+
+    .merge-one.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) translateY(0) scale(1);
+    }
+
+    .merge-one.fade {
+      opacity: 0;
+      transform: translate(-50%, -50%) translateY(-8px) scale(1.05);
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(15, 76, 97, 0.28);
+      backdrop-filter: blur(4px);
+      z-index: 10;
+    }
+
+    .modal.show {
+      display: flex;
+      animation: fade-in 0.2s ease;
+    }
+
+    .modal-card {
+      width: min(100%, 380px);
+      padding: 22px 20px 20px;
+      border-radius: 22px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(245, 253, 255, 0.94));
+      box-shadow: 0 26px 50px rgba(14, 83, 105, 0.22);
+      text-align: center;
+    }
+
+    .modal-title {
+      margin: 0 0 8px;
+      color: var(--text);
+      font-family: "Baskerville", "Songti SC", serif;
+      font-size: 34px;
+      line-height: 1.02;
+    }
+
+    .modal-stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .modal-stat {
+      padding: 12px 10px;
+      border-radius: 16px;
+      background: rgba(120, 221, 229, 0.12);
+      border: 1px solid rgba(79, 183, 199, 0.16);
+    }
+
+    .modal-stat strong {
+      display: block;
+      font-size: 22px;
+      line-height: 1.04;
+      color: var(--text);
+    }
+
+    .modal-stat span {
+      display: block;
+      margin-top: 6px;
+      font-size: 12px;
+      line-height: 1.3;
+      font-weight: 800;
+      color: rgba(19, 75, 90, 0.72);
+    }
+
+    .modal-card .primary-btn {
+      width: 100%;
+      margin-top: 16px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      border: 0;
+    }
+
+    @keyframes fade-in {
+      from {
+        opacity: 0;
+      }
+      to {
+        opacity: 1;
+      }
+    }
+
+    @keyframes card-shake {
+      0%,
+      100% {
+        transform: translateX(0);
+      }
+      25% {
+        transform: translateX(-4px);
+      }
+      50% {
+        transform: translateX(4px);
+      }
+      75% {
+        transform: translateX(-3px);
+      }
+    }
+
+    @keyframes empty-pop {
+      from {
+        opacity: 0.36;
+        transform: scale(0.92);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    @keyframes animal-pop {
+      0% {
+        transform: scale(var(--animal-scale, 0.56));
+      }
+      38% {
+        transform: scale(calc(var(--animal-scale, 0.56) + 0.08));
+      }
+      100% {
+        transform: scale(var(--animal-scale, 0.56));
+      }
+    }
+
+    @media (hover: none) {
+      .fraction-card:hover,
+      .primary-btn:hover {
+        transform: none;
+        filter: none;
+      }
+    }
+
+    @media (max-width: 560px) {
+      body {
+        padding: 14px 10px 20px;
+      }
+
+      .page-shell {
+        width: min(96vw, 440px);
+        gap: 12px;
+      }
+
+      .topbar {
+        padding: 14px;
+      }
+
+      .topbar-head {
+        display: grid;
+      }
+
+      .status-line {
+        min-height: 40px;
+        font-size: 13px;
+      }
+
+      .status-line .status-inline-fraction .fraction-top,
+      .status-line .status-inline-fraction .fraction-bottom {
+        font-size: 16px;
+      }
+
+      .status-line .status-inline-fraction .fraction-bar {
+        width: 26px;
+      }
+
+      .status-line .status-inline-fraction.compact .fraction-top,
+      .status-line .status-inline-fraction.compact .fraction-bottom {
+        font-size: 14px;
+      }
+
+      .status-line .status-inline-fraction.compact .fraction-bar {
+        width: 22px;
+      }
+
+      .topbar-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .primary-btn {
+        grid-column: 1 / -1;
+      }
+
+      .board-shell {
+        padding: 10px;
+        border-radius: 22px;
+      }
+
+      .growth-rule {
+        grid-template-columns: 140px minmax(0, 1fr);
+        padding: 12px 14px;
+        border-radius: 18px;
+      }
+
+      .growth-animal-stage {
+        width: 128px;
+      }
+
+      .growth-rule-copy {
+        font-size: 13px;
+      }
+
+      .grid-board {
+        gap: 8px;
+      }
+
+      .fraction-top,
+      .fraction-bottom {
+        font-size: 28px;
+      }
+
+      .fraction-bar {
+        width: 46px;
+      }
+
+      .fraction.compact .fraction-top,
+      .fraction.compact .fraction-bottom {
+        font-size: 23px;
+      }
+
+      .fraction.compact .fraction-bar {
+        width: 39px;
+      }
+
+      .merge-fraction .fraction-top,
+      .merge-fraction .fraction-bottom {
+        font-size: 25px;
+      }
+
+      .merge-fraction .fraction-bar {
+        width: 40px;
+      }
+
+      .merge-fraction .fraction.compact .fraction-top,
+      .merge-fraction .fraction.compact .fraction-bottom {
+        font-size: 20px;
+      }
+
+      .merge-fraction .fraction.compact .fraction-bar {
+        width: 34px;
+      }
+
+      .modal-card {
+        padding: 20px 16px 18px;
+      }
+
+      .modal-title {
+        font-size: 30px;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .growth-rule {
+        grid-template-columns: 1fr;
+        justify-items: center;
+        text-align: center;
+      }
+
+      .growth-rule-body {
+        justify-items: center;
+      }
+
+      .growth-animal-stage {
+        width: 118px;
+      }
+
+      .grid-board {
+        gap: 7px;
+      }
+
+      .fraction-top,
+      .fraction-bottom {
+        font-size: 24px;
+      }
+
+      .fraction-bar {
+        width: 40px;
+      }
+
+      .fraction.compact .fraction-top,
+      .fraction.compact .fraction-bottom {
+        font-size: 20px;
+      }
+
+      .fraction.compact .fraction-bar {
+        width: 34px;
+      }
+
+      .merge-one {
+        font-size: 44px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-shell">
+    <header class="topbar">
+      <div class="topbar-head">
+        <div class="brand-block">
+          <div class="brand-chip">分数配对</div>
+          <p class="status-line" id="statusLine">点两张分数，和为 1 就会消除。</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <div class="stat-pill">
+          <span>配对</span>
+          <strong id="matchCount">0 / 8</strong>
+        </div>
+        <div class="stat-pill danger">
+          <span>失误</span>
+          <strong id="mistakeCount">0 / 3</strong>
+        </div>
+        <button class="primary-btn" id="newRoundBtn" type="button">新一局</button>
+      </div>
+    </header>
+
+    <section class="board-shell" aria-label="分数配对游戏">
+      <div class="board-inner">
+        <div class="grid-board" id="gridBoard" role="grid" aria-label="4乘4分数配对网格"></div>
+        <div class="board-overlay" id="boardOverlay" aria-hidden="true"></div>
+        <div class="merge-layer" id="mergeLayer" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <section class="growth-rule" aria-label="动物成长规则">
+      <div class="growth-animal-card">
+        <div class="growth-animal-stage" aria-live="polite">
+          <div class="growth-animal-target" id="animalTarget" aria-hidden="true"></div>
+          <div class="growth-animal-current" id="animalCurrent"></div>
+          <div class="growth-animal-base" aria-hidden="true"></div>
+        </div>
+        <div class="growth-progress" id="growthProgress">已长大 0 / 8 步</div>
+      </div>
+      <div class="growth-rule-body">
+        <div class="growth-rule-title">动物成长规则</div>
+        <p class="growth-rule-copy"><strong>配对成功，宠物长大。</strong>完成 8 组，就长到目标大小；答错只累计失误，不会变小。</p>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal" id="resultModal" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <h2 class="modal-title" id="modalTitle">结果加载中</h2>
+      <div class="modal-stats">
+        <div class="modal-stat">
+          <strong id="modalPairs">0 / 8</strong>
+          <span>完成配对</span>
+        </div>
+        <div class="modal-stat">
+          <strong id="modalMistakes">0 / 3</strong>
+          <span>失误次数</span>
+        </div>
+      </div>
+      <button class="primary-btn" id="modalActionBtn" type="button">再来一局</button>
+    </div>
+  </div>
+
+  <script>
+    const FRACTION_GROUPS = [
+      { denominator: 3, pairs: [[1, 2]] },
+      { denominator: 4, pairs: [[1, 3]] },
+      { denominator: 5, pairs: [[1, 4], [2, 3]] },
+      { denominator: 6, pairs: [[1, 5]] },
+      { denominator: 7, pairs: [[1, 6], [2, 5], [3, 4]] },
+      { denominator: 8, pairs: [[1, 7], [3, 5]] },
+      { denominator: 9, pairs: [[1, 8], [2, 7], [4, 5]] },
+      { denominator: 10, pairs: [[1, 9], [3, 7]] },
+      { denominator: 11, pairs: [[2, 9], [5, 6]] },
+      { denominator: 12, pairs: [[1, 11], [5, 7]] }
+    ];
+
+    const ANIMAL_IMAGE_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/34cf3146980507d62adcac5f1464204e.png";
+
+    function animalImageMarkup() {
+      return `<img src="${ANIMAL_IMAGE_URL}" alt="成长中的动物" draggable="false">`;
+    }
+
+    const elements = {
+      gridBoard: document.getElementById("gridBoard"),
+      boardOverlay: document.getElementById("boardOverlay"),
+      mergeLayer: document.getElementById("mergeLayer"),
+      newRoundBtn: document.getElementById("newRoundBtn"),
+      matchCount: document.getElementById("matchCount"),
+      mistakeCount: document.getElementById("mistakeCount"),
+      statusLine: document.getElementById("statusLine"),
+      animalTarget: document.getElementById("animalTarget"),
+      animalCurrent: document.getElementById("animalCurrent"),
+      growthProgress: document.getElementById("growthProgress"),
+      modal: document.getElementById("resultModal"),
+      modalTitle: document.getElementById("modalTitle"),
+      modalPairs: document.getElementById("modalPairs"),
+      modalMistakes: document.getElementById("modalMistakes"),
+      modalActionBtn: document.getElementById("modalActionBtn")
+    };
+
+    const state = {
+      cards: [],
+      selectedIds: [],
+      matchedIds: new Set(),
+      freshEmptyIds: new Set(),
+      wrongIds: new Set(),
+      pairCount: 0,
+      mistakes: 0,
+      busy: false,
+      roundSerial: 0
+    };
+
+    function shuffle(items) {
+      const clone = [...items];
+      for (let i = clone.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [clone[i], clone[j]] = [clone[j], clone[i]];
+      }
+      return clone;
+    }
+
+    function gcd(a, b) {
+      let x = Math.abs(a);
+      let y = Math.abs(b);
+      while (y) {
+        const temp = x % y;
+        x = y;
+        y = temp;
+      }
+      return x || 1;
+    }
+
+    function simplifyFraction(num, den) {
+      const div = gcd(num, den);
+      return { num: num / div, den: den / div };
+    }
+
+    function addFractions(a, b) {
+      return simplifyFraction(a.num * b.den + b.num * a.den, a.den * b.den);
+    }
+
+    function subtractFromOne(frac) {
+      return simplifyFraction(frac.den - frac.num, frac.den);
+    }
+
+    function isOne(a, b) {
+      return a.num * b.den + b.num * a.den === a.den * b.den;
+    }
+
+    function fractionToText(frac) {
+      return `${frac.num}/${frac.den}`;
+    }
+
+    function cardFraction(card) {
+      return { num: card.num, den: card.den };
+    }
+
+    function isCompact(card) {
+      return card.num > 9 || card.den > 9;
+    }
+
+    function renderFraction(card) {
+      return `
+        <span class="fraction ${isCompact(card) ? "compact" : ""}" aria-hidden="true">
+          <span class="fraction-top">${card.num}</span>
+          <span class="fraction-bar"></span>
+          <span class="fraction-bottom">${card.den}</span>
+        </span>
+      `;
+    }
+
+    function renderInlineFraction(frac) {
+      const compactClass = frac.num > 9 || frac.den > 9 ? "compact" : "";
+      return `
+        <span class="status-inline-fraction ${compactClass}" aria-hidden="true">
+          <span class="fraction-top">${frac.num}</span>
+          <span class="fraction-bar"></span>
+          <span class="fraction-bottom">${frac.den}</span>
+        </span>
+      `;
+    }
+
+    function renderStatusExpression(parts) {
+      return parts.map((part) => {
+        if (part.type === "fraction") {
+          return renderInlineFraction(part.value);
+        }
+
+        return `<span class="status-text">${part.value}</span>`;
+      }).join("");
+    }
+
+    function chooseGroups() {
+      return shuffle(FRACTION_GROUPS).slice(0, 8).map((group) => {
+        const pair = group.pairs[Math.floor(Math.random() * group.pairs.length)];
+        return { denominator: group.denominator, pair };
+      });
+    }
+
+    function buildRoundCards() {
+      const groups = chooseGroups();
+      const cards = [];
+
+      groups.forEach((group, groupIndex) => {
+        const [leftNum, rightNum] = group.pair;
+        const den = group.denominator;
+        const pairKey = `pair-${groupIndex}`;
+        cards.push(
+          {
+            id: `${pairKey}-a`,
+            num: leftNum,
+            den,
+            pairKey,
+            label: `${leftNum}/${den}`
+          },
+          {
+            id: `${pairKey}-b`,
+            num: rightNum,
+            den,
+            pairKey,
+            label: `${rightNum}/${den}`
+          }
+        );
+      });
+
+      return shuffle(cards);
+    }
+
+    function setStatus(text) {
+      elements.statusLine.classList.remove("rich");
+      elements.statusLine.textContent = text;
+    }
+
+    function setRichStatus(parts, srText) {
+      elements.statusLine.classList.add("rich");
+      elements.statusLine.innerHTML = `${renderStatusExpression(parts)}<span class="sr-only">${srText}</span>`;
+    }
+
+    function currentAnimalScale() {
+      return (0.56 + state.pairCount * 0.055).toFixed(3);
+    }
+
+    function updateAnimalDisplay() {
+      elements.animalCurrent.style.setProperty("--animal-scale", currentAnimalScale());
+      elements.growthProgress.textContent = state.pairCount === 8
+        ? "已长到目标大小"
+        : `已长大 ${state.pairCount} / 8 步`;
+    }
+
+    function triggerAnimalGrowBurst() {
+      elements.animalCurrent.classList.remove("grow-burst");
+      void elements.animalCurrent.offsetWidth;
+      elements.animalCurrent.classList.add("grow-burst");
+      window.setTimeout(() => {
+        elements.animalCurrent.classList.remove("grow-burst");
+      }, 540);
+    }
+
+    function renderAnimalDisplay() {
+      elements.animalTarget.innerHTML = animalImageMarkup();
+      elements.animalCurrent.innerHTML = animalImageMarkup();
+      updateAnimalDisplay();
+    }
+
+    function updateStatus() {
+      elements.matchCount.textContent = `${state.pairCount} / 8`;
+      elements.mistakeCount.textContent = `${state.mistakes} / 3`;
+      updateAnimalDisplay();
+    }
+
+    function renderBoard() {
+      elements.gridBoard.innerHTML = state.cards.map((card) => {
+        if (state.matchedIds.has(card.id)) {
+          const emptyClass = state.freshEmptyIds.has(card.id) ? "empty-slot fresh" : "empty-slot";
+          return `<div class="${emptyClass}" aria-hidden="true"></div>`;
+        }
+
+        const classes = [
+          "fraction-card",
+          state.selectedIds.includes(card.id) ? "selected" : "",
+          state.wrongIds.has(card.id) ? "wrong" : ""
+        ].filter(Boolean).join(" ");
+
+        return `
+          <button
+            class="${classes}"
+            type="button"
+            data-card-id="${card.id}"
+            aria-label="${card.label}"
+          >
+            <span class="sr-only">${card.label}</span>
+            ${renderFraction(card)}
+          </button>
+        `;
+      }).join("");
+    }
+
+    function clearMergeLayer() {
+      elements.mergeLayer.innerHTML = "";
+    }
+
+    function showBoardOverlay() {
+      elements.boardOverlay.classList.add("show");
+    }
+
+    function hideBoardOverlay() {
+      elements.boardOverlay.classList.remove("show");
+    }
+
+    function hideModal() {
+      elements.modal.classList.remove("show");
+      elements.modal.setAttribute("aria-hidden", "true");
+    }
+
+    function showModal(mode) {
+      elements.modal.classList.add("show");
+      elements.modal.setAttribute("aria-hidden", "false");
+      elements.modalPairs.textContent = `${state.pairCount} / 8`;
+      elements.modalMistakes.textContent = `${state.mistakes} / 3`;
+
+      if (mode === "win") {
+        elements.modalTitle.textContent = "全部配对成功";
+      } else {
+        elements.modalTitle.textContent = "这一局先到这里";
+      }
+    }
+
+    function openNewRound() {
+      state.roundSerial += 1;
+      state.cards = buildRoundCards();
+      state.selectedIds = [];
+      state.matchedIds = new Set();
+      state.freshEmptyIds = new Set();
+      state.wrongIds = new Set();
+      state.pairCount = 0;
+      state.mistakes = 0;
+      state.busy = false;
+      hideModal();
+      hideBoardOverlay();
+      clearMergeLayer();
+      renderAnimalDisplay();
+      renderBoard();
+      updateStatus();
+      setStatus("点两张分数，和为 1 就会消除。");
+    }
+
+    function cardById(id) {
+      return state.cards.find((card) => card.id === id);
+    }
+
+    function captureCardCenter(cardId) {
+      const node = elements.gridBoard.querySelector(`[data-card-id="${cardId}"]`);
+      if (!node) return null;
+
+      const rect = node.getBoundingClientRect();
+      const layerRect = elements.mergeLayer.getBoundingClientRect();
+      return {
+        x: rect.left - layerRect.left + rect.width / 2,
+        y: rect.top - layerRect.top + rect.height / 2
+      };
+    }
+
+    function createMergeFraction(card, point) {
+      const node = document.createElement("div");
+      node.className = "merge-fraction";
+      node.style.left = `${point.x}px`;
+      node.style.top = `${point.y}px`;
+      node.innerHTML = renderFraction(card);
+      return node;
+    }
+
+    function playMergeAnimation(first, second, firstPoint, secondPoint, done) {
+      clearMergeLayer();
+      showBoardOverlay();
+
+      if (!firstPoint || !secondPoint) {
+        hideBoardOverlay();
+        done();
+        return;
+      }
+
+      const mergeY = Math.max(28, Math.min(firstPoint.y, secondPoint.y) - 34);
+      const target = {
+        x: (firstPoint.x + secondPoint.x) / 2,
+        y: mergeY
+      };
+
+      const firstGhost = createMergeFraction(first, firstPoint);
+      const secondGhost = createMergeFraction(second, secondPoint);
+      const oneNode = document.createElement("div");
+      oneNode.className = "merge-one";
+      oneNode.style.left = `${target.x}px`;
+      oneNode.style.top = `${target.y}px`;
+      oneNode.textContent = "1";
+
+      elements.mergeLayer.append(firstGhost, secondGhost, oneNode);
+
+      window.requestAnimationFrame(() => {
+        firstGhost.style.transform = `translate(-50%, -50%) translate(${target.x - firstPoint.x}px, ${target.y - firstPoint.y}px) scale(0.7)`;
+        secondGhost.style.transform = `translate(-50%, -50%) translate(${target.x - secondPoint.x}px, ${target.y - secondPoint.y}px) scale(0.7)`;
+        firstGhost.style.opacity = "0";
+        secondGhost.style.opacity = "0";
+      });
+
+      window.setTimeout(() => {
+        oneNode.classList.add("show");
+      }, 320);
+
+      window.setTimeout(() => {
+        oneNode.classList.add("fade");
+      }, 1320);
+
+      window.setTimeout(() => {
+        hideBoardOverlay();
+        clearMergeLayer();
+        done();
+      }, 1600);
+    }
+
+    function clearSelections() {
+      state.selectedIds = [];
+      state.wrongIds = new Set();
+      renderBoard();
+      updateStatus();
+    }
+
+    function handleFirstSelection(card) {
+      state.selectedIds = [card.id];
+      state.wrongIds = new Set();
+      renderBoard();
+      updateStatus();
+      setRichStatus([
+        { type: "text", value: "已选" },
+        { type: "fraction", value: cardFraction(card) },
+        { type: "text", value: "，再找一张能补成 1 的分数。" }
+      ], `已选 ${card.label}，再找一张能补成 1 的分数。`);
+    }
+
+    function handleSuccess(first, second) {
+      const firstPoint = captureCardCenter(first.id);
+      const secondPoint = captureCardCenter(second.id);
+      const roundSerial = state.roundSerial;
+
+      state.pairCount += 1;
+      state.matchedIds.add(first.id);
+      state.matchedIds.add(second.id);
+      state.freshEmptyIds = new Set([first.id, second.id]);
+      state.selectedIds = [];
+      state.wrongIds = new Set();
+      state.busy = true;
+
+      renderBoard();
+      state.freshEmptyIds = new Set();
+      updateStatus();
+      triggerAnimalGrowBurst();
+      setRichStatus([
+        { type: "fraction", value: cardFraction(first) },
+        { type: "text", value: "+" },
+        { type: "fraction", value: cardFraction(second) },
+        { type: "text", value: "= 1" }
+      ], `${first.label} + ${second.label} = 1`);
+
+      playMergeAnimation(first, second, firstPoint, secondPoint, () => {
+        if (roundSerial !== state.roundSerial) return;
+
+        state.busy = false;
+
+        if (state.pairCount === 8) {
+          showModal("win");
+          return;
+        }
+
+        setStatus("配对成功，继续找下一组。");
+      });
+    }
+
+    function handleFailure(first, second) {
+      const sum = addFractions(cardFraction(first), cardFraction(second));
+      const roundSerial = state.roundSerial;
+
+      state.mistakes += 1;
+      state.selectedIds = [first.id, second.id];
+      state.wrongIds = new Set([first.id, second.id]);
+      state.busy = true;
+
+      renderBoard();
+      updateStatus();
+
+      if (sum.num < sum.den) {
+        const missing = subtractFromOne(sum);
+        setRichStatus([
+          { type: "fraction", value: cardFraction(first) },
+          { type: "text", value: "+" },
+          { type: "fraction", value: cardFraction(second) },
+          { type: "text", value: "=" },
+          { type: "fraction", value: sum },
+          { type: "text", value: "，还差" },
+          { type: "fraction", value: missing },
+          { type: "text", value: "。" }
+        ], `${first.label} + ${second.label} = ${fractionToText(sum)}，还差 ${fractionToText(missing)}。`);
+      } else {
+        const excess = simplifyFraction(sum.num - sum.den, sum.den);
+        setRichStatus([
+          { type: "fraction", value: cardFraction(first) },
+          { type: "text", value: "+" },
+          { type: "fraction", value: cardFraction(second) },
+          { type: "text", value: "=" },
+          { type: "fraction", value: sum },
+          { type: "text", value: "，多了" },
+          { type: "fraction", value: excess },
+          { type: "text", value: "。" }
+        ], `${first.label} + ${second.label} = ${fractionToText(sum)}，多了 ${fractionToText(excess)}。`);
+      }
+
+      window.setTimeout(() => {
+        if (roundSerial !== state.roundSerial) return;
+
+        clearSelections();
+        state.busy = false;
+
+        if (state.mistakes >= 3) {
+          showModal("lose");
+          return;
+        }
+
+        setStatus(state.mistakes === 2 ? "还剩最后 1 次机会。" : "没有凑成 1，再试一次。");
+      }, 700);
+    }
+
+    function handleSecondSelection(card) {
+      const first = cardById(state.selectedIds[0]);
+      const second = card;
+      if (!first || !second) return;
+
+      state.selectedIds = [first.id, second.id];
+      state.wrongIds = new Set();
+      renderBoard();
+      updateStatus();
+
+      if (isOne(cardFraction(first), cardFraction(second))) {
+        handleSuccess(first, second);
+      } else {
+        handleFailure(first, second);
+      }
+    }
+
+    function onCardClick(cardId) {
+      if (state.busy || state.matchedIds.has(cardId)) return;
+
+      const card = cardById(cardId);
+      if (!card) return;
+
+      if (state.selectedIds.length === 0) {
+        handleFirstSelection(card);
+        return;
+      }
+
+      if (state.selectedIds.length === 1) {
+        if (state.selectedIds[0] === cardId) {
+          state.selectedIds = [];
+          state.wrongIds = new Set();
+          renderBoard();
+          updateStatus();
+          setStatus("已取消当前选择。");
+          return;
+        }
+
+        handleSecondSelection(card);
+      }
+    }
+
+    elements.gridBoard.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-card-id]");
+      if (!button) return;
+      onCardClick(button.dataset.cardId);
+    });
+
+    elements.newRoundBtn.addEventListener("click", openNewRound);
+    elements.modalActionBtn.addEventListener("click", openNewRound);
+    elements.modal.addEventListener("click", (event) => {
+      if (event.target === elements.modal) openNewRound();
+    });
+
+    openNewRound();
+  </script>
+</body>
+</html>
