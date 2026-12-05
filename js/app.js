@@ -543,9 +543,18 @@ function renderGames(){
   if(gamesRendered)return;
   const list=(typeof GAMES!=='undefined')?GAMES:[];
   $('#gamesGrid').innerHTML=list.map((g,i)=>{
-    const img=g.icon?`<img src="${esc(g.icon)}" alt="" loading="lazy" onerror="this.style.display='none'">`:icon('trophy');
+    let inner;
+    if(g.emoji){
+      inner=`<span class="emoji${String(g.emoji).length>2?' sm':''}">${esc(g.emoji)}</span>`;
+    }else if(g.icon){
+      inner=`<img src="${esc(g.icon)}" alt="" loading="lazy" onerror="this.style.display='none'">`;
+    }else{
+      inner=icon('trophy');
+    }
+    const style=g.grad?` style="background:linear-gradient(135deg,${esc(g.grad)})"`:'';
+    const badge=g.wx?`<span class="wx-badge">微信</span>`:'';
     return `<button class="game-card" data-gi="${i}">
-      <span class="game-icon">${img}</span>
+      ${badge}<span class="game-icon"${style}>${inner}</span>
       <span class="game-name">${esc(g.name)}</span>
     </button>`;
   }).join('');
@@ -554,6 +563,14 @@ function renderGames(){
 }
 function openGame(g){
   if(!g)return;
+  // 微信专享工具：提示需在微信中打开
+  if(g.wx){
+    const url=g.remote||g.url||'';
+    if(window.confirm('「'+g.name+'」需要在微信中打开使用。\n点「确定」在新窗口打开链接，再复制到微信访问；点「取消」返回。')){
+      if(url)window.open(url,'_blank');
+    }
+    return;
+  }
   // 在线工具（需登录/在线接口）直接新窗口打开，避免 iframe 跨域与微信遮罩
   if(g.newtab){
     const url=g.remote||g.url||'';
