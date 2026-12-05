@@ -53,9 +53,11 @@ html,body{height:100%;background:var(--bg);color:var(--txt);font-family:"PingFan
 .audio-bar{padding:20px;background:var(--card);border-radius:14px;margin-top:16px;display:flex;align-items:center;gap:20px;font-size:22px}
 /* 游戏 */
 .games{display:grid;grid-template-columns:repeat(6,1fr);gap:22px}
-.gcard{aspect-ratio:1;background:var(--card);border-radius:18px;border:4px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;cursor:pointer;font-size:22px}
+.gcard{position:relative;aspect-ratio:1;background:var(--card);border-radius:18px;border:4px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;cursor:pointer;font-size:22px}
 .gcard.focus{border-color:var(--focus);transform:scale(1.06)}
 .gcard img{width:80px;height:80px;object-fit:contain;background:#fff;border-radius:14px}
+.gcard .gemoji{width:80px;height:80px;border-radius:16px;display:grid;place-items:center;font-size:34px;font-weight:800;color:#fff;background:linear-gradient(135deg,#FFD86F,#FC6262)}
+.gcard .gwx{position:absolute;top:8px;right:8px;background:#07c160;color:#fff;font-size:11px;padding:2px 8px;border-radius:8px}
 /* 提示 */
 .hint{position:fixed;bottom:20px;right:44px;font-size:16px;color:var(--sub);z-index:30}
 .toast{position:fixed;top:100px;left:50%;transform:translateX(-50%);background:#ffd54a;color:#1a1f3a;padding:14px 30px;border-radius:14px;font-size:22px;font-weight:700;opacity:0;transition:.25s;z-index:50}

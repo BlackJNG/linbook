@@ -103,8 +103,12 @@ function playEp(e){
 // ---------- 游戏 ----------
 function renderGames(){
   $('#gamesGrid').innerHTML=GAMES.map((g,i)=>{
-    const img=g.icon?`<img src="${esc(g.icon)}" alt="" onerror="this.style.display='none'">`:'🎮';
-    return `<div class="gcard focus-target" data-i="${i}">${img}<span>${esc(g.name)}</span></div>`;
+    let inner;
+    if(g.emoji)inner=`<span class="gemoji" style="${g.grad?'background:linear-gradient(135deg,'+esc(g.grad)+')':''}">${esc(g.emoji)}</span>`;
+    else if(g.icon)inner=`<img src="${esc(g.icon)}" alt="" onerror="this.style.display='none'">`;
+    else inner='🎮';
+    const badge=g.wx?'<span class="gwx">微信</span>':'';
+    return `<div class="gcard focus-target" data-i="${i}">${badge}${inner}<span>${esc(g.name)}</span></div>`;
   }).join('');
   $$('#gamesGrid .gcard').forEach(el=>el.onclick=()=>{
     const g=GAMES[+el.dataset.i];
