@@ -32,7 +32,10 @@ if(!state.books){
 }
 
 // ---------- V2 书源工具（按真实层级重建：一本书=多集）----------
-const V2=(typeof BOOKS_V2!=='undefined')?BOOKS_V2:[];
+// 延迟加载：内联 BOOKS_V2 存在则直接用（单文件版/file://），否则后台 fetch JSON（线上）
+let V2=(typeof BOOKS_V2!=='undefined')?BOOKS_V2:[];
+let COVERS=(typeof VIDEO_COVERS!=='undefined')?VIDEO_COVERS:{};
+let bigDataLoaded=V2.length>0;   // 内联数据已就绪标记
 // 展开模板压缩的集数：tpl=[模板, 编号数组, 名字数组]
 function expandEps(b){
   if(!b)return [];
@@ -56,11 +59,27 @@ function v2FirstSrc(b){
 function v2Cover(b){
   if(!b)return '';
   if(b.cover)return b.cover;
-  if(typeof VIDEO_COVERS!=='undefined'){
+  if(COVERS){
     const s=v2FirstSrc(b);
-    if(s&&VIDEO_COVERS[s])return VIDEO_COVERS[s];
+    if(s&&COVERS[s])return COVERS[s];
   }
   return '';
+}
+// 后台加载 7MB 书库（线上走 fetch JSON，不阻塞首屏）
+async function loadBigData(){
+  if(bigDataLoaded)return;
+  try{
+    const [b,c]=await Promise.all([
+      fetch('./data/books.json').then(r=>{if(!r.ok)throw 0;return r.json()}),
+      fetch('./data/video-covers.json').then(r=>r.json()).catch(()=>({}))
+    ]);
+    V2=b;COVERS=c;bigDataLoaded=true;
+    // 数据到位后刷新当前视图
+    renderHome();
+    if($('#page-books').classList.contains('active'))renderShelf();
+  }catch(e){
+    $('#shelfCount')&&($('#shelfCount').textContent='书库加载失败，请检查网络后重试');
+  }
 }
 function coverHTML(b,cls){
   // 有图用图，图裂/无图用文字图标占位
@@ -305,7 +324,9 @@ function allBooks(){
   // 内置书（宝葫芦微信合集 + 6 个专项训练）+ 用户自建
   // 兼容旧数据：早期内置书用 tag 字段存分类（如"专项训练"），这里补回 cat
   const manual=state.books.filter(b=>!b.niuId).map(b=>({...b,cat:b.cat||b.tag||'自建',key:'m_'+b.id,builtin:true}));
-  return [...manual,...v2];
+  // 学习 / 微信 分类：原版链接和本地工具做成"书"嵌套进书架，点开即内嵌
+  const tools=(typeof TOOLS_BOOKS!=='undefined')?TOOLS_BOOKS.map(t=>({...t,key:'tool_'+t.id,author:t.wx?'需微信打开':'布克AI·学习',builtin:true})):[];
+  return [...tools,...manual,...v2];
 }
 function niuEmoji(cat){
   return ({'故事':'book','情商性格':'heart','成长启蒙':'star','百科认知':'eye','绘本':'brush','拼音识字':'abc','国学经典':'shield','专项训练':'trophy'})[cat]||'book';
@@ -328,7 +349,7 @@ function renderShelf(){
   if(state.favOnly)list=list.filter(b=>state.favs.includes(b.key));
 
   const shown=list.slice(0,state.visible);
-  $('#shelfCount').textContent=`共 ${list.length.toLocaleString()} 本`;
+  $('#shelfCount').textContent=bigDataLoaded?`共 ${list.length.toLocaleString()} 本`:'📚 书库加载中，学习工具已可点开…';
   $('#bookGrid').innerHTML=shown.length?shown.map(b=>{
     const isFav=state.favs.includes(b.key);
     const ph=bookIcon(b.color?b.emoji:niuEmoji(b.cat));
@@ -398,6 +419,10 @@ function embedUrl(u){
     const id=(u.match(/[?&]id=([^&#]+)/)||[])[1]||'';
     return 'http://book.whbjswh.com/pages/nbook/prevew?id='+encodeURIComponent(id);
   }
+  // 学习原版：zhizhuma / bookln / apph5 学习工具页，可内嵌
+  if(/mp\.zhizhuma\.com\/webappv2\/(study|translation)/.test(u))return u;
+  if(/apph5\.bookln\.cn\/webappv2\/learnLetters/.test(u))return u;
+  if(/mp\.bookln\.cn\/q\?c=/.test(u))return u;   // freeContent 二维码短链
   if(/mp\.bookln\.cn|bookniu\.com\/pages/.test(u))return u;
   return '';
 }
@@ -414,10 +439,17 @@ function openReader(b,isNiu){
   const kind=b.kind||'embed';
   const eps=(kind==='audio'||kind==='video')?expandEps(b.eps):[];
   const cover=b.coverUrl||'';
-  const frame=embedUrl(b.url);
+  // 本地工具：直接内嵌 games/*.html；微信书不内嵌（微信环境限制），走提示页
+  const frame=(b.wx?'':(kind==='local'?(b.file||''):embedUrl(b.url)));
   let body='';
 
-  if(kind==='video'&&eps.length){
+  if(b.wx){
+    // ===== 微信专享：需在微信内打开的书/工具 =====
+    body=`
+      <div class="reader-placeholder">${icon(b.emoji||'book')}</div>
+      <div class="reader-hint"><b>${esc(b.title)}</b><br>这个内容需要在微信里打开。<br>点下方按钮会在新窗口打开，可用手机微信「扫一扫 / 在浏览器打开」访问。</div>
+      <button class="btn-quiz speak" id="embedOpen" style="margin:12px auto">在微信中打开 ↗</button>`;
+  } else if(kind==='video'&&eps.length){
     // ===== 视频书：一本书多集，切换观看 =====
     const list=eps.map((e,i)=>`<button class="ep-item ${i===0?'on':''}" data-vi="${i}"><span class="ep-num">${i+1}</span><span class="ep-name">${esc(e[0]||('第'+(i+1)+'集'))}</span>${i===0?icon('play'):''}</button>`).join('');
     const poster=cover?` poster="${esc(cover)}"`:'';
@@ -807,6 +839,12 @@ function init(){
   hydrateIcons(); // 静态 HTML 的 data-i 占位 -> SVG
   $('#rateRange').value=state.rate;
   renderHome();renderPinyin();renderMe();bind();
+  // 书库后台加载：内联数据（单文件版/file://）已就绪则跳过，否则异步 fetch，界面先秒开
+  if(!bigDataLoaded){
+    $('#bookCountHome')&&($('#bookCountHome').textContent='加载中…');
+    // 让首屏先绘制，再开始拉取大数据
+    (window.requestIdleCallback?requestIdleCallback(loadBigData):setTimeout(loadBigData,50));
+  }
   // 注册 PWA
   if('serviceWorker' in navigator){
     navigator.serviceWorker.register('./sw.js').catch(()=>{});
