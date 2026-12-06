@@ -3,6 +3,14 @@ apply plugin: 'org.jetbrains.kotlin.android'
 
 android {
     namespace 'com.blackjng.linbookapp'
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+    kotlinOptions {
+        jvmTarget = '1.8'
+    }
+
     compileSdk 34
     defaultConfig {
         applicationId 'com.blackjng.linbookapp'

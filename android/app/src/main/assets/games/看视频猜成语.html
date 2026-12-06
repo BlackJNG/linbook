@@ -1,0 +1,1300 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>看视频猜成语</title>
+  <style>
+    :root{
+      --bg:#f6efe1;
+      --paper:#fffdf8;
+      --ink:#1f1a16;
+      --muted:#6d6257;
+      --gold:#d8a54d;
+      --green:#4f7d59;
+      --red:#be5b53;
+      --blue:#4f76a8;
+      --shadow: 0 18px 50px rgba(31,26,22,.12);
+      --radius: 24px;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;height:100%}
+    body{
+      font-family:"STKaiti","KaiTi","Baskerville","Georgia","serif";
+      color:var(--ink);
+      background:
+        radial-gradient(circle at 20% 10%, rgba(255,255,255,.8), transparent 24%),
+        radial-gradient(circle at 80% 0%, rgba(216,165,77,.10), transparent 26%),
+        linear-gradient(180deg, #f8f2e7 0%, var(--bg) 100%);
+      overflow-x:hidden;
+    }
+    .grain::before{
+      content:"";
+      position:fixed; inset:0;
+      pointer-events:none;
+      background-image:
+        linear-gradient(rgba(31,26,22,.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(31,26,22,.03) 1px, transparent 1px);
+      background-size:28px 28px;
+      mask-image: linear-gradient(180deg, rgba(0,0,0,.18), rgba(0,0,0,.04));
+      opacity:.35;
+    }
+    .wrap{
+      width:min(100%,1180px);
+      margin:0 auto;
+      padding:
+        max(14px, env(safe-area-inset-top))
+        max(12px, env(safe-area-inset-right))
+        max(28px, env(safe-area-inset-bottom))
+        max(12px, env(safe-area-inset-left));
+    }
+    .topbar{
+      display:flex;justify-content:space-between;align-items:center;gap:12px;
+      margin-bottom:14px;
+    }
+    .brand{
+      display:flex;flex-direction:column;gap:4px;
+    }
+    .brand .title{
+      font-size:28px;letter-spacing:.06em;font-weight:700;
+    }
+    .pill{
+      padding:10px 14px;border:2px solid var(--ink);border-radius:999px;
+      background:#fff;font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+      box-shadow:4px 4px 0 var(--ink);
+      font-weight:700;
+    }
+    .hero{
+      display:grid;grid-template-columns:1.1fr .9fr;gap:18px;
+      align-items:stretch;margin-bottom:18px;
+    }
+    .panel{
+      background:rgba(255,253,248,.92);
+      border:2px solid var(--ink);
+      border-radius:28px;
+      box-shadow:var(--shadow);
+      position:relative;
+      overflow:hidden;
+    }
+    .panel::after{
+      content:"";
+      position:absolute; inset:auto -20px -20px auto;
+      width:120px;height:120px;border-radius:50%;
+      background:radial-gradient(circle, rgba(216,165,77,.16), transparent 70%);
+      pointer-events:none;
+    }
+    .intro{
+      padding:24px;
+      min-height:250px;
+      display:flex;flex-direction:column;justify-content:space-between;gap:18px;
+    }
+    .intro h1{
+      margin:0;font-size:38px;line-height:1.05;
+    }
+    .intro p{
+      margin:0;color:var(--muted);font-size:16px;line-height:1.8;
+      font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+      max-width:44ch;
+    }
+    .ctaRow{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+    .modePicker{
+      display:grid;
+      grid-template-columns:repeat(2,minmax(0,1fr));
+      gap:12px;
+      margin-top:18px;
+      font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+    }
+    .modeCard{
+      appearance:none;
+      min-height:98px;
+      padding:14px;
+      border:2px solid var(--ink);
+      border-radius:18px;
+      background:#fff;
+      color:var(--ink);
+      cursor:pointer;
+      text-align:left;
+      box-shadow:5px 5px 0 rgba(31,26,22,.18);
+      transition:transform .18s ease, box-shadow .18s ease, background .18s ease;
+    }
+    .modeCard:hover,
+    .modeCard.active{
+      transform:translate(-2px,-2px);
+      box-shadow:7px 7px 0 var(--ink);
+      background:var(--gold);
+    }
+    .modeCard strong{
+      display:block;
+      font-size:17px;
+      line-height:1.25;
+    }
+    .modeCard span{
+      display:block;
+      margin-top:8px;
+      color:var(--muted);
+      font-size:13px;
+      line-height:1.5;
+    }
+    .modeCard.active span{color:#47351c}
+    .btn{
+      appearance:none;border:2px solid var(--ink);border-radius:18px;
+      min-height:48px;
+      padding:14px 18px;font:700 16px/1 "PingFang SC","Microsoft YaHei",sans-serif;
+      background:#fff;cursor:pointer;color:var(--ink);
+      box-shadow:6px 6px 0 var(--ink);
+      transition:transform .18s ease, box-shadow .18s ease, background .18s ease;
+      touch-action:manipulation;
+    }
+    .btn:hover{transform:translate(-2px,-2px);box-shadow:8px 8px 0 var(--ink)}
+    .btn.primary{background:var(--gold)}
+    .btn.ghost{background:#f7f3ea}
+    .game{display:none;grid-template-columns:1fr;gap:18px}
+    .game.active{display:grid}
+    .stage{
+      padding:18px;
+      min-width:0;
+    }
+    .stageHead{
+      display:flex;justify-content:space-between;align-items:center;gap:10px;
+      margin-bottom:12px;
+      font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+    }
+    .stageHead .label{font-size:14px;color:var(--muted)}
+    .stageHead .count{font-size:14px;font-weight:700}
+    .card{
+      background:linear-gradient(180deg,#fffdf8,#fff);
+      border:2px solid var(--ink);
+      border-radius:28px;
+      overflow:hidden;
+      box-shadow:var(--shadow);
+    }
+    .art{
+      aspect-ratio:4/3;
+      background:#faf8f0;
+      display:flex;align-items:center;justify-content:center;
+      border-bottom:2px solid var(--ink);
+    }
+    .art video{
+      width:100%;height:100%;object-fit:cover;display:block;
+      background:#faf8f0;
+    }
+    .question{
+      padding:18px;
+    }
+    .options{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .answerPanel{
+      display:none;
+      gap:14px;
+      font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+    }
+    .answerPanel.active{
+      display:grid;
+    }
+    .inputRow{
+      display:grid;
+      grid-template-columns:minmax(0,1fr) 32px;
+      align-items:end;
+      gap:10px;
+    }
+    .fillInput{
+      width:100%;
+      border:0;
+      border-bottom:3px solid var(--ink);
+      border-radius:0;
+      outline:none;
+      background:transparent;
+      padding:12px 4px 10px;
+      color:var(--ink);
+      font:700 24px/1.25 "PingFang SC","Microsoft YaHei",sans-serif;
+      text-align:center;
+    }
+    .fillInput:disabled{
+      color:var(--ink);
+      opacity:1;
+    }
+    .fillMark{
+      min-height:36px;
+      color:var(--green);
+      font:800 28px/1 "PingFang SC","Microsoft YaHei",sans-serif;
+      text-align:center;
+    }
+    .answerFeedback{
+      min-height:24px;
+      color:var(--red);
+      font:700 15px/1.5 "PingFang SC","Microsoft YaHei",sans-serif;
+      text-align:center;
+    }
+    .answerModal{
+      position:fixed;
+      inset:0;
+      z-index:20;
+      display:none;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+      background:rgba(31,26,22,.28);
+      font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+    }
+    .answerModal.active{
+      display:flex;
+    }
+    .answerDialog{
+      width:min(100%,360px);
+      padding:22px;
+      border:2px solid var(--ink);
+      border-radius:24px;
+      background:#fffdf8;
+      box-shadow:10px 10px 0 rgba(31,26,22,.22);
+      text-align:center;
+    }
+    .answerDialog h2{
+      margin:0;
+      font-size:22px;
+      line-height:1.3;
+    }
+    .answerDialog p{
+      margin:12px 0 18px;
+      color:var(--muted);
+      font-weight:700;
+      line-height:1.6;
+    }
+    .answerDialog strong{
+      color:var(--red);
+      font-size:20px;
+    }
+    .opt{
+      min-height:64px;border:2px solid var(--ink);border-radius:18px;background:#fff;
+      padding:12px 14px;display:flex;align-items:center;justify-content:center;text-align:center;
+      font:700 18px/1.35 "PingFang SC","Microsoft YaHei",sans-serif;cursor:pointer;
+      box-shadow:5px 5px 0 rgba(31,26,22,.18);transition:transform .16s ease, background .16s ease;
+      word-break:break-all;
+      touch-action:manipulation;
+    }
+    .opt:hover{transform:translate(-2px,-2px)}
+    .opt.correct{background:#dff1df}
+    .opt.wrong{background:#f5d6d1}
+    .result{
+      display:none;padding:28px;
+    }
+    .result.active{display:block}
+    .resultBox{
+      padding:24px;border-radius:28px;border:2px solid var(--ink);background:#fff;
+      box-shadow:var(--shadow);text-align:center;
+    }
+    .score{
+      font-size:56px;font-weight:700;margin:0;color:var(--red)
+    }
+    .resultText{
+      margin:14px 0 0;
+      font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+      color:var(--muted);
+      line-height:1.8;
+      text-align:center;
+    }
+    .resultBox p{
+      margin:10px 0 0;font-family:"PingFang SC","Microsoft YaHei",sans-serif;color:var(--muted);line-height:1.8
+    }
+    .footerActions{
+      display:grid;
+      grid-template-columns:repeat(2,minmax(0,1fr));
+      gap:12px;
+      margin-top:16px;
+    }
+    .small{
+      font-size:13px;color:var(--muted);font-family:"PingFang SC","Microsoft YaHei",sans-serif
+    }
+    .hidden{display:none !important}
+    @media (max-width: 980px){
+      .hero,.game{grid-template-columns:1fr}
+      .brand .title{font-size:24px}
+      .intro h1{font-size:30px}
+      .options{grid-template-columns:1fr}
+    }
+    @media (max-width: 680px){
+      .wrap{
+        padding:
+          max(10px, env(safe-area-inset-top))
+          max(10px, env(safe-area-inset-right))
+          max(22px, env(safe-area-inset-bottom))
+          max(10px, env(safe-area-inset-left));
+      }
+      .topbar{
+        gap:10px;
+        margin-bottom:10px;
+      }
+      .brand{
+        min-width:0;
+      }
+      .brand .title{
+        font-size:20px;
+        letter-spacing:.04em;
+      }
+      .pill{
+        padding:8px 12px;
+        font-size:14px;
+        box-shadow:3px 3px 0 var(--ink);
+        flex-shrink:0;
+      }
+      .panel,
+      .card,
+      .resultBox{
+        border-radius:22px;
+      }
+      .intro{
+        padding:18px;
+        min-height:auto;
+        gap:14px;
+      }
+      .intro h1{
+        font-size:26px;
+        line-height:1.12;
+      }
+      .intro p{
+        font-size:14px;
+        line-height:1.75;
+      }
+      .ctaRow{
+        display:grid;
+        grid-template-columns:1fr;
+      }
+      .modePicker{
+        grid-template-columns:1fr;
+      }
+      .btn{
+        width:100%;
+        min-height:46px;
+        font-size:15px;
+        box-shadow:4px 4px 0 var(--ink);
+      }
+      .stage{
+        padding:10px;
+      }
+      .stageHead{
+        margin-bottom:8px;
+      }
+      .stageHead .label,
+      .stageHead .count{
+        font-size:13px;
+      }
+      .question{
+        padding:12px;
+      }
+      .options{
+        gap:10px;
+      }
+      .fillInput{
+        font-size:21px;
+      }
+      .opt{
+        min-height:56px;
+        padding:10px 12px;
+        border-radius:16px;
+        font-size:16px;
+        line-height:1.3;
+        box-shadow:3px 3px 0 rgba(31,26,22,.16);
+      }
+      .result{
+        padding:14px 0 0;
+      }
+      .resultBox{
+        padding:18px 14px;
+      }
+      .footerActions{
+        grid-template-columns:1fr;
+      }
+      .score{
+        font-size:42px;
+      }
+      .resultText{
+        font-size:14px;
+      }
+    }
+    @media (max-width: 390px){
+      .brand .title{font-size:18px}
+      .intro h1{font-size:23px}
+      .intro p{font-size:13px}
+      .opt{
+        min-height:52px;
+        font-size:15px;
+      }
+      .score{
+        font-size:36px;
+      }
+    }
+    @media (min-width: 1000px){
+      .art{
+        max-height:72vh;
+      }
+    }
+  </style>
+</head>
+<body class="grain">
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
+        <div class="title">看视频猜成语</div>
+      </div>
+      <div class="pill" id="scorePill">共 78 题</div>
+    </div>
+
+    <section class="hero panel" id="home">
+      <div class="intro">
+        <div>
+          <h1>看一段，<br/>猜出成语。</h1>
+          <div class="modePicker" role="radiogroup" aria-label="选择答题类型">
+            <button class="modeCard active" type="button" data-mode="choice" role="radio" aria-checked="true">
+              <strong>看图选成语</strong>
+              <span>从四个成语中选出答案</span>
+            </button>
+            <button class="modeCard" type="button" data-mode="fill" role="radio" aria-checked="false">
+              <strong>看图填成语</strong>
+              <span>自己输入完整成语</span>
+            </button>
+          </div>
+        </div>
+        <div class="ctaRow">
+          <button class="btn primary" id="startBtn">开始闯关</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="game" id="game">
+      <div class="stage">
+        <div class="stageHead">
+          <div class="label">题目</div>
+          <div class="count" id="questionCount">1 / 5</div>
+        </div>
+        <div class="card">
+          <div class="art">
+            <video id="artVideo" muted autoplay loop playsinline preload="auto" aria-label="成语线索视频"></video>
+          </div>
+          <div class="question">
+            <div class="options" id="options"></div>
+            <div class="answerPanel" id="answerPanel">
+              <div class="inputRow">
+                <input class="fillInput" id="fillInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="输入成语答案" />
+                <div class="fillMark" id="fillMark" aria-live="polite"></div>
+              </div>
+              <div class="answerFeedback" id="answerFeedback" aria-live="polite"></div>
+              <button class="btn primary" id="submitFillBtn" type="button">提交答案</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="result" id="result">
+      <div class="resultBox">
+        <div class="score" id="finalScore">正确 5 题</div>
+        <p class="resultText" id="finalText">你已经把这套题的画面线索看懂了。</p>
+        <div class="footerActions">
+          <button class="btn primary" id="againBtn">再玩一次</button>
+          <button class="btn ghost" id="homeBtn">返回首页</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="answerModal" id="answerModal" role="dialog" aria-modal="true" aria-labelledby="answerModalTitle">
+    <div class="answerDialog">
+      <h2 id="answerModalTitle">再看一次答案</h2>
+      <p>正确答案：<strong id="modalAnswerText"></strong></p>
+      <button class="btn primary" id="continueBtn" type="button">继续</button>
+    </div>
+  </div>
+
+  <script>
+    const BASE = "";
+    const IDIOM_DATA = [
+      {
+        idiom: "对牛弹琴",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/112bbb5ae39d744da8cb8db675808ffa.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-212322012222/20260522144242.mp4",
+        explain: "比喻对不懂道理的人讲道理，或说话不看对象，白费力气。"
+      },
+      {
+        idiom: "井底之蛙",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/eb540c7f2d96eecc2f2fe50d6225656e.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260525161919.mp4",
+        explain: "比喻见识狭窄、眼界不宽的人，只看到很小的一部分世界。"
+      },
+      {
+        idiom: "守株待兔",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/c9803344d2020501cf52504112e602e5.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260525163716.mp4",
+        explain: "比喻不主动努力，只想靠偶然的好运气获得成功。"
+      },
+      {
+        idiom: "画蛇添足",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/de0e856afd67c6f44b77f28b49f9293b.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260525180556.mp4",
+        explain: "比喻做了多余的事，反而把原本好的事情弄坏。"
+      },
+      {
+        idiom: "掩耳盗铃",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/0d6e0bb8a820309494a8f1228faa4e9c.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526104138.mp4",
+        explain: "比喻自己欺骗自己，以为掩盖事实别人就不知道。"
+      },
+      {
+        idiom: "揠苗助长",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/67629a9aabaae18a73a7b706d81c050c.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526135635.mp4",
+        explain: "比喻违反事物发展的规律，急于求成，结果反而把事情办坏。"
+      },
+      {
+        idiom: "刻舟求剑",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/ec0703a60d973b5e5822e533fa4e32f6.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526143144.mp4",
+        explain: "比喻办事不懂变化，仍用旧办法解决已经变化的问题。"
+      },
+      {
+        idiom: "亡羊补牢",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/cdd1110637c47c71dc2ee3ea128d79ae.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526144351.mp4",
+        explain: "比喻出了问题后及时补救，还可以避免继续受损。"
+      },
+      {
+        idiom: "班门弄斧",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/0161d28a4e35defe4d2a6d989393de10.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526145246.mp4",
+        explain: "比喻在行家面前卖弄本领，显得不自量力。"
+      },
+      {
+        idiom: "狐假虎威",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/549b28ed5c260de226b11ed922683c7a.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526150351.mp4",
+        explain: "比喻借着别人的权势吓唬人、欺压人。"
+      },
+      {
+        idiom: "盲人摸象",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/67397d542dab8d9b4dcd220f28077a07.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526154433.mp4",
+        explain: "比喻只了解事情的一部分，就以为看到了全部。"
+      },
+      {
+        idiom: "骑虎难下",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/fe539e197a472e0682f8095a8496f539.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526155724.mp4",
+        explain: "比喻事情做到一半，遇到困难却不好停止，只能硬着头皮继续。"
+      },
+      {
+        idiom: "杯弓蛇影",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/e7bab981ba92f7fa99062128a8955e5a.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526162938.mp4",
+        explain: "比喻疑神疑鬼，把并不存在的事情当成真的而害怕。"
+      },
+      {
+        idiom: "胸有成竹",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/72240f1fa2dd5bb31a7e9da10ba58a05.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526163504.mp4",
+        explain: "比喻做事之前已经有了完整的想法和把握。"
+      },
+      {
+        idiom: "画龙点睛",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/8597ccba4f55038b65ec5e0b16230cfb.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526171206.mp4",
+        explain: "比喻在关键地方加上一笔，使内容更加生动有力。"
+      },
+      {
+        idiom: "三顾茅庐",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/667eb707bf0767828154e122753ca56d.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526170050.mp4",
+        explain: "比喻真诚地多次邀请或拜访有才能的人。"
+      },
+      {
+        idiom: "望梅止渴",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/61abda2a1d1c648f965b2acf07567950.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526175107.mp4",
+        explain: "比喻用想象或空想来安慰自己，暂时解决困难。"
+      },
+      {
+        idiom: "滥竽充数",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/e982ae4c5eff1fbe8c2d64af7e488418.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526173430.mp4",
+        explain: "比喻没有真本领的人混在有本领的人里面凑数。"
+      },
+      {
+        idiom: "负荆请罪",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/da2596f0bb3afafd91ef0acc04df8a1b.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526175814.mp4",
+        explain: "表示主动向别人认错、赔礼道歉，请求原谅。"
+      },
+      {
+        idiom: "鹤立鸡群",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/b788d662fa8de72a9e0acd037a6c3a4e.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526180249.mp4",
+        explain: "比喻一个人的才能或仪表在一群人中显得特别突出。"
+      },
+      {
+        idiom: "自相矛盾",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/26dbe5f471bafda860eb342d05e6d743.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526182429.mp4",
+        explain: "比喻说话或做事前后不一致，自己跟自己冲突。"
+      },
+      {
+        idiom: "按图索骥",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/62fbca0f522b5ef7a6eb70683065ee58.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526183917.mp4",
+        explain: "比喻按照线索去寻找，也可指做事死板，只照书本不看实际。"
+      },
+      {
+        idiom: "闻鸡起舞",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/e2fc62dac11ef286a350f15959c12376.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526183531.mp4",
+        explain: "形容有志气的人抓紧时间勤奋努力。"
+      },
+      {
+        idiom: "程门立雪",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/9a4cf122f0e27b94b7b2e8a91f7e0e50.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526184952.mp4",
+        explain: "形容尊敬老师、诚心求学。"
+      },
+      {
+        idiom: "凿壁偷光",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/138178a30a6dd0bc3a3a1c4329585f43.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526190230.mp4",
+        explain: "形容家境贫寒仍刻苦读书、努力学习。"
+      },
+      {
+        idiom: "雪中送炭",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/23a4458a0f1add782367c2dfd5152885.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526185848.mp4",
+        explain: "比喻在别人最困难、最需要帮助的时候给予帮助。"
+      },
+      {
+        idiom: "精卫填海",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/d5302726b4215fd81c994d5b3727ade8.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527101259.mp4",
+        explain: "比喻意志坚定，不怕困难，坚持不懈地做事。"
+      },
+      {
+        idiom: "百发百中",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/a5d68a9bc6b02913fd37e607e317e8a6.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527102932.mp4",
+        explain: "形容射箭或做事非常准确，每次都能成功。"
+      },
+      {
+        idiom: "如虎添翼",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/3c41a556601ac381bb0b8f6d9e7909ac.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527102923.mp4",
+        explain: "比喻强者得到帮助后更加强大。"
+      },
+      {
+        idiom: "对症下药",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/795dc07b8695dd483ea2b34d94ce49dc.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527105159.mp4",
+        explain: "比喻针对具体问题采取合适的办法。"
+      },
+      {
+        idiom: "画饼充饥",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/e34810d73a6f7ccb35dbacee3abebb0a.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527114202.mp4",
+        explain: "比喻用空想来安慰自己，不能真正解决问题。"
+      },
+      {
+        idiom: "一箭双雕",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/f380e1bb860c7a6a6bec2d7d511126b9.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528104805.mp4",
+        explain: "比喻做一件事同时达到两个目的。"
+      },
+      {
+        idiom: "一石二鸟",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/b221104d8ad8057130a2e1a3a9d81e49.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527112715.mp4",
+        explain: "比喻做一件事同时得到两种好处。"
+      },
+      {
+        idiom: "水落石出",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/6e974f86e5edc4a8e8b93756394f67d7.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527141037.mp4",
+        explain: "比喻事情的真相完全显露出来。"
+      },
+      {
+        idiom: "画地为牢",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/d09828c1f3fd99d38ee18d8789335f23.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527135032.mp4",
+        explain: "比喻只在固定范围内活动，自己限制自己。"
+      },
+      {
+        idiom: "守口如瓶",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/fee9ea7020bb12566e20a4be99ee3105.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527140823.mp4",
+        explain: "形容说话很谨慎，严守秘密。"
+      },
+      {
+        idiom: "滴水穿石",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/4dc8fb965f2a8bcea72bb7a2378bca72.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527172210.mp4",
+        explain: "比喻只要长期坚持，力量虽小也能做成大事。"
+      },
+      {
+        idiom: "指鹿为马",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/69c2276f7a15e3d0a103a8691c5c0474.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527172617.mp4",
+        explain: "比喻故意颠倒黑白，混淆是非。"
+      },
+      {
+        idiom: "杯水车薪",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/9208ce462a4c6f9daa0abc5b05ccc182.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527173346.mp4",
+        explain: "比喻力量太小，解决不了大的困难。"
+      },
+      {
+        idiom: "铁杵成针",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/2f1855cb5378d031df93bad0e5a60f50.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527175019.mp4",
+        explain: "比喻只要有恒心，再难的事也能成功。"
+      },
+      {
+        idiom: "临渴掘井",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/35e0e78b89af86987685f98c1f74c1ec.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527173359.mp4",
+        explain: "比喻事到临头才想办法，准备得太晚。"
+      },
+      {
+        idiom: "顺手牵羊",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/929d55b9fde32d8161ab6a95fa73a457.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527174051.mp4",
+        explain: "比喻趁机拿走别人的东西或顺便做成某事。"
+      },
+      {
+        idiom: "开门见山",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/7280d1cc018a11ab2cdc9883be6625f7.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527174553.mp4",
+        explain: "比喻说话或写文章一开始就直接进入主题。"
+      },
+      {
+        idiom: "借花献佛",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/1dc7127cb8001af044c87a0e406c123f.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527174733.mp4",
+        explain: "比喻拿别人的东西做人情。"
+      },
+      {
+        idiom: "狼吞虎咽",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/a7cd690e35a8abd91f9692a1a0d08561.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527181334.mp4",
+        explain: "形容吃东西又急又猛。"
+      },
+      {
+        idiom: "火上浇油",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/7ddc6790bd3ac3d368bb78c89db2168e.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528110418.mp4",
+        explain: "比喻使已经激烈的情况更加严重。"
+      },
+      {
+        idiom: "抛砖引玉",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/4c136b1bad137bd0022aee91f71c6d3a.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528112102.mp4",
+        explain: "比喻先拿出自己粗浅的意见，引出别人更好的意见。"
+      },
+      {
+        idiom: "暗度陈仓",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/ffda7ecf1a3f5305cbba09904bee6c7d.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528112038.mp4",
+        explain: "比喻表面上用一种行动迷惑别人，暗中另有安排。"
+      },
+      {
+        idiom: "草船借箭",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/70f62487f745a2e2d19f840d3312db42.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528112501.mp4",
+        explain: "比喻运用智慧和条件，巧妙地解决困难。"
+      },
+      {
+        idiom: "东施效颦",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/527b82e734c9278e23910b5f86c96418.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528112622.mp4",
+        explain: "比喻盲目模仿别人，结果反而显得难看可笑。"
+      },
+      {
+        idiom: "顺水推舟",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/247dfe45969d779bd8710f9668e21486.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528113858.mp4",
+        explain: "比喻顺着某种趋势或机会，把事情推进下去。"
+      },
+      {
+        idiom: "如鱼得水",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/64514f4cae77847a2b5651997452b086.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528114031.mp4",
+        explain: "比喻得到适合自己的环境或帮助，非常自在顺利。"
+      },
+      {
+        idiom: "打草惊蛇",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/0a30e371a5faee10b3dfe4018e9433af.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528115038.mp4",
+        explain: "比喻行动不谨慎，惊动了对方。"
+      },
+      {
+        idiom: "趁热打铁",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/e6b9d89562d4d14c1c0821be3b13ee67.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528114151.mp4",
+        explain: "比喻抓住有利时机，及时把事情做好。"
+      },
+      {
+        idiom: "螳臂当车",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/88a3e66a62009f761ca8b6b1122e5e25.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528114614.mp4",
+        explain: "比喻力量很小却硬要阻挡强大的事物，自不量力。"
+      },
+      {
+        idiom: "走马观花",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/34deaa5039103f5c27dcda08f008fc57.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528135506.mp4",
+        explain: "比喻粗略地观察事物，没有深入了解。"
+      },
+      {
+        idiom: "囫囵吞枣",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/98227432ceda47431f228849d814d9a8.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528135503.mp4",
+        explain: "比喻学习或读书不加分析理解，笼统接受。"
+      },
+      {
+        idiom: "覆水难收",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/aaa3ec372e4519a7b08b905d46099325.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528134024.mp4",
+        explain: "比喻事情已经发生，无法挽回。"
+      },
+      {
+        idiom: "一帆风顺",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/c73c55a4df3111eb8371b687bc5ca909.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528134050.mp4",
+        explain: "比喻事情进展顺利，没有阻碍。"
+      },
+      {
+        idiom: "胆小如鼠",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/3e86c8cbe6a9fec2f8a3ab7e050f4ffb.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528135501.mp4",
+        explain: "形容胆子非常小，遇事容易害怕。"
+      },
+      {
+        idiom: "名落孙山",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/ea752ee96572577fd4d9ba8dd96b942f.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528135343.mp4",
+        explain: "指考试或选拔没有被录取。"
+      },
+      {
+        idiom: "快马加鞭",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/b29aabe2c8749555237fe532f081751b.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528142615.mp4",
+        explain: "比喻在已有速度的基础上继续加快，努力前进。"
+      },
+      {
+        idiom: "画虎类犬",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/bb629f719621da1084f1c000f7c05197.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528144357.mp4",
+        explain: "比喻模仿得不好，想学高明的样子却变得不像样。"
+      },
+      {
+        idiom: "东张西望",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/b1ccf4763161f40a159cb0f74a1bd12a.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260529152448.mp4",
+        explain: "形容到处看，注意力不集中或在寻找什么。"
+      },
+      {
+        idiom: "安居乐业",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/9c10a34102352411fb233e3369223cad.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528142317.mp4",
+        explain: "形容人们生活安定，工作愉快。"
+      },
+      {
+        idiom: "乘风破浪",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/570de2a8a72bd936df6882b42cf7d393.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528144443.mp4",
+        explain: "比喻不怕困难，勇敢前进。"
+      },
+      {
+        idiom: "大张旗鼓",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/2e5a65a6b84135201306402caf4c1807.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260529150732.mp4",
+        explain: "形容声势和规模很大地做某件事。"
+      },
+      {
+        idiom: "火眼金睛",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/44b598bc20f2dd3d155d4a76edf8c87c.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260529151442.mp4",
+        explain: "比喻眼光敏锐，能看清真假和问题。"
+      },
+      {
+        idiom: "叶公好龙",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/d365ed726e48ab7f772c3e1965437d39.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260529172944.mp4",
+        explain: "比喻表面上喜欢某事，实际上并不真正喜欢。"
+      },
+      {
+        idiom: "鸡飞蛋打",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/ae13a4ee01c8ba3bb8a2ed15daa5f1cd.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260529155527.mp4",
+        explain: "比喻两头落空，什么也没有得到。"
+      },
+      {
+        idiom: "蹑手蹑脚",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/b502b0108b37b69d5ddf6c0ef8f8c767.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260529153740.mp4",
+        explain: "形容走路或做事动作很轻，怕被人发现。"
+      },
+      {
+        idiom: "横冲直撞",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/5103354f57417c29a90f70ea842a37a9.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260529161718.mp4",
+        explain: "形容不顾周围情况，乱冲乱闯。"
+      },
+      {
+        idiom: "交头接耳",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/e9924490cd0f12f59dc582f745668094.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260529155627.mp4",
+        explain: "形容两个人靠得很近，小声说话。"
+      },
+      {
+        idiom: "大惊失色",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/579f2d8f9200d374c3f3e8a544b290f4.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260529161131.mp4",
+        explain: "形容非常吃惊害怕，脸色都变了。"
+      },
+      {
+        idiom: "南辕北辙",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/fcb9e2f356456734bdd706687bd8db22.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260529161857.mp4",
+        explain: "比喻行动和目的相反，越努力离目标越远。"
+      },
+      {
+        idiom: "风吹草动",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/a25a256418b9f569f1dcef3ea2169db4.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260529164031.mp4",
+        explain: "比喻一点轻微的动静或变化。"
+      },
+      {
+        idiom: "火冒三丈",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/68283eb264a072c0f255ad12143d9f67.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260529164735.mp4",
+        explain: "形容非常生气、怒气很大。"
+      },
+      {
+        idiom: "抱头鼠窜",
+        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/cc9ff3236fdcba14317a0d49d230af32.png",
+        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260529164645.mp4",
+        explain: "形容慌张逃跑、十分狼狈的样子。"
+      }
+    ];
+
+    const ROUND_SIZE = 5;
+    const state = {
+      idx: 0,
+      score: 0,
+      mode: "choice",
+      roundItems: [],
+      answered: [],
+      fillWrongCounts: [],
+      timer: null,
+      pendingAdvance: false,
+      optionSets: [],
+      renderedMediaIndex: -1,
+    };
+    const $ = (id) => document.getElementById(id);
+
+    const artVideo = $("artVideo");
+    const options = $("options");
+    const answerPanel = $("answerPanel");
+    const fillInput = $("fillInput");
+    const fillMark = $("fillMark");
+    const answerFeedback = $("answerFeedback");
+    const submitFillBtn = $("submitFillBtn");
+    const questionCount = $("questionCount");
+    const scorePill = $("scorePill");
+    const finalScore = $("finalScore");
+    const finalText = $("finalText");
+    const answerModal = $("answerModal");
+    const modalAnswerText = $("modalAnswerText");
+    const continueBtn = $("continueBtn");
+
+    const imageCache = new Map();
+    function shuffle(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+    function buildOptions(index) {
+      if (state.optionSets[index]) return state.optionSets[index];
+      const correct = state.roundItems[index].idiom;
+      const wrongPool = IDIOM_DATA.map(item => item.idiom).filter(idiom => idiom !== correct);
+      const wrongs = shuffle(wrongPool).slice(0, 3);
+      const options = shuffle([correct, ...wrongs]);
+      state.optionSets[index] = options;
+      return options;
+    }
+
+    function resetRound() {
+      const roundTotal = Math.min(ROUND_SIZE, IDIOM_DATA.length);
+      state.idx = 0;
+      state.score = 0;
+      state.roundItems = shuffle(IDIOM_DATA).slice(0, roundTotal);
+      state.answered = Array(roundTotal).fill(null);
+      state.fillWrongCounts = Array(roundTotal).fill(0);
+      state.optionSets = Array(roundTotal).fill(null);
+      state.lastWrong = null;
+      state.pendingAdvance = false;
+      state.renderedMediaIndex = -1;
+    }
+
+    function setMode(mode) {
+      state.mode = mode;
+      document.querySelectorAll(".modeCard").forEach(card => {
+        const active = card.dataset.mode === mode;
+        card.classList.toggle("active", active);
+        card.setAttribute("aria-checked", active ? "true" : "false");
+      });
+    }
+
+    function updateTotalPill() {
+      scorePill.textContent = `共 ${IDIOM_DATA.length} 题`;
+    }
+
+    function preloadImage(src) {
+      if (!src || imageCache.has(src)) return;
+      const img = new Image();
+      img.decoding = "async";
+      img.loading = "eager";
+      img.src = src;
+      imageCache.set(src, img);
+    }
+
+    function preloadVideo(src) {
+      if (!src || imageCache.has(src)) return;
+      const video = document.createElement("video");
+      video.preload = "auto";
+      video.src = src;
+      imageCache.set(src, video);
+    }
+
+    IDIOM_DATA.forEach(item => {
+      preloadImage(item.imageUrl);
+      preloadVideo(item.video);
+    });
+
+    function render(forceMediaReplay = false) {
+      if (!state.roundItems.length) resetRound();
+      const item = state.roundItems[state.idx];
+      const currentVideo = item.video;
+      preloadImage(item.imageUrl);
+      preloadVideo(currentVideo);
+      if (forceMediaReplay || state.renderedMediaIndex !== state.idx) {
+        state.renderedMediaIndex = state.idx;
+        artVideo.pause();
+        artVideo.controls = false;
+        artVideo.poster = item.imageUrl;
+        artVideo.src = currentVideo;
+        artVideo.currentTime = 0;
+        artVideo.load();
+        artVideo.play().catch(() => {
+          artVideo.controls = true;
+        });
+      }
+      const roundTotal = state.roundItems.length;
+      if (state.idx < roundTotal - 1) {
+        preloadImage(state.roundItems[state.idx + 1].imageUrl);
+        preloadVideo(state.roundItems[state.idx + 1].video);
+      }
+      questionCount.textContent = `${state.idx + 1} / ${roundTotal}`;
+      updateTotalPill();
+      if (state.mode === "fill") {
+        renderFillAnswer(item);
+      } else {
+        renderChoiceAnswer(item);
+      }
+    }
+
+    function renderChoiceAnswer(item) {
+      answerPanel.classList.remove("active");
+      options.classList.remove("hidden");
+      options.innerHTML = "";
+      buildOptions(state.idx).forEach(opt => {
+        const btn = document.createElement("button");
+        btn.className = "opt";
+        btn.textContent = opt;
+        btn.disabled = state.answered[state.idx] != null || state.pendingAdvance;
+        if (state.answered[state.idx] != null) {
+          if (opt === item.idiom) btn.classList.add("correct");
+          if (opt !== item.idiom && state.answered[state.idx] === false && opt === state.lastWrong) btn.classList.add("wrong");
+        }
+        btn.addEventListener("click", () => choose(opt));
+        options.appendChild(btn);
+      });
+    }
+
+    function renderFillAnswer(item) {
+      options.classList.add("hidden");
+      options.innerHTML = "";
+      answerPanel.classList.add("active");
+      const answered = state.answered[state.idx];
+      fillInput.disabled = answered != null || state.pendingAdvance;
+      submitFillBtn.disabled = answered != null || state.pendingAdvance;
+      fillMark.textContent = answered === true ? "✓" : "";
+      answerFeedback.textContent = "";
+      if (answered == null && !state.pendingAdvance) {
+        fillInput.value = "";
+        setTimeout(() => fillInput.focus(), 0);
+      }
+    }
+
+    function choose(opt) {
+      const item = state.roundItems[state.idx];
+      if (state.answered[state.idx] != null) return;
+      if (state.timer) {
+        clearTimeout(state.timer);
+        state.timer = null;
+      }
+      const ok = opt === item.idiom;
+      state.answered[state.idx] = ok;
+      if (ok) state.score += 1;
+      state.lastWrong = opt;
+      updateTotalPill();
+      render();
+      state.pendingAdvance = true;
+      state.timer = setTimeout(() => {
+        state.pendingAdvance = false;
+        state.timer = null;
+        advance();
+      }, ok ? 1000 : 3000);
+    }
+
+    function normalizeAnswer(text) {
+      return text.replace(/\s+/g, "").replace(/[，。、“”‘’！!？?；;：:,.]/g, "");
+    }
+
+    function submitFillAnswer() {
+      const item = state.roundItems[state.idx];
+      if (state.answered[state.idx] != null || state.pendingAdvance) return;
+      if (state.timer) {
+        clearTimeout(state.timer);
+        state.timer = null;
+      }
+      const userAnswer = normalizeAnswer(fillInput.value);
+      if (!userAnswer) {
+        answerFeedback.textContent = "请先作答";
+        fillInput.focus();
+        return;
+      }
+      const ok = userAnswer === item.idiom;
+      if (ok) {
+        state.answered[state.idx] = true;
+        state.score += 1;
+        updateTotalPill();
+        render();
+        state.pendingAdvance = true;
+        state.timer = setTimeout(() => {
+          state.pendingAdvance = false;
+          state.timer = null;
+          advance();
+        }, 1000);
+        return;
+      }
+      state.fillWrongCounts[state.idx] += 1;
+      if (state.fillWrongCounts[state.idx] < 2) {
+        answerFeedback.textContent = "不对，再试一次";
+        fillInput.value = "";
+        fillInput.focus();
+        return;
+      }
+      state.answered[state.idx] = false;
+      updateTotalPill();
+      render();
+      showAnswerModal(item.idiom);
+    }
+
+    function showAnswerModal(answer) {
+      modalAnswerText.textContent = answer;
+      answerModal.classList.add("active");
+      continueBtn.focus();
+    }
+
+    function hideAnswerModal() {
+      answerModal.classList.remove("active");
+    }
+
+    function showGame() {
+      resetRound();
+      $("home").classList.add("hidden");
+      $("game").classList.add("active");
+      $("result").classList.remove("active");
+      render(true);
+    }
+
+    function showResult() {
+      $("game").classList.remove("active");
+      $("result").classList.add("active");
+      artVideo.pause();
+      const roundTotal = state.roundItems.length;
+      finalScore.textContent = `正确 ${state.score} 题`;
+      const level = state.score === roundTotal ? "满分！你已经很会看视频抓线索了。" : state.score >= Math.ceil(roundTotal * 0.75) ? "很棒，基本能读懂视频线索了。" : "没关系，我们再练一轮就会更稳。";
+      finalText.textContent = level;
+      window.scrollTo({top:0,behavior:"smooth"});
+    }
+
+    function advance() {
+      if (state.idx < state.roundItems.length - 1) {
+        state.idx += 1;
+        render();
+      } else {
+        showResult();
+      }
+    }
+
+    function clearActiveTimer() {
+      if (state.timer) {
+        clearTimeout(state.timer);
+        state.timer = null;
+      }
+    }
+
+    function stopCurrentVideo() {
+      artVideo.pause();
+      artVideo.removeAttribute("src");
+      artVideo.removeAttribute("poster");
+      artVideo.load();
+    }
+
+    function returnHome() {
+      clearActiveTimer();
+      hideAnswerModal();
+      resetRound();
+      stopCurrentVideo();
+      updateTotalPill();
+      questionCount.textContent = `1 / ${state.roundItems.length}`;
+      $("home").classList.remove("hidden");
+      $("game").classList.remove("active");
+      $("result").classList.remove("active");
+      window.scrollTo({top:0,behavior:"smooth"});
+    }
+
+    document.querySelectorAll(".modeCard").forEach(card => {
+      card.addEventListener("click", () => setMode(card.dataset.mode));
+    });
+    $("startBtn").addEventListener("click", showGame);
+    submitFillBtn.addEventListener("click", submitFillAnswer);
+    fillInput.addEventListener("keydown", event => {
+      if (event.key === "Enter") submitFillAnswer();
+    });
+    $("againBtn").addEventListener("click", () => {
+      clearActiveTimer();
+      hideAnswerModal();
+      resetRound();
+      $("home").classList.add("hidden");
+      $("game").classList.add("active");
+      $("result").classList.remove("active");
+      window.scrollTo({top:0,behavior:"smooth"});
+      render(true);
+    });
+    $("homeBtn").addEventListener("click", returnHome);
+    continueBtn.addEventListener("click", () => {
+      hideAnswerModal();
+      advance();
+    });
+
+    resetRound();
+    questionCount.textContent = `1 / ${state.roundItems.length}`;
+    updateTotalPill();
+  </script>
+</body>
+</html>
