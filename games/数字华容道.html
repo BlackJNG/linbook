@@ -315,365 +315,256 @@
     </div>
 </div>
 
-<script>
-    // --- 消息通信 ---
-    window.addEventListener('message', function(event) {
-        if (event.data.type === 'SEND_JSON_DATA') {
-            startApp(event.data.payload);
-        }
-    });
-    window.parent.postMessage({ type: 'GET_JSON_DATA' }, '*');
-
-    function startApp(payload) {
-        // payload 可以包含初始化配置，这里暂不需要特殊处理
-        console.log("Game Loaded", payload);
+<script>window.addEventListener("message", function(event) {
+  if (event.data.type === "SEND_JSON_DATA") {
+    startApp(event.data.payload);
+  }
+});
+window.parent.postMessage({ type: "GET_JSON_DATA" }, "*");
+function startApp(payload) {
+  console.log("Game Loaded", payload);
+}
+const soundMove = new Audio("data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=");
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playSound(type) {
+  if (audioCtx.state === "suspended") {
+    audioCtx.resume();
+  }
+  const osc = audioCtx.createOscillator();
+  const gainNode = audioCtx.createGain();
+  osc.connect(gainNode);
+  gainNode.connect(audioCtx.destination);
+  if (type === "move") {
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(200, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(50, audioCtx.currentTime + 0.1);
+    gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.1);
+  } else if (type === "win") {
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+    osc.frequency.linearRampToValueAtTime(600, audioCtx.currentTime + 0.1);
+    osc.frequency.linearRampToValueAtTime(400, audioCtx.currentTime + 0.3);
+    osc.frequency.linearRampToValueAtTime(800, audioCtx.currentTime + 0.5);
+    gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+    gainNode.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.6);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.6);
+  }
+}
+const gridEl = document.getElementById("grid");
+const boardContainer = document.getElementById("boardContainer");
+const startBtn = document.getElementById("startBtn");
+const gridSelect = document.getElementById("gridSelect");
+let N = 3;
+let tiles = [];
+let isPlaying = false;
+let tileSize = 0;
+function resizeBoard() {
+  const maxWidth = Math.min(window.innerWidth - 40, 500);
+  const size = maxWidth;
+  boardContainer.style.width = size + "px";
+  boardContainer.style.height = size + "px";
+  const innerSize = size - 24;
+  tileSize = innerSize / N;
+  renderTiles(false);
+}
+window.addEventListener("resize", resizeBoard);
+function getSolvedState(n) {
+  const arr = [];
+  for (let i = 1; i < n * n; i++) {
+    arr.push(i);
+  }
+  arr.push(null);
+  return arr;
+}
+function countInversions(arr) {
+  let inversions = 0;
+  const flat = arr.filter((x) => x !== null);
+  for (let i = 0; i < flat.length; i++) {
+    for (let j = i + 1; j < flat.length; j++) {
+      if (flat[i] > flat[j]) inversions++;
     }
-
-    // --- 音效资源 (Base64 WAV) ---
-    // 简短的“啵”声 - 移动
-    const soundMove = new Audio("data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA="); 
-    // 上面是静音占位，为了不引入大文件，下面使用 AudioContext 生成简单音效
-    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-
-    function playSound(type) {
-        if (audioCtx.state === 'suspended') {
-            audioCtx.resume();
-        }
-        const osc = audioCtx.createOscillator();
-        const gainNode = audioCtx.createGain();
-        osc.connect(gainNode);
-        gainNode.connect(audioCtx.destination);
-
-        if (type === 'move') {
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(200, audioCtx.currentTime);
-            osc.frequency.exponentialRampToValueAtTime(50, audioCtx.currentTime + 0.1);
-            gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
-            gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
-            osc.start();
-            osc.stop(audioCtx.currentTime + 0.1);
-        } else if (type === 'win') {
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(300, audioCtx.currentTime);
-            osc.frequency.linearRampToValueAtTime(600, audioCtx.currentTime + 0.1);
-            osc.frequency.linearRampToValueAtTime(400, audioCtx.currentTime + 0.3);
-            osc.frequency.linearRampToValueAtTime(800, audioCtx.currentTime + 0.5);
-            gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
-            gainNode.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.6);
-            osc.start();
-            osc.stop(audioCtx.currentTime + 0.6);
-        }
+  }
+  return inversions;
+}
+function isSolvable(arr, n) {
+  const inversions = countInversions(arr);
+  if (n % 2 !== 0) {
+    return inversions % 2 === 0;
+  } else {
+    const emptyIndex = arr.indexOf(null);
+    const emptyRowFromBottom = n - Math.floor(emptyIndex / n);
+    return (inversions + emptyRowFromBottom) % 2 === 1;
+  }
+}
+function shuffleBoard() {
+  let arr = getSolvedState(N);
+  do {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
     }
-
-    // --- 游戏逻辑 ---
-    const gridEl = document.getElementById('grid');
-    const boardContainer = document.getElementById('boardContainer');
-    const startBtn = document.getElementById('startBtn');
-    const gridSelect = document.getElementById('gridSelect');
-    
-    let N = 3; // 默认 3x3
-    let tiles = []; // 存储当前数字排列，空位为 null
-    let isPlaying = false;
-    let tileSize = 0;
-
-    // 初始化尺寸
-    function resizeBoard() {
-        const maxWidth = Math.min(window.innerWidth - 40, 500); // 留边距
-        const size = maxWidth;
-        
-        boardContainer.style.width = size + 'px';
-        boardContainer.style.height = size + 'px';
-        
-        // 减去padding和border计算内部grid大小
-        const innerSize = size - 24; // padding 8*2 + border 4*2 approx
-        tileSize = innerSize / N;
-        
-        renderTiles(false); // 仅重绘位置，不重置游戏
-    }
-
-    window.addEventListener('resize', resizeBoard);
-
-    // 生成有序数组
-    function getSolvedState(n) {
-        const arr = [];
-        for (let i = 1; i < n * n; i++) {
-            arr.push(i);
+  } while (!isSolvable(arr, N) || isSolved(arr));
+  tiles = arr;
+  renderTiles(true);
+}
+function isSolved(arr) {
+  for (let i = 0; i < arr.length - 1; i++) {
+    if (arr[i] !== i + 1) return false;
+  }
+  return arr[arr.length - 1] === null;
+}
+function renderTiles(createElements = true) {
+  if (createElements) {
+    gridEl.innerHTML = "";
+  }
+  const fragment = document.createDocumentFragment();
+  const rect = gridEl.getBoundingClientRect();
+  tileSize = rect.width / N;
+  const fontSize = Math.max(16, tileSize * 0.4);
+  tiles.forEach((num, index) => {
+    if (num === null) return;
+    let tileDiv;
+    if (createElements) {
+      tileDiv = document.createElement("div");
+      tileDiv.className = "tile";
+      tileDiv.textContent = num;
+      tileDiv.id = `tile-${num}`;
+      tileDiv.addEventListener("click", () => handleMove(index));
+      tileDiv.addEventListener("touchstart", (e) => {
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+      }, { passive: true });
+      tileDiv.addEventListener("touchend", (e) => {
+        let endX = e.changedTouches[0].clientX;
+        let endY = e.changedTouches[0].clientY;
+        if (Math.abs(endX - startX) < 10 && Math.abs(endY - startY) < 10) {
+          handleMove(index);
         }
-        arr.push(null);
-        return arr;
+      }, { passive: true });
+      fragment.appendChild(tileDiv);
+    } else {
+      tileDiv = document.getElementById(`tile-${num}`);
     }
-
-    // 逆序数计算
-    function countInversions(arr) {
-        let inversions = 0;
-        const flat = arr.filter(x => x !== null);
-        for (let i = 0; i < flat.length; i++) {
-            for (let j = i + 1; j < flat.length; j++) {
-                if (flat[i] > flat[j]) inversions++;
-            }
-        }
-        return inversions;
+    const row = Math.floor(index / N);
+    const col = index % N;
+    tileDiv.style.width = tileSize - 2 + "px";
+    tileDiv.style.height = tileSize - 2 + "px";
+    tileDiv.style.lineHeight = tileSize - 2 + "px";
+    tileDiv.style.fontSize = fontSize + "px";
+    tileDiv.style.transform = `translate(${col * tileSize}px, ${row * tileSize}px)`;
+  });
+  if (createElements) {
+    gridEl.appendChild(fragment);
+  }
+}
+let startX, startY;
+function handleMove(index) {
+  if (!isPlaying) return;
+  const emptyIndex = tiles.indexOf(null);
+  const row = Math.floor(index / N);
+  const col = index % N;
+  const emptyRow = Math.floor(emptyIndex / N);
+  const emptyCol = emptyIndex % N;
+  const isAdjacent = Math.abs(row - emptyRow) + Math.abs(col - emptyCol) === 1;
+  if (isAdjacent) {
+    [tiles[index], tiles[emptyIndex]] = [tiles[emptyIndex], tiles[index]];
+    playSound("move");
+    const tileDiv = document.getElementById(`tile-${tiles[emptyIndex]}`);
+    const newRow = Math.floor(emptyIndex / N);
+    const newCol = emptyIndex % N;
+    tileDiv.style.transform = `translate(${newCol * tileSize}px, ${newRow * tileSize}px)`;
+    checkWin();
+  }
+}
+function renderTiles(createElements = true) {
+  if (createElements) gridEl.innerHTML = "";
+  const rect = gridEl.getBoundingClientRect();
+  tileSize = rect.width / N;
+  const fontSize = Math.max(16, tileSize * 0.4);
+  tiles.forEach((num, index) => {
+    if (num === null) return;
+    let tileDiv;
+    if (createElements) {
+      tileDiv = document.createElement("div");
+      tileDiv.className = "tile";
+      tileDiv.textContent = num;
+      tileDiv.id = `tile-${num}`;
+      const clickHandler = () => {
+        const currIndex = tiles.indexOf(num);
+        handleMove(currIndex);
+      };
+      tileDiv.addEventListener("click", clickHandler);
+      gridEl.appendChild(tileDiv);
+    } else {
+      tileDiv = document.getElementById(`tile-${num}`);
     }
-
-    // 检查是否有解
-    function isSolvable(arr, n) {
-        const inversions = countInversions(arr);
-        if (n % 2 !== 0) {
-            // N为奇数，逆序数必须为偶数
-            return inversions % 2 === 0;
-        } else {
-            // N为偶数
-            const emptyIndex = arr.indexOf(null);
-            const emptyRowFromBottom = n - Math.floor(emptyIndex / n);
-            // 目标空位在最底行(1)，所以: 
-            // 如果空位行(倒数)是奇数，逆序数要是偶数
-            // 如果空位行(倒数)是偶数，逆序数要是奇数
-            // 即: (inversions + emptyRowFromBottom) % 2 === 1 (目标状态 blankRow=1, inv=0 => sum=1)
-            // 修正目标状态：1,2,3...null. Blank at bottom right.
-            // 目标状态 inv=0, emptyRowFromBottom=1. Sum = 1 (Odd).
-            // 所以我们需要 Sum 为 Odd。
-            return (inversions + emptyRowFromBottom) % 2 === 1;
-        }
-    }
-
-    // 打乱并确保有解
-    function shuffleBoard() {
-        let arr = getSolvedState(N);
-        do {
-            // Fisher-Yates shuffle
-            for (let i = arr.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [arr[i], arr[j]] = [arr[j], arr[i]];
-            }
-        } while (!isSolvable(arr, N) || isSolved(arr)); // 确保有解且不是直接完成态
-        
-        tiles = arr;
-        renderTiles(true);
-    }
-
-    function isSolved(arr) {
-        for (let i = 0; i < arr.length - 1; i++) {
-            if (arr[i] !== i + 1) return false;
-        }
-        return arr[arr.length - 1] === null;
-    }
-
-    // 渲染
-    function renderTiles(createElements = true) {
-        if (createElements) {
-            gridEl.innerHTML = '';
-        }
-        
-        const fragment = document.createDocumentFragment();
-        
-        // 重新计算尺寸
-        const rect = gridEl.getBoundingClientRect();
-        tileSize = rect.width / N;
-        // 字体大小随格子大小变化
-        const fontSize = Math.max(16, tileSize * 0.4);
-
-        tiles.forEach((num, index) => {
-            if (num === null) return;
-
-            let tileDiv;
-            if (createElements) {
-                tileDiv = document.createElement('div');
-                tileDiv.className = 'tile';
-                tileDiv.textContent = num;
-                tileDiv.id = `tile-${num}`;
-                // 触摸/点击事件
-                tileDiv.addEventListener('click', () => handleMove(index));
-                // 简单的触摸支持
-                tileDiv.addEventListener('touchstart', (e) => {
-                    startX = e.touches[0].clientX;
-                    startY = e.touches[0].clientY;
-                }, {passive: true});
-                tileDiv.addEventListener('touchend', (e) => {
-                    let endX = e.changedTouches[0].clientX;
-                    let endY = e.changedTouches[0].clientY;
-                    // 如果移动距离很小，视为点击
-                    if (Math.abs(endX - startX) < 10 && Math.abs(endY - startY) < 10) {
-                        handleMove(index);
-                    }
-                }, {passive: true});
-
-                fragment.appendChild(tileDiv);
-            } else {
-                tileDiv = document.getElementById(`tile-${num}`);
-            }
-
-            // 定位
-            const row = Math.floor(index / N);
-            const col = index % N;
-            
-            tileDiv.style.width = (tileSize - 2) + 'px'; // 留缝隙
-            tileDiv.style.height = (tileSize - 2) + 'px';
-            tileDiv.style.lineHeight = (tileSize - 2) + 'px';
-            tileDiv.style.fontSize = fontSize + 'px';
-            tileDiv.style.transform = `translate(${col * tileSize}px, ${row * tileSize}px)`;
-        });
-
-        if (createElements) {
-            gridEl.appendChild(fragment);
-        }
-    }
-
-    let startX, startY;
-
-    // 移动逻辑
-    function handleMove(index) {
-        if (!isPlaying) return;
-
-        const emptyIndex = tiles.indexOf(null);
-        const row = Math.floor(index / N);
-        const col = index % N;
-        const emptyRow = Math.floor(emptyIndex / N);
-        const emptyCol = emptyIndex % N;
-
-        // 检查邻接 (上下左右，不含斜向)
-        const isAdjacent = (Math.abs(row - emptyRow) + Math.abs(col - emptyCol)) === 1;
-
-        if (isAdjacent) {
-            // 交换数据
-            [tiles[index], tiles[emptyIndex]] = [tiles[emptyIndex], tiles[index]];
-            playSound('move');
-            
-            // 更新DOM位置 (只更新移动的那个块)
-            const tileDiv = document.getElementById(`tile-${tiles[emptyIndex]}`); // 新位置现在有数字
-            const newRow = Math.floor(emptyIndex / N);
-            const newCol = emptyIndex % N;
-            tileDiv.style.transform = `translate(${newCol * tileSize}px, ${newRow * tileSize}px)`;
-            
-            // 移动后原来的 click listener 里的 index 是旧的闭包，
-            // 实际上由于我们是根据 array 里的值找 DOM (id=`tile-num`)，然后 renderTiles 没重绘 DOM 只是变位置
-            // 所以 click 里的 index 还是初始化时的 index？ 
-            // 不，renderTiles(false) 只是更新 style。DOM 没变。
-            // 问题：`handleMove(index)` 里的 `index` 是闭包绑定的初始 index。
-            // 当方块移动后，它在 tiles 数组中的索引变了，但 DOM 绑定的 index 没变。
-            // 解决方法：每次点击时，根据 DOM 上的数字去 tiles 数组里找当前的 index。
-            // 修正 event listener 逻辑。
-            
-            checkWin();
-        }
-    }
-
-    // 修正 click 绑定，不传递 index，而是传递数字
-    function renderTiles(createElements = true) {
-        if (createElements) gridEl.innerHTML = '';
-        const rect = gridEl.getBoundingClientRect();
-        tileSize = rect.width / N;
-        const fontSize = Math.max(16, tileSize * 0.4);
-
-        tiles.forEach((num, index) => {
-            if (num === null) return;
-            
-            let tileDiv;
-            if (createElements) {
-                tileDiv = document.createElement('div');
-                tileDiv.className = 'tile';
-                tileDiv.textContent = num;
-                tileDiv.id = `tile-${num}`;
-                
-                // 绑定数字而非索引
-                const clickHandler = () => {
-                    const currIndex = tiles.indexOf(num);
-                    handleMove(currIndex);
-                };
-
-                tileDiv.addEventListener('click', clickHandler);
-                gridEl.appendChild(tileDiv);
-            } else {
-                tileDiv = document.getElementById(`tile-${num}`);
-            }
-
-            const row = Math.floor(index / N);
-            const col = index % N;
-            
-            tileDiv.style.width = (tileSize - 2) + 'px'; 
-            tileDiv.style.height = (tileSize - 2) + 'px';
-            tileDiv.style.fontSize = fontSize + 'px';
-            // 使用 translate 绝对定位
-            tileDiv.style.transform = `translate(${col * tileSize}px, ${row * tileSize}px)`;
-        });
-    }
-
-    function checkWin() {
-        if (isSolved(tiles)) {
-            playSound('win');
-            isPlaying = false;
-            startBtn.textContent = '开始游戏'; // 游戏结束，恢复状态
-            
-            // 发送成功消息
-            // 按照要求 rightNumber 为分数，这里传入 N (难度) 或 100
-            const score = N; 
-            window.parent.postMessage({
-                type: 'GAME_OVER',
-                payload: { score: score }
-            }, '*'); // 使用 '*' 确保兼容性，原需求 '1' 可能不生效
-        }
-    }
-
-    // --- 交互事件 ---
-
-    // 切换难度
-    gridSelect.addEventListener('change', (e) => {
-        N = parseInt(e.target.value);
-        resizeBoard(); // 重新计算网格大小
-        resetGame(); // 重置游戏状态为有序
-        startBtn.textContent = '开始游戏';
-        isPlaying = false;
-    });
-
-    // 初始加载显示有序状态
-    function resetGame() {
-        tiles = getSolvedState(N);
-        renderTiles(true);
-    }
-
-    // 开始/重新开始按钮
-    startBtn.addEventListener('click', () => {
-        if (startBtn.textContent === '开始游戏') {
-            shuffleBoard();
-            isPlaying = true;
-            startBtn.textContent = '重新开始';
-        } else {
-            // 重新开始逻辑：再次打乱
-            shuffleBoard();
-            isPlaying = true;
-        }
-    });
-
-    // 规则弹窗
-    const ruleBtn = document.getElementById('ruleBtn');
-    const ruleModal = document.getElementById('ruleModal');
-    const closeRule = document.getElementById('closeRule');
-
-    ruleBtn.addEventListener('click', () => {
-        ruleModal.style.display = 'flex';
-    });
-
-    closeRule.addEventListener('click', () => {
-        ruleModal.style.display = 'none';
-    });
-
-    ruleModal.addEventListener('click', (e) => {
-        if (e.target === ruleModal) {
-            ruleModal.style.display = 'none';
-        }
-    });
-
-    // 排行榜点击
-    const rankBtn = document.getElementById('rankBtn');
-    rankBtn.addEventListener('click', () => {
-        window.parent.postMessage({type: 'GAME_RANK'}, '*');
-    });
-
-    // 初始化
-    setTimeout(() => {
-        resizeBoard();
-        resetGame();
-    }, 100);
-
+    const row = Math.floor(index / N);
+    const col = index % N;
+    tileDiv.style.width = tileSize - 2 + "px";
+    tileDiv.style.height = tileSize - 2 + "px";
+    tileDiv.style.fontSize = fontSize + "px";
+    tileDiv.style.transform = `translate(${col * tileSize}px, ${row * tileSize}px)`;
+  });
+}
+function checkWin() {
+  if (isSolved(tiles)) {
+    playSound("win");
+    isPlaying = false;
+    startBtn.textContent = "\u5F00\u59CB\u6E38\u620F";
+    const score = N;
+    window.parent.postMessage({
+      type: "GAME_OVER",
+      payload: { score }
+    }, "*");
+  }
+}
+gridSelect.addEventListener("change", (e) => {
+  N = parseInt(e.target.value);
+  resizeBoard();
+  resetGame();
+  startBtn.textContent = "\u5F00\u59CB\u6E38\u620F";
+  isPlaying = false;
+});
+function resetGame() {
+  tiles = getSolvedState(N);
+  renderTiles(true);
+}
+startBtn.addEventListener("click", () => {
+  if (startBtn.textContent === "\u5F00\u59CB\u6E38\u620F") {
+    shuffleBoard();
+    isPlaying = true;
+    startBtn.textContent = "\u91CD\u65B0\u5F00\u59CB";
+  } else {
+    shuffleBoard();
+    isPlaying = true;
+  }
+});
+const ruleBtn = document.getElementById("ruleBtn");
+const ruleModal = document.getElementById("ruleModal");
+const closeRule = document.getElementById("closeRule");
+ruleBtn.addEventListener("click", () => {
+  ruleModal.style.display = "flex";
+});
+closeRule.addEventListener("click", () => {
+  ruleModal.style.display = "none";
+});
+ruleModal.addEventListener("click", (e) => {
+  if (e.target === ruleModal) {
+    ruleModal.style.display = "none";
+  }
+});
+const rankBtn = document.getElementById("rankBtn");
+rankBtn.addEventListener("click", () => {
+  window.parent.postMessage({ type: "GAME_RANK" }, "*");
+});
+setTimeout(() => {
+  resizeBoard();
+  resetGame();
+}, 100);
 </script>
 <script src="../tv-remote.js"></script></body>
 </html>

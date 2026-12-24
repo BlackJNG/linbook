@@ -1,7 +1,10 @@
 {
   "schema": 1,
-  "tag": "v1.0.2",
-  "versionName": "1.0.2",
-  "notes": "修复手机自适应布局与书名显示、全屏播放页、拼音音频重叠、列表懒加载、点击版本检查更新",
-  "apk": { "name": "linbookapp-v1.0.2.apk" }
+  "packageName": "com.blackjng.linbookapp",
+  "versionName": "1.0.3",
+  "versionCode": 4,
+  "tag": "tv-v1.0.3",
+  "notes": "修复书库书名显示、遥控器 Dpad 按键与更新弹窗焦点、全屏工具页与底部操作提示条；游戏/学习页语法降级与本地化依赖，通用虚拟光标适配全部游戏",
+  "apk": { "name": "linbookapp-v1.0.3.apk", "size": 37511583, "sha256": "f57aae630f4b0dc45a9e7022ee8a8251ac20b135a3bceac3eae6fd9fb3418d35" },
+  "updateUrl": "https://github.com/BlackJNG/linbook/releases/latest/download/update.json"
 }

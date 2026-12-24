@@ -7,7 +7,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <title>立方体练习</title>
     <script src="https://yuntisyscdn.bookln.cn/aiagent/comm/3.4.17"></script>
-    <script src="https://yuntisyscdn.bookln.cn/aiagent/commcss/thressjs/three.min.js"></script>
+    <script src="lib/three.min.js"></script>
     <style>
         * {
             margin: 0;
@@ -634,1158 +634,908 @@
         <div class="loading-text">正在加载...</div>
     </div>
 
-    <script>
-        // 消息通信
-        window.addEventListener('message', function(event) {
-            if (event.data.type === 'SEND_JSON_DATA') {
-                startApp(event.data.payload);
+    <script>window.addEventListener("message", function(event) {
+  if (event.data.type === "SEND_JSON_DATA") {
+    startApp(event.data.payload);
+  }
+});
+window.parent.postMessage({ type: "GET_JSON_DATA" }, "*");
+const state = {
+  questionType: 1,
+  difficulty: "easy",
+  currentQuestion: null,
+  startTime: null,
+  isAutoRotate: false,
+  settings: {
+    questionType: 1,
+    difficulty: "easy"
+  }
+};
+let scene, camera, renderer, cubeGroup, cubes = [];
+let isDragging = false;
+let previousMousePosition = { x: 0, y: 0 };
+let rotationVelocity = { x: 0, y: 0 };
+let autoRotateAnimationId = null;
+const gamePage = document.getElementById("game-page");
+const settingsPage = document.getElementById("settings-page");
+const canvasContainer = document.getElementById("canvas-container");
+const optionsGrid = document.getElementById("options-grid");
+const settingsBtn = document.getElementById("settings-btn");
+const modeToggleBtn = document.getElementById("mode-toggle-btn");
+const modeText = document.getElementById("mode-text");
+const startBtn = document.getElementById("start-btn");
+const feedbackOverlay = document.getElementById("feedback-overlay");
+const feedbackIcon = document.getElementById("feedback-icon");
+const feedbackText = document.getElementById("feedback-text");
+const feedbackExplanation = document.getElementById("feedback-explanation");
+const starsContainer = document.getElementById("stars-container");
+const loadingContainer = document.getElementById("loading-container");
+function initScene() {
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(15987958);
+  const aspect = canvasContainer.clientWidth / canvasContainer.clientHeight;
+  camera = new THREE.PerspectiveCamera(45, aspect, 0.1, 1e3);
+  camera.position.set(10, 10, 10);
+  camera.lookAt(0, 0, 0);
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(canvasContainer.clientWidth, canvasContainer.clientHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  canvasContainer.appendChild(renderer.domElement);
+  const ambientLight = new THREE.AmbientLight(16777215, 0.6);
+  scene.add(ambientLight);
+  const directionalLight = new THREE.DirectionalLight(16777215, 0.8);
+  directionalLight.position.set(10, 10, 5);
+  directionalLight.castShadow = true;
+  directionalLight.shadow.mapSize.width = 2048;
+  directionalLight.shadow.mapSize.height = 2048;
+  scene.add(directionalLight);
+  cubeGroup = new THREE.Group();
+  scene.add(cubeGroup);
+  setupControls();
+  animate();
+}
+function setupControls() {
+  const canvas = renderer.domElement;
+  canvas.addEventListener("touchstart", handleTouchStart, { passive: false });
+  canvas.addEventListener("touchmove", handleTouchMove, { passive: false });
+  canvas.addEventListener("touchend", handleTouchEnd, { passive: false });
+  canvas.addEventListener("mousedown", handleMouseDown);
+  canvas.addEventListener("mousemove", handleMouseMove);
+  canvas.addEventListener("mouseup", handleMouseUp);
+  canvas.addEventListener("mouseleave", handleMouseUp);
+}
+let lastTouchDistance = null;
+let initialCameraDistance = 10;
+function handleTouchStart(e) {
+  e.preventDefault();
+  if (state.questionType !== 3 || !state.isAutoRotate) return;
+  if (e.touches.length === 1) {
+    isDragging = true;
+    previousMousePosition = {
+      x: e.touches[0].clientX,
+      y: e.touches[0].clientY
+    };
+  } else if (e.touches.length === 2) {
+    const dx = e.touches[0].clientX - e.touches[1].clientX;
+    const dy = e.touches[0].clientY - e.touches[1].clientY;
+    lastTouchDistance = Math.sqrt(dx * dx + dy * dy);
+    initialCameraDistance = camera.position.length();
+  }
+}
+function handleTouchMove(e) {
+  e.preventDefault();
+  if (state.questionType !== 3 || !state.isAutoRotate) return;
+  if (e.touches.length === 1 && isDragging) {
+    const deltaX = e.touches[0].clientX - previousMousePosition.x;
+    const deltaY = e.touches[0].clientY - previousMousePosition.y;
+    cubeGroup.rotation.y += deltaX * 0.01;
+    cubeGroup.rotation.x += deltaY * 0.01;
+    previousMousePosition = {
+      x: e.touches[0].clientX,
+      y: e.touches[0].clientY
+    };
+  } else if (e.touches.length === 2 && lastTouchDistance !== null) {
+    const dx = e.touches[0].clientX - e.touches[1].clientX;
+    const dy = e.touches[0].clientY - e.touches[1].clientY;
+    const distance = Math.sqrt(dx * dx + dy * dy);
+    const scaleFactor = lastTouchDistance / distance;
+    const newDistance = initialCameraDistance * scaleFactor;
+    const clampedDistance = Math.max(5, Math.min(20, newDistance));
+    camera.position.setLength(clampedDistance);
+    camera.lookAt(0, 0, 0);
+  }
+}
+function handleTouchEnd(e) {
+  e.preventDefault();
+  isDragging = false;
+  lastTouchDistance = null;
+}
+function handleMouseDown(e) {
+  if (state.questionType !== 3 || !state.isAutoRotate) return;
+  isDragging = true;
+  previousMousePosition = { x: e.clientX, y: e.clientY };
+}
+function handleMouseMove(e) {
+  if (!isDragging || state.questionType !== 3 || !state.isAutoRotate) return;
+  const deltaX = e.clientX - previousMousePosition.x;
+  const deltaY = e.clientY - previousMousePosition.y;
+  cubeGroup.rotation.y += deltaX * 0.01;
+  cubeGroup.rotation.x += deltaY * 0.01;
+  previousMousePosition = { x: e.clientX, y: e.clientY };
+}
+function handleMouseUp() {
+  isDragging = false;
+}
+function animate() {
+  requestAnimationFrame(animate);
+  if (state.questionType === 3 && state.isAutoRotate && !isDragging) {
+    cubeGroup.rotation.y += 8e-3;
+    cubeGroup.rotation.x = Math.sin(Date.now() * 5e-4) * 0.1;
+  }
+  renderer.render(scene, camera);
+}
+function clearCubes() {
+  while (cubeGroup.children.length > 0) {
+    const child = cubeGroup.children[0];
+    cubeGroup.remove(child);
+    if (child.geometry) child.geometry.dispose();
+    if (child.material) {
+      if (child.material.map) child.material.map.dispose();
+      child.material.dispose();
+    }
+  }
+  cubes = [];
+  faceLabels = [];
+}
+function createCube(x, y, z, color = 7980529, opacity = 1) {
+  const geometry = new THREE.BoxGeometry(1, 1, 1);
+  const material = new THREE.MeshLambertMaterial({
+    color,
+    transparent: opacity < 1,
+    opacity
+  });
+  const cube = new THREE.Mesh(geometry, material);
+  cube.position.set(x, y, z);
+  cube.castShadow = true;
+  cube.receiveShadow = true;
+  const edges = new THREE.EdgesGeometry(geometry);
+  const lineMaterial = new THREE.LineBasicMaterial({ color: 1981066, linewidth: 2 });
+  const line = new THREE.LineSegments(edges, lineMaterial);
+  cube.add(line);
+  cubeGroup.add(cube);
+  cubes.push(cube);
+  return cube;
+}
+function generateQuestionData(type, difficulty) {
+  const positions = [];
+  let w, d, maxH, targetCount;
+  if (type === 3) {
+    w = 3;
+    d = 3;
+    maxH = difficulty === "easy" ? 2 : difficulty === "normal" ? 3 : 4;
+    targetCount = difficulty === "easy" ? Math.floor(Math.random() * 2) + 4 : (
+      // 4-5
+      difficulty === "normal" ? Math.floor(Math.random() * 2) + 6 : (
+        // 6-7
+        Math.floor(Math.random() * 3) + 8
+      )
+    );
+    const grid2 = Array(w).fill().map(() => Array(d).fill(0));
+    const archetype = Math.floor(Math.random() * 4);
+    if (archetype === 0) {
+      grid2[1][1] = 1;
+      grid2[2][1] = 1;
+      grid2[1][2] = 1;
+    } else if (archetype === 1) {
+      grid2[1][1] = 1;
+      grid2[0][1] = 1;
+      grid2[2][1] = 1;
+      grid2[1][0] = 1;
+    } else if (archetype === 2) {
+      grid2[0][0] = 1;
+      grid2[1][0] = 1;
+      grid2[0][1] = 1;
+    } else {
+      grid2[1][1] = 1;
+      grid2[0][1] = 1;
+      grid2[2][1] = 1;
+      grid2[1][0] = 1;
+      grid2[1][2] = 1;
+    }
+    let currentCount2 = 0;
+    grid2.forEach((row) => row.forEach((v) => currentCount2 += v));
+    let attempts2 = 0;
+    while (currentCount2 < targetCount && attempts2 < 50) {
+      attempts2++;
+      const candidates = [];
+      for (let x = 0; x < w; x++) {
+        for (let z = 0; z < d; z++) {
+          if (grid2[x][z] > 0) {
+            if (grid2[x][z] < maxH) candidates.push({ x, z, type: "up" });
+            const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+            for (let [dx, dz] of dirs) {
+              const nx = x + dx, nz = z + dz;
+              if (nx >= 0 && nx < w && nz >= 0 && nz < d && grid2[nx][nz] === 0) {
+                candidates.push({ x: nx, z: nz, type: "side" });
+              }
             }
-        });
-        window.parent.postMessage({ type: 'GET_JSON_DATA' }, '*');
-
-        // 全局状态
-        const state = {
-            questionType: 1,
-            difficulty: 'easy',
-            currentQuestion: null,
-            startTime: null,
-            isAutoRotate: false,
-            settings: {
-                questionType: 1,
-                difficulty: 'easy'
+          }
+        }
+      }
+      if (candidates.length === 0) break;
+      const choice = candidates[Math.floor(Math.random() * candidates.length)];
+      grid2[choice.x][choice.z]++;
+      currentCount2++;
+    }
+    for (let x = 0; x < w; x++) {
+      for (let z = 0; z < d; z++) {
+        for (let y = 0; y < grid2[x][z]; y++) {
+          positions.push({ x, y, z });
+        }
+      }
+    }
+    return positions;
+  }
+  if (difficulty === "easy") {
+    w = 2;
+    d = 2;
+    maxH = 2;
+    targetCount = type === 1 ? Math.floor(Math.random() * 3) + 4 : Math.floor(Math.random() * 2) + 3;
+  } else if (difficulty === "normal") {
+    w = 3;
+    d = 2;
+    maxH = 3;
+    targetCount = type === 1 ? Math.floor(Math.random() * 4) + 8 : Math.floor(Math.random() * 3) + 6;
+  } else {
+    w = 3;
+    d = 3;
+    maxH = 4;
+    targetCount = type === 1 ? Math.floor(Math.random() * 6) + 12 : Math.floor(Math.random() * 4) + 10;
+  }
+  const grid = Array(w).fill().map(() => Array(d).fill(0));
+  let currentCount = 0;
+  grid[Math.floor(w / 2)][Math.floor(d / 2)] = 1;
+  currentCount++;
+  let attempts = 0;
+  while (currentCount < targetCount && attempts < 100) {
+    attempts++;
+    const candidates = [];
+    for (let x = 0; x < w; x++) {
+      for (let z = 0; z < d; z++) {
+        if (grid[x][z] > 0) {
+          if (grid[x][z] < maxH) candidates.push({ x, z });
+          const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+          for (let [dx, dz] of dirs) {
+            const nx = x + dx, nz = z + dz;
+            if (nx >= 0 && nx < w && nz >= 0 && nz < d && grid[nx][nz] === 0) {
+              candidates.push({ x: nx, z: nz });
             }
-        };
-
-        // Three.js 变量
-        let scene, camera, renderer, cubeGroup, cubes = [];
-        let isDragging = false;
-        let previousMousePosition = { x: 0, y: 0 };
-        let rotationVelocity = { x: 0, y: 0 };
-        let autoRotateAnimationId = null;
-
-        // DOM 元素
-        const gamePage = document.getElementById('game-page');
-        const settingsPage = document.getElementById('settings-page');
-        const canvasContainer = document.getElementById('canvas-container');
-        const optionsGrid = document.getElementById('options-grid');
-        const settingsBtn = document.getElementById('settings-btn');
-        const modeToggleBtn = document.getElementById('mode-toggle-btn');
-        const modeText = document.getElementById('mode-text');
-        const startBtn = document.getElementById('start-btn');
-        const feedbackOverlay = document.getElementById('feedback-overlay');
-        const feedbackIcon = document.getElementById('feedback-icon');
-        const feedbackText = document.getElementById('feedback-text');
-        const feedbackExplanation = document.getElementById('feedback-explanation');
-        const starsContainer = document.getElementById('stars-container');
-        const loadingContainer = document.getElementById('loading-container');
-
-        // 初始化 Three.js 场景
-        function initScene() {
-            scene = new THREE.Scene();
-            scene.background = new THREE.Color(0xF3F4F6);
-
-            const aspect = canvasContainer.clientWidth / canvasContainer.clientHeight;
-            camera = new THREE.PerspectiveCamera(45, aspect, 0.1, 1000);
-            camera.position.set(10, 10, 10);
-            camera.lookAt(0, 0, 0);
-
-            renderer = new THREE.WebGLRenderer({ antialias: true });
-            renderer.setSize(canvasContainer.clientWidth, canvasContainer.clientHeight);
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-            renderer.shadowMap.enabled = true;
-            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-            canvasContainer.appendChild(renderer.domElement);
-
-            // 添加光源
-            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
-            scene.add(ambientLight);
-
-            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
-            directionalLight.position.set(10, 10, 5);
-            directionalLight.castShadow = true;
-            directionalLight.shadow.mapSize.width = 2048;
-            directionalLight.shadow.mapSize.height = 2048;
-            scene.add(directionalLight);
-
-            // 创建立方体组
-            cubeGroup = new THREE.Group();
-            scene.add(cubeGroup);
-
-            // 添加轨道控制
-            setupControls();
-
-            // 开始渲染循环
-            animate();
+          }
         }
-
-        // 设置控制器
-        function setupControls() {
-            const canvas = renderer.domElement;
-
-            // 触摸事件
-            canvas.addEventListener('touchstart', handleTouchStart, { passive: false });
-            canvas.addEventListener('touchmove', handleTouchMove, { passive: false });
-            canvas.addEventListener('touchend', handleTouchEnd, { passive: false });
-
-            // 鼠标事件（用于桌面端调试）
-            canvas.addEventListener('mousedown', handleMouseDown);
-            canvas.addEventListener('mousemove', handleMouseMove);
-            canvas.addEventListener('mouseup', handleMouseUp);
-            canvas.addEventListener('mouseleave', handleMouseUp);
+      }
+    }
+    if (candidates.length === 0) break;
+    const choice = candidates[Math.floor(Math.random() * candidates.length)];
+    grid[choice.x][choice.z]++;
+    currentCount++;
+  }
+  const columns = [];
+  for (let x = 0; x < w; x++) {
+    for (let z = 0; z < d; z++) {
+      if (grid[x][z] > 0) {
+        columns.push({ x, z, h: grid[x][z], sortKey: x + z + Math.random() * 0.5 });
+      }
+    }
+  }
+  const heights = columns.map((c) => c.h).sort((a, b) => b - a);
+  columns.sort((a, b) => a.sortKey - b.sortKey);
+  for (let i = 0; i < columns.length; i++) {
+    grid[columns[i].x][columns[i].z] = heights[i];
+  }
+  for (let x = 0; x < w; x++) {
+    for (let z = 0; z < d; z++) {
+      for (let y = 0; y < grid[x][z]; y++) {
+        positions.push({ x, y, z });
+      }
+    }
+  }
+  return positions;
+}
+function calculateFaces(positions) {
+  if (positions.length === 0) return 0;
+  let faces = 0;
+  const positionSet = new Set(positions.map((p) => `${p.x},${p.y},${p.z}`));
+  for (const pos of positions) {
+    const neighbors = [
+      { x: pos.x + 1, y: pos.y, z: pos.z },
+      { x: pos.x - 1, y: pos.y, z: pos.z },
+      { x: pos.x, y: pos.y + 1, z: pos.z },
+      { x: pos.x, y: pos.y - 1, z: pos.z },
+      { x: pos.x, y: pos.y, z: pos.z + 1 },
+      { x: pos.x, y: pos.y, z: pos.z - 1 }
+    ];
+    for (const neighbor of neighbors) {
+      const key = `${neighbor.x},${neighbor.y},${neighbor.z}`;
+      if (!positionSet.has(key)) {
+        faces++;
+      }
+    }
+  }
+  return faces;
+}
+function renderQuestion(positions, type) {
+  clearCubes();
+  let minX = Infinity, maxX = -Infinity;
+  let minY = Infinity, maxY = -Infinity;
+  let minZ = Infinity, maxZ = -Infinity;
+  for (const pos of positions) {
+    minX = Math.min(minX, pos.x);
+    maxX = Math.max(maxX, pos.x);
+    minY = Math.min(minY, pos.y);
+    maxY = Math.max(maxY, pos.y);
+    minZ = Math.min(minZ, pos.z);
+    maxZ = Math.max(maxZ, pos.z);
+  }
+  const centerX = (minX + maxX) / 2;
+  const centerZ = (minZ + maxZ) / 2;
+  const centerY = (minY + maxY) / 2;
+  for (const pos of positions) {
+    createCube(
+      pos.x - centerX,
+      pos.y - centerY,
+      pos.z - centerZ
+    );
+  }
+  const size = Math.max(maxX - minX, maxY - minY, maxZ - minZ) + 2;
+  const cameraDistance = size * 2.5;
+  camera.up.set(0, 1, 0);
+  camera.position.set(cameraDistance, cameraDistance * 0.8, cameraDistance);
+  camera.lookAt(0, 0, 0);
+  cubeGroup.rotation.set(0, 0, 0);
+}
+function drawTargetProjection(positions, direction) {
+  const container = document.getElementById("target-canvas-container");
+  container.innerHTML = '<canvas id="target-canvas" width="80" height="80"></canvas>';
+  const canvas = document.getElementById("target-canvas");
+  const ctx = canvas.getContext("2d");
+  const points = positions.map((p) => {
+    switch (direction) {
+      case "\u524D":
+        return { x: p.x, y: -p.y };
+      case "\u540E":
+        return { x: -p.x, y: -p.y };
+      case "\u5DE6":
+        return { x: p.z, y: -p.y };
+      case "\u53F3":
+        return { x: -p.z, y: -p.y };
+      case "\u4E0A":
+        return { x: p.x, y: p.z };
+      default:
+        return { x: p.x, y: -p.y };
+    }
+  });
+  let minX = Math.min(...points.map((p) => p.x));
+  let maxX = Math.max(...points.map((p) => p.x));
+  let minY = Math.min(...points.map((p) => p.y));
+  let maxY = Math.max(...points.map((p) => p.y));
+  const gridW = maxX - minX + 1;
+  const gridH = maxY - minY + 1;
+  const cellSize = Math.min(60 / gridW, 60 / gridH);
+  const offsetX = (80 - gridW * cellSize) / 2 - minX * cellSize;
+  const offsetY = (80 - gridH * cellSize) / 2 - minY * cellSize;
+  ctx.clearRect(0, 0, 80, 80);
+  ctx.fillStyle = "#79C5F1";
+  ctx.strokeStyle = "#1E3A8A";
+  ctx.lineWidth = 2;
+  const drawn = /* @__PURE__ */ new Set();
+  points.forEach((p) => {
+    const key = `${p.x},${p.y}`;
+    if (drawn.has(key)) return;
+    drawn.add(key);
+    const rx = p.x * cellSize + offsetX;
+    const ry = p.y * cellSize + offsetY;
+    ctx.fillRect(rx, ry, cellSize, cellSize);
+    ctx.strokeRect(rx, ry, cellSize, cellSize);
+  });
+}
+let faceLabels = [];
+let currentFaceCount = 0;
+function addDirectionLabels(dirName) {
+  const positions = state.currentQuestion.positions;
+  const positionSet = new Set(positions.map((p) => `${p.x},${p.y},${p.z}`));
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  positions.forEach((p) => {
+    minX = Math.min(minX, p.x);
+    maxX = Math.max(maxX, p.x);
+    minY = Math.min(minY, p.y);
+    maxY = Math.max(maxY, p.y);
+    minZ = Math.min(minZ, p.z);
+    maxZ = Math.max(maxZ, p.z);
+  });
+  const centerX = (minX + maxX) / 2;
+  const centerY = (minY + maxY) / 2;
+  const centerZ = (minZ + maxZ) / 2;
+  const dirMap = {
+    "\u524D": { x: 0, y: 0, z: 1, rot: [0, 0, 0] },
+    "\u540E": { x: 0, y: 0, z: -1, rot: [0, Math.PI, 0] },
+    "\u5DE6": { x: -1, y: 0, z: 0, rot: [0, -Math.PI / 2, 0] },
+    "\u53F3": { x: 1, y: 0, z: 0, rot: [0, Math.PI / 2, 0] },
+    "\u4E0A": { x: 0, y: 1, z: 0, rot: [-Math.PI / 2, 0, 0] },
+    "\u4E0B": { x: 0, y: -1, z: 0, rot: [Math.PI / 2, 0, 0] }
+  };
+  const dir = dirMap[dirName];
+  if (!dir) return;
+  positions.forEach((pos) => {
+    const neighbor = { x: pos.x + dir.x, y: pos.y + dir.y, z: pos.z + dir.z };
+    if (!positionSet.has(`${neighbor.x},${neighbor.y},${neighbor.z}`)) {
+      let animateLabel2 = function() {
+        const elapsed = Date.now() - startTime;
+        const progress = Math.min(elapsed / 300, 1);
+        const s = progress === 1 ? 1 : 1.2 * Math.sin(progress * Math.PI / 1.2);
+        plane.scale.set(s, s, s);
+        if (progress < 1) requestAnimationFrame(animateLabel2);
+      };
+      var animateLabel = animateLabel2;
+      currentFaceCount++;
+      const canvas = document.createElement("canvas");
+      canvas.width = 64;
+      canvas.height = 64;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
+      ctx.beginPath();
+      ctx.arc(32, 32, 28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#1E3A8A";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.fillStyle = "#1E3A8A";
+      ctx.font = "bold 32px Arial";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(currentFaceCount, 32, 32);
+      const texture = new THREE.CanvasTexture(canvas);
+      const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, side: THREE.DoubleSide });
+      const geometry = new THREE.PlaneGeometry(0.5, 0.5);
+      const plane = new THREE.Mesh(geometry, material);
+      plane.position.set(
+        pos.x - centerX + dir.x * 0.505,
+        pos.y - centerY + dir.y * 0.505,
+        pos.z - centerZ + dir.z * 0.505
+      );
+      plane.rotation.set(...dir.rot);
+      plane.scale.set(0, 0, 0);
+      cubeGroup.add(plane);
+      faceLabels.push(plane);
+      const startTime = Date.now();
+      animateLabel2();
+    }
+  });
+}
+function animateRotationReset() {
+  return new Promise((resolve) => {
+    const startX = (cubeGroup.rotation.x + Math.PI) % (Math.PI * 2) + (cubeGroup.rotation.x + Math.PI < 0 ? Math.PI * 2 : 0) - Math.PI;
+    const startY = (cubeGroup.rotation.y + Math.PI) % (Math.PI * 2) + (cubeGroup.rotation.y + Math.PI < 0 ? Math.PI * 2 : 0) - Math.PI;
+    const startZ = (cubeGroup.rotation.z + Math.PI) % (Math.PI * 2) + (cubeGroup.rotation.z + Math.PI < 0 ? Math.PI * 2 : 0) - Math.PI;
+    cubeGroup.rotation.set(startX, startY, startZ);
+    const duration = 800;
+    const startTime = Date.now();
+    function step() {
+      const elapsed = Date.now() - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      const ease = progress < 0.5 ? 2 * progress * progress : -1 + (4 - 2 * progress) * progress;
+      cubeGroup.rotation.x = startX * (1 - ease);
+      cubeGroup.rotation.y = startY * (1 - ease);
+      cubeGroup.rotation.z = startZ * (1 - ease);
+      if (progress < 1) requestAnimationFrame(step);
+      else {
+        cubeGroup.rotation.set(0, 0, 0);
+        resolve();
+      }
+    }
+    step();
+  });
+}
+async function showRotationTour() {
+  const originalAutoRotate = state.isAutoRotate;
+  state.isAutoRotate = false;
+  if (Math.abs(cubeGroup.rotation.x) > 0.01 || Math.abs(cubeGroup.rotation.y) > 0.01 || Math.abs(cubeGroup.rotation.z) > 0.01) {
+    await animateRotationReset();
+  }
+  const label = document.getElementById("direction-label");
+  const size = Math.max(
+    Math.abs(camera.position.x),
+    Math.abs(camera.position.y),
+    Math.abs(camera.position.z)
+  ) || 10;
+  await animateCamera([0, 0, size]);
+  const directions = [
+    { name: "\u524D", pos: (d) => [0, 0, d] },
+    { name: "\u53F3", pos: (d) => [d, 0, 0] },
+    { name: "\u540E", pos: (d) => [0, 0, -d] },
+    { name: "\u5DE6", pos: (d) => [-d, 0, 0] },
+    { name: "\u4E0A", pos: (d) => [0, d, 0] },
+    { name: "\u4E0B", pos: (d) => [0, -d, 0] }
+  ];
+  currentFaceCount = 0;
+  faceLabels.forEach((label2) => {
+    cubeGroup.remove(label2);
+    if (label2.material.map) label2.material.map.dispose();
+    label2.material.dispose();
+    label2.geometry.dispose();
+  });
+  faceLabels = [];
+  for (const dir of directions) {
+    const isCorrectDir = state.questionType === 3 && dir.name === state.currentQuestion.correctAnswer;
+    label.textContent = dir.name;
+    label.style.opacity = "1";
+    const targetPos = dir.pos(size);
+    await animateCamera(targetPos);
+    if (state.questionType === 2) {
+      addDirectionLabels(dir.name);
+    }
+    await new Promise((r) => setTimeout(r, isCorrectDir ? 2e3 : 1200));
+  }
+  label.style.opacity = "0";
+  state.isAutoRotate = originalAutoRotate;
+}
+function animateCamera(targetPos) {
+  return new Promise((resolve) => {
+    const startPos = camera.position.clone();
+    const targetVec = new THREE.Vector3(...targetPos);
+    const startDist = startPos.length();
+    const targetDist = targetVec.length();
+    let targetUp = new THREE.Vector3(0, 1, 0);
+    if (Math.abs(targetVec.x) < 0.01 && Math.abs(targetVec.z) < 0.01) {
+      if (targetVec.y > 0) targetUp.set(0, 0, -1);
+      else targetUp.set(0, 0, 1);
+    }
+    const startUp = camera.up.clone();
+    const duration = 800;
+    const startTime = Date.now();
+    function step() {
+      const elapsed = Date.now() - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      const ease = progress < 0.5 ? 2 * progress * progress : -1 + (4 - 2 * progress) * progress;
+      const currentPos = new THREE.Vector3().lerpVectors(startPos, targetVec, ease);
+      const currentDist = startDist + (targetDist - startDist) * ease;
+      currentPos.setLength(currentDist);
+      camera.position.copy(currentPos);
+      camera.up.lerpVectors(startUp, targetUp, ease).normalize();
+      camera.lookAt(0, 0, 0);
+      if (progress < 1) {
+        requestAnimationFrame(step);
+      } else {
+        resolve();
+      }
+    }
+    step();
+  });
+}
+async function showExplosionAnimation() {
+  const duration = 2e3;
+  const pause = 2500;
+  const factor = 1.2;
+  const originalPositions = cubes.map((c) => c.position.clone());
+  const originalRotation = cubeGroup.rotation.clone();
+  const originalAutoRotate = state.isAutoRotate;
+  state.isAutoRotate = false;
+  await new Promise((resolve) => {
+    const startTime = Date.now();
+    function step() {
+      const elapsed = Date.now() - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      const ease = 1 - Math.pow(1 - progress, 3);
+      cubes.forEach((cube, i) => {
+        const start = originalPositions[i];
+        cube.position.set(
+          start.x * (1 + ease * factor),
+          start.y * (1 + ease * factor),
+          start.z * (1 + ease * factor)
+        );
+      });
+      cubeGroup.rotation.y += 0.01;
+      if (progress < 1) requestAnimationFrame(step);
+      else resolve();
+    }
+    step();
+  });
+  await new Promise((resolve) => {
+    const startTime = Date.now();
+    function step() {
+      cubeGroup.rotation.y += 0.02;
+      cubeGroup.rotation.z += 5e-3;
+      if (Date.now() - startTime < pause) requestAnimationFrame(step);
+      else resolve();
+    }
+    step();
+  });
+  await new Promise((resolve) => {
+    const startTime = Date.now();
+    const currentPositions = cubes.map((c) => c.position.clone());
+    const currentRotation = cubeGroup.rotation.clone();
+    function step() {
+      const elapsed = Date.now() - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      const ease = progress < 0.5 ? 2 * progress * progress : -1 + (4 - 2 * progress) * progress;
+      cubes.forEach((cube, i) => {
+        cube.position.lerpVectors(currentPositions[i], originalPositions[i], ease);
+      });
+      cubeGroup.rotation.y = currentRotation.y + (originalRotation.y - currentRotation.y) * ease;
+      cubeGroup.rotation.z = currentRotation.z + (originalRotation.z - currentRotation.z) * ease;
+      cubeGroup.rotation.x = currentRotation.x + (originalRotation.x - currentRotation.x) * ease;
+      if (progress < 1) requestAnimationFrame(step);
+      else resolve();
+    }
+    step();
+  });
+  cubeGroup.rotation.copy(originalRotation);
+  state.isAutoRotate = originalAutoRotate;
+}
+function generateOptions(correctAnswer, type) {
+  const options = [correctAnswer];
+  while (options.length < 4) {
+    let wrong;
+    if (type === 1) {
+      const offset = Math.floor(Math.random() * 3) + 1;
+      wrong = Math.random() > 0.5 ? correctAnswer + offset : correctAnswer - offset;
+      if (wrong < 1) wrong = correctAnswer + options.length + 1;
+    } else if (type === 2) {
+      const offset = Math.floor(Math.random() * 2) + 1;
+      wrong = Math.random() > 0.5 ? correctAnswer + offset : correctAnswer - offset;
+      if (wrong < 1) wrong = correctAnswer + options.length + 1;
+    } else {
+      const allDirections = ["\u4E0A", "\u5DE6", "\u53F3", "\u524D", "\u540E"];
+      const available = allDirections.filter((d) => !options.includes(d));
+      if (available.length > 0) {
+        wrong = available[Math.floor(Math.random() * available.length)];
+      }
+    }
+    if (!options.includes(wrong) && (typeof wrong === "string" || typeof wrong === "number" && wrong > 0)) {
+      options.push(wrong);
+    }
+  }
+  return options.sort(() => Math.random() - 0.5);
+}
+function getProjectionKey(positions, direction) {
+  const points = positions.map((p) => {
+    switch (direction) {
+      case "\u524D":
+        return { x: p.x, y: -p.y };
+      case "\u540E":
+        return { x: -p.x, y: -p.y };
+      case "\u5DE6":
+        return { x: p.z, y: -p.y };
+      case "\u53F3":
+        return { x: -p.z, y: -p.y };
+      case "\u4E0A":
+        return { x: p.x, y: p.z };
+      default:
+        return { x: p.x, y: -p.y };
+    }
+  });
+  let minX = Math.min(...points.map((p) => p.x));
+  let minY = Math.min(...points.map((p) => p.y));
+  const uniquePoints = new Set(points.map((p) => `${p.x - minX},${p.y - minY}`));
+  return Array.from(uniquePoints).sort().join("|");
+}
+function generateQuestion() {
+  state.startTime = Date.now();
+  const descMap = {
+    1: "\u6570\u4E00\u6570\uFF1A\u4E00\u5171\u6709\u591A\u5C11\u4E2A\u5C0F\u6B63\u65B9\u4F53\uFF1F",
+    2: "\u7B97\u4E00\u7B97\uFF1A\u8FD9\u4E2A\u7ACB\u4F53\u56FE\u5F62\u6709\u591A\u5C11\u4E2A\u5916\u8868\u9762\uFF1F",
+    3: "\u770B\u4E00\u770B\uFF1A\u76EE\u6807\u5F62\u72B6\u662F\u4ECE\u54EA\u4E2A\u65B9\u5411\u770B\u5230\u7684\uFF1F"
+  };
+  document.getElementById("question-desc").textContent = descMap[state.questionType] || "";
+  let positions, correctAnswer;
+  let attempts = 0;
+  const maxAttempts = 50;
+  while (attempts < maxAttempts) {
+    positions = generateQuestionData(state.questionType, state.difficulty);
+    if (state.questionType === 1) {
+      correctAnswer = positions.length;
+      break;
+    } else if (state.questionType === 2) {
+      correctAnswer = calculateFaces(positions);
+      break;
+    } else {
+      const directions = ["\u4E0A", "\u5DE6", "\u53F3", "\u524D", "\u540E"];
+      correctAnswer = directions[Math.floor(Math.random() * directions.length)];
+      const targetKey = getProjectionKey(positions, correctAnswer);
+      let isAmbiguous = false;
+      for (const dir of directions) {
+        if (dir !== correctAnswer) {
+          if (getProjectionKey(positions, dir) === targetKey) {
+            isAmbiguous = true;
+            break;
+          }
         }
-
-        let lastTouchDistance = null;
-        let initialCameraDistance = 10;
-
-        function handleTouchStart(e) {
-            e.preventDefault();
-            if (state.questionType !== 3 || !state.isAutoRotate) return;
-            
-            if (e.touches.length === 1) {
-                isDragging = true;
-                previousMousePosition = {
-                    x: e.touches[0].clientX,
-                    y: e.touches[0].clientY
-                };
-            } else if (e.touches.length === 2) {
-                const dx = e.touches[0].clientX - e.touches[1].clientX;
-                const dy = e.touches[0].clientY - e.touches[1].clientY;
-                lastTouchDistance = Math.sqrt(dx * dx + dy * dy);
-                initialCameraDistance = camera.position.length();
-            }
-        }
-
-        function handleTouchMove(e) {
-            e.preventDefault();
-            if (state.questionType !== 3 || !state.isAutoRotate) return;
-
-            if (e.touches.length === 1 && isDragging) {
-                const deltaX = e.touches[0].clientX - previousMousePosition.x;
-                const deltaY = e.touches[0].clientY - previousMousePosition.y;
-                
-                cubeGroup.rotation.y += deltaX * 0.01;
-                cubeGroup.rotation.x += deltaY * 0.01;
-                
-                previousMousePosition = {
-                    x: e.touches[0].clientX,
-                    y: e.touches[0].clientY
-                };
-            } else if (e.touches.length === 2 && lastTouchDistance !== null) {
-                const dx = e.touches[0].clientX - e.touches[1].clientX;
-                const dy = e.touches[0].clientY - e.touches[1].clientY;
-                const distance = Math.sqrt(dx * dx + dy * dy);
-                
-                const scaleFactor = lastTouchDistance / distance;
-                const newDistance = initialCameraDistance * scaleFactor;
-                const clampedDistance = Math.max(5, Math.min(20, newDistance));
-                
-                camera.position.setLength(clampedDistance);
-                camera.lookAt(0, 0, 0);
-            }
-        }
-
-        function handleTouchEnd(e) {
-            e.preventDefault();
-            isDragging = false;
-            lastTouchDistance = null;
-        }
-
-        function handleMouseDown(e) {
-            if (state.questionType !== 3 || !state.isAutoRotate) return;
-            isDragging = true;
-            previousMousePosition = { x: e.clientX, y: e.clientY };
-        }
-
-        function handleMouseMove(e) {
-            if (!isDragging || state.questionType !== 3 || !state.isAutoRotate) return;
-            const deltaX = e.clientX - previousMousePosition.x;
-            const deltaY = e.clientY - previousMousePosition.y;
-            cubeGroup.rotation.y += deltaX * 0.01;
-            cubeGroup.rotation.x += deltaY * 0.01;
-            previousMousePosition = { x: e.clientX, y: e.clientY };
-        }
-
-        function handleMouseUp() {
-            isDragging = false;
-        }
-
-        // 动画循环
-        function animate() {
-            requestAnimationFrame(animate);
-            
-            if (state.questionType === 3 && state.isAutoRotate && !isDragging) {
-                cubeGroup.rotation.y += 0.008;
-                cubeGroup.rotation.x = Math.sin(Date.now() * 0.0005) * 0.1;
-            }
-            
-            renderer.render(scene, camera);
-        }
-
-        // 清除场景中的立方体
-        function clearCubes() {
-            while(cubeGroup.children.length > 0) {
-                const child = cubeGroup.children[0];
-                cubeGroup.remove(child);
-                if (child.geometry) child.geometry.dispose();
-                if (child.material) {
-                    if (child.material.map) child.material.map.dispose();
-                    child.material.dispose();
-                }
-            }
-            cubes = [];
-            faceLabels = [];
-        }
-
-        // 创建单个立方体
-        function createCube(x, y, z, color = 0x79C5F1, opacity = 1.0) {
-            const geometry = new THREE.BoxGeometry(1, 1, 1);
-            const material = new THREE.MeshLambertMaterial({ 
-                color: color,
-                transparent: opacity < 1.0,
-                opacity: opacity
-            });
-            const cube = new THREE.Mesh(geometry, material);
-            cube.position.set(x, y, z);
-            cube.castShadow = true;
-            cube.receiveShadow = true;
-
-            // 添加深色棱边
-            const edges = new THREE.EdgesGeometry(geometry);
-            const lineMaterial = new THREE.LineBasicMaterial({ color: 0x1E3A8A, linewidth: 2 });
-            const line = new THREE.LineSegments(edges, lineMaterial);
-            cube.add(line);
-
-            cubeGroup.add(cube);
-            cubes.push(cube);
-            return cube;
-        }
-
-        // 生成题目数据结构
-        function generateQuestionData(type, difficulty) {
-            const positions = [];
-            let w, d, maxH, targetCount;
-            
-            // 题型三特殊逻辑：原型驱动生成（模拟上传图片的 L/T/十字 结构）
-            if (type === 3) {
-                w = 3; d = 3;
-                maxH = difficulty === 'easy' ? 2 : (difficulty === 'normal' ? 3 : 4);
-                targetCount = difficulty === 'easy' ? Math.floor(Math.random() * 2) + 4 : // 4-5
-                             difficulty === 'normal' ? Math.floor(Math.random() * 2) + 6 : // 6-7
-                             Math.floor(Math.random() * 3) + 8; // 8-10
-
-                const grid = Array(w).fill().map(() => Array(d).fill(0));
-                
-                // 1. 随机选择一个骨架原型
-                const archetype = Math.floor(Math.random() * 4);
-                if (archetype === 0) { // L型原型
-                    grid[1][1] = 1; grid[2][1] = 1; grid[1][2] = 1;
-                } else if (archetype === 1) { // T型原型
-                    grid[1][1] = 1; grid[0][1] = 1; grid[2][1] = 1; grid[1][0] = 1;
-                } else if (archetype === 2) { // 转角阶梯型
-                    grid[0][0] = 1; grid[1][0] = 1; grid[0][1] = 1;
-                } else { // 十字/中心型
-                    grid[1][1] = 1; grid[0][1] = 1; grid[2][1] = 1; grid[1][0] = 1; grid[1][2] = 1;
-                }
-
-                // 2. 增长至目标数量
-                let currentCount = 0;
-                grid.forEach(row => row.forEach(v => currentCount += v));
-
-                let attempts = 0;
-                while (currentCount < targetCount && attempts < 50) {
-                    attempts++;
-                    const candidates = [];
-                    for (let x = 0; x < w; x++) {
-                        for (let z = 0; z < d; z++) {
-                            if (grid[x][z] > 0) {
-                                if (grid[x][z] < maxH) candidates.push({x, z, type: 'up'});
-                                const dirs = [[1,0], [-1,0], [0,1], [0,-1]];
-                                for(let [dx, dz] of dirs) {
-                                    const nx = x+dx, nz = z+dz;
-                                    if (nx>=0 && nx<w && nz>=0 && nz<d && grid[nx][nz] === 0) {
-                                        candidates.push({x: nx, z: nz, type: 'side'});
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    if (candidates.length === 0) break;
-                    const choice = candidates[Math.floor(Math.random() * candidates.length)];
-                    grid[choice.x][choice.z]++;
-                    currentCount++;
-                }
-
-                // 转换为坐标
-                for (let x = 0; x < w; x++) {
-                    for (let z = 0; z < d; z++) {
-                        for (let y = 0; y < grid[x][z]; y++) {
-                            positions.push({ x, y, z });
-                        }
-                    }
-                }
-                return positions;
-            }
-
-            // 题型一和二的通用逻辑
-            if (difficulty === 'easy') {
-                w = 2; d = 2; maxH = 2;
-                targetCount = type === 1 ? Math.floor(Math.random() * 3) + 4 : Math.floor(Math.random() * 2) + 3;
-            } else if (difficulty === 'normal') {
-                w = 3; d = 2; maxH = 3;
-                targetCount = type === 1 ? Math.floor(Math.random() * 4) + 8 : Math.floor(Math.random() * 3) + 6;
-            } else {
-                w = 3; d = 3; maxH = 4;
-                targetCount = type === 1 ? Math.floor(Math.random() * 6) + 12 : Math.floor(Math.random() * 4) + 10;
-            }
-
-            const grid = Array(w).fill().map(() => Array(d).fill(0));
-            
-            // 基础生长算法
-            let currentCount = 0;
-            grid[Math.floor(w/2)][Math.floor(d/2)] = 1;
-            currentCount++;
-
-            let attempts = 0;
-            while (currentCount < targetCount && attempts < 100) {
-                attempts++;
-                const candidates = [];
-                for (let x = 0; x < w; x++) {
-                    for (let z = 0; z < d; z++) {
-                        if (grid[x][z] > 0) {
-                            if (grid[x][z] < maxH) candidates.push({x, z});
-                            const dirs = [[1,0], [-1,0], [0,1], [0,-1]];
-                            for(let [dx, dz] of dirs) {
-                                const nx = x+dx, nz = z+dz;
-                                if (nx>=0 && nx<w && nz>=0 && nz<d && grid[nx][nz] === 0) {
-                                    candidates.push({x: nx, z: nz});
-                                }
-                            }
-                        }
-                    }
-                }
-                if (candidates.length === 0) break;
-                const choice = candidates[Math.floor(Math.random() * candidates.length)];
-                grid[choice.x][choice.z]++;
-                currentCount++;
-            }
-
-            // 题型一和二：重新分配高度，避免前面的高柱子遮挡后面的矮柱子
-            const columns = [];
-            for (let x = 0; x < w; x++) {
-                for (let z = 0; z < d; z++) {
-                    if (grid[x][z] > 0) {
-                        columns.push({ x, z, h: grid[x][z], sortKey: x + z + Math.random() * 0.5 });
-                    }
-                }
-            }
-
-            // 1. 获取所有高度并降序排列
-            const heights = columns.map(c => c.h).sort((a, b) => b - a);
-
-            // 2. 按距离相机由远及近排序（x+z 越小离相机越远，排在前面分配更高的柱子）
-            columns.sort((a, b) => a.sortKey - b.sortKey);
-
-            // 3. 将高柱子分配给后面的位置
-            for (let i = 0; i < columns.length; i++) {
-                grid[columns[i].x][columns[i].z] = heights[i];
-            }
-
-            // 转换为 3D 坐标
-            for (let x = 0; x < w; x++) {
-                for (let z = 0; z < d; z++) {
-                    for (let y = 0; y < grid[x][z]; y++) {
-                        positions.push({ x, y, z });
-                    }
-                }
-            }
-            
-            return positions;
-        }
-
-        // 计算面的数量
-        function calculateFaces(positions) {
-            if (positions.length === 0) return 0;
-            
-            let faces = 0;
-            const positionSet = new Set(positions.map(p => `${p.x},${p.y},${p.z}`));
-            
-            for (const pos of positions) {
-                // 检查 6 个面是否暴露在外
-                const neighbors = [
-                    { x: pos.x + 1, y: pos.y, z: pos.z },
-                    { x: pos.x - 1, y: pos.y, z: pos.z },
-                    { x: pos.x, y: pos.y + 1, z: pos.z },
-                    { x: pos.x, y: pos.y - 1, z: pos.z },
-                    { x: pos.x, y: pos.y, z: pos.z + 1 },
-                    { x: pos.x, y: pos.y, z: pos.z - 1 }
-                ];
-                
-                for (const neighbor of neighbors) {
-                    const key = `${neighbor.x},${neighbor.y},${neighbor.z}`;
-                    if (!positionSet.has(key)) {
-                        faces++;
-                    }
-                }
-            }
-            
-            return faces;
-        }
-
-        // 渲染题目
-        function renderQuestion(positions, type) {
-            clearCubes();
-            
-            // 计算边界
-            let minX = Infinity, maxX = -Infinity;
-            let minY = Infinity, maxY = -Infinity;
-            let minZ = Infinity, maxZ = -Infinity;
-            
-            for (const pos of positions) {
-                minX = Math.min(minX, pos.x);
-                maxX = Math.max(maxX, pos.x);
-                minY = Math.min(minY, pos.y);
-                maxY = Math.max(maxY, pos.y);
-                minZ = Math.min(minZ, pos.z);
-                maxZ = Math.max(maxZ, pos.z);
-            }
-            
-            // 居中模型
-            const centerX = (minX + maxX) / 2;
-            const centerZ = (minZ + maxZ) / 2;
-            const centerY = (minY + maxY) / 2;
-            
-            for (const pos of positions) {
-                createCube(
-                    pos.x - centerX,
-                    pos.y - centerY,
-                    pos.z - centerZ
-                );
-            }
-            
-            // 调整相机位置
-            const size = Math.max(maxX - minX, maxY - minY, maxZ - minZ) + 2;
-            const cameraDistance = size * 2.5;
-            
-            // 重要修复：必须在每道题开始前重置相机的 Up 向量
-            // 否则如果上一题的反馈动画停留在“上/下”视角，相机的 Up 向量被改变
-            // 会导致下一题出题时整个 3D 世界是“翻转/倾倒”的，导致上下前后错乱！
-            camera.up.set(0, 1, 0);
-            
-            // 所有题型初始展示透视图（便于观察整体结构）
-            camera.position.set(cameraDistance, cameraDistance * 0.8, cameraDistance);
-            camera.lookAt(0, 0, 0);
-            
-            // 重置模型旋转
-            cubeGroup.rotation.set(0, 0, 0);
-        }
-
-        // 绘制 2D 投影图
-        function drawTargetProjection(positions, direction) {
-            const container = document.getElementById('target-canvas-container');
-            container.innerHTML = '<canvas id="target-canvas" width="80" height="80"></canvas>';
-            const canvas = document.getElementById('target-canvas');
-            const ctx = canvas.getContext('2d');
-            
-            // 投影映射逻辑
-            const points = positions.map(p => {
-                switch(direction) {
-                    case '前': return { x: p.x, y: -p.y };
-                    case '后': return { x: -p.x, y: -p.y };
-                    case '左': return { x: p.z, y: -p.y };
-                    case '右': return { x: -p.z, y: -p.y };
-                    case '上': return { x: p.x, y: p.z };
-                    default: return { x: p.x, y: -p.y };
-                }
-            });
-            
-            // 计算边界并缩放
-            let minX = Math.min(...points.map(p => p.x));
-            let maxX = Math.max(...points.map(p => p.x));
-            let minY = Math.min(...points.map(p => p.y));
-            let maxY = Math.max(...points.map(p => p.y));
-            
-            const gridW = maxX - minX + 1;
-            const gridH = maxY - minY + 1;
-            const cellSize = Math.min(60 / gridW, 60 / gridH);
-            
-            const offsetX = (80 - gridW * cellSize) / 2 - minX * cellSize;
-            const offsetY = (80 - gridH * cellSize) / 2 - minY * cellSize;
-            
-            ctx.clearRect(0, 0, 80, 80);
-            ctx.fillStyle = '#79C5F1';
-            ctx.strokeStyle = '#1E3A8A';
-            ctx.lineWidth = 2;
-            
-            // 绘制网格去重（投影后可能重合）
-            const drawn = new Set();
-            points.forEach(p => {
-                const key = `${p.x},${p.y}`;
-                if (drawn.has(key)) return;
-                drawn.add(key);
-                
-                const rx = p.x * cellSize + offsetX;
-                const ry = p.y * cellSize + offsetY;
-                
-                ctx.fillRect(rx, ry, cellSize, cellSize);
-                ctx.strokeRect(rx, ry, cellSize, cellSize);
-            });
-        }
-
-        let faceLabels = [];
-        let currentFaceCount = 0;
-
-        function addDirectionLabels(dirName) {
-            const positions = state.currentQuestion.positions;
-            const positionSet = new Set(positions.map(p => `${p.x},${p.y},${p.z}`));
-            
-            let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, minZ = Infinity, maxZ = -Infinity;
-            positions.forEach(p => {
-                minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
-                minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
-                minZ = Math.min(minZ, p.z); maxZ = Math.max(maxZ, p.z);
-            });
-            const centerX = (minX + maxX) / 2;
-            const centerY = (minY + maxY) / 2;
-            const centerZ = (minZ + maxZ) / 2;
-
-            const dirMap = {
-                '前': { x: 0, y: 0, z: 1, rot: [0, 0, 0] },
-                '后': { x: 0, y: 0, z: -1, rot: [0, Math.PI, 0] },
-                '左': { x: -1, y: 0, z: 0, rot: [0, -Math.PI/2, 0] },
-                '右': { x: 1, y: 0, z: 0, rot: [0, Math.PI/2, 0] },
-                '上': { x: 0, y: 1, z: 0, rot: [-Math.PI/2, 0, 0] },
-                '下': { x: 0, y: -1, z: 0, rot: [Math.PI/2, 0, 0] }
-            };
-
-            const dir = dirMap[dirName];
-            if (!dir) return;
-
-            positions.forEach(pos => {
-                const neighbor = { x: pos.x + dir.x, y: pos.y + dir.y, z: pos.z + dir.z };
-                if (!positionSet.has(`${neighbor.x},${neighbor.y},${neighbor.z}`)) {
-                    currentFaceCount++;
-                    const canvas = document.createElement('canvas');
-                    canvas.width = 64; canvas.height = 64;
-                    const ctx = canvas.getContext('2d');
-                    
-                    // 绘制圆形背景
-                    ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
-                    ctx.beginPath(); ctx.arc(32, 32, 28, 0, Math.PI * 2); ctx.fill();
-                    
-                    // 绘制边框
-                    ctx.strokeStyle = '#1E3A8A'; ctx.lineWidth = 4; ctx.stroke();
-                    
-                    // 绘制数字
-                    ctx.fillStyle = '#1E3A8A'; ctx.font = 'bold 32px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-                    ctx.fillText(currentFaceCount, 32, 32);
-
-                    const texture = new THREE.CanvasTexture(canvas);
-                    const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, side: THREE.DoubleSide });
-                    const geometry = new THREE.PlaneGeometry(0.5, 0.5);
-                    const plane = new THREE.Mesh(geometry, material);
-                    
-                    // 微调位置，避免 z-fighting
-                    plane.position.set(
-                        pos.x - centerX + dir.x * 0.505, 
-                        pos.y - centerY + dir.y * 0.505, 
-                        pos.z - centerZ + dir.z * 0.505
-                    );
-                    plane.rotation.set(...dir.rot);
-                    
-                    // 初始缩放为0，用于入场动画
-                    plane.scale.set(0, 0, 0);
-                    
-                    cubeGroup.add(plane);
-                    faceLabels.push(plane);
-                    
-                    // 简单的缩放动画
-                    const startTime = Date.now();
-                    function animateLabel() {
-                        const elapsed = Date.now() - startTime;
-                        const progress = Math.min(elapsed / 300, 1);
-                        const s = progress === 1 ? 1 : 1.2 * Math.sin(progress * Math.PI / 1.2);
-                        plane.scale.set(s, s, s);
-                        if (progress < 1) requestAnimationFrame(animateLabel);
-                    }
-                    animateLabel();
-                }
-            });
-        }
-
-        // 图形旋转回正动画
-        // 图形旋转回正动画
-        function animateRotationReset() {
-            return new Promise(resolve => {
-                // 规范化当前旋转角度到 [-PI, PI] 范围内，确保旋转路径最短
-                const startX = ((cubeGroup.rotation.x + Math.PI) % (Math.PI * 2) + (cubeGroup.rotation.x + Math.PI < 0 ? Math.PI * 2 : 0)) - Math.PI;
-                const startY = ((cubeGroup.rotation.y + Math.PI) % (Math.PI * 2) + (cubeGroup.rotation.y + Math.PI < 0 ? Math.PI * 2 : 0)) - Math.PI;
-                const startZ = ((cubeGroup.rotation.z + Math.PI) % (Math.PI * 2) + (cubeGroup.rotation.z + Math.PI < 0 ? Math.PI * 2 : 0)) - Math.PI;
-                
-                cubeGroup.rotation.set(startX, startY, startZ);
-
-                const duration = 800;
-                const startTime = Date.now();
-                
-                function step() {
-                    const elapsed = Date.now() - startTime;
-                    const progress = Math.min(elapsed / duration, 1);
-                    const ease = progress < 0.5 ? 2 * progress * progress : -1 + (4 - 2 * progress) * progress;
-                    
-                    cubeGroup.rotation.x = startX * (1 - ease);
-                    cubeGroup.rotation.y = startY * (1 - ease);
-                    cubeGroup.rotation.z = startZ * (1 - ease);
-                    
-                    if (progress < 1) requestAnimationFrame(step);
-                    else {
-                        cubeGroup.rotation.set(0, 0, 0);
-                        resolve();
-                    }
-                }
-                step();
-            });
-        }
-
-        // 视角巡检动画
-        async function showRotationTour() {
-            // 停止当前可能的自动旋转
-            const originalAutoRotate = state.isAutoRotate;
-            state.isAutoRotate = false;
-
-            // 1. 先将图形旋转回正
-            if (Math.abs(cubeGroup.rotation.x) > 0.01 || Math.abs(cubeGroup.rotation.y) > 0.01 || Math.abs(cubeGroup.rotation.z) > 0.01) {
-                await animateRotationReset();
-            }
-
-            // 2. 将相机移动到初始“正面”视角，确保从标准视角开始巡检
-            const label = document.getElementById('direction-label');
-            const size = Math.max(
-                Math.abs(camera.position.x), 
-                Math.abs(camera.position.y), 
-                Math.abs(camera.position.z)
-            ) || 10;
-            
-            // 确保相机在一个标准的 3/4 透视角或者正面视角
-            await animateCamera([0, 0, size]); 
-
-            const directions = [
-                { name: '前', pos: (d) => [0, 0, d] },
-                { name: '右', pos: (d) => [d, 0, 0] },
-                { name: '后', pos: (d) => [0, 0, -d] },
-                { name: '左', pos: (d) => [-d, 0, 0] },
-                { name: '上', pos: (d) => [0, d, 0] },
-                { name: '下', pos: (d) => [0, -d, 0] }
-            ];
-            
-            currentFaceCount = 0;
-            // 清理旧的序号
-            faceLabels.forEach(label => {
-                cubeGroup.remove(label);
-                if (label.material.map) label.material.map.dispose();
-                label.material.dispose();
-                label.geometry.dispose();
-            });
-            faceLabels = [];
-            
-            for (const dir of directions) {
-                // 如果是题型三，且当前方向是正确答案，我们可以稍微多停留一会儿
-                const isCorrectDir = state.questionType === 3 && dir.name === state.currentQuestion.correctAnswer;
-                
-                label.textContent = dir.name;
-                label.style.opacity = '1';
-                
-                // 相机平滑移动
-                const targetPos = dir.pos(size);
-                await animateCamera(targetPos);
-                
-                // 到达视角后，如果题型是数面，添加该视角的序号
-                if (state.questionType === 2) {
-                    addDirectionLabels(dir.name);
-                }
-                
-                // 停留时间：正确方向停留更久
-                await new Promise(r => setTimeout(r, isCorrectDir ? 2000 : 1200));
-            }
-            
-            label.style.opacity = '0';
-            state.isAutoRotate = originalAutoRotate;
-        }
-
-        function animateCamera(targetPos) {
-            return new Promise(resolve => {
-                const startPos = camera.position.clone();
-                const targetVec = new THREE.Vector3(...targetPos);
-                const startDist = startPos.length();
-                const targetDist = targetVec.length();
-                
-                // 针对顶部/底部视角的 Up 向量特殊处理，防止相机翻转
-                let targetUp = new THREE.Vector3(0, 1, 0);
-                if (Math.abs(targetVec.x) < 0.01 && Math.abs(targetVec.z) < 0.01) {
-                    if (targetVec.y > 0) targetUp.set(0, 0, -1); // 俯视：Up指向后方
-                    else targetUp.set(0, 0, 1);  // 仰视：Up指向前方
-                }
-
-                const startUp = camera.up.clone();
-                const duration = 800;
-                const startTime = Date.now();
-                
-                function step() {
-                    const elapsed = Date.now() - startTime;
-                    const progress = Math.min(elapsed / duration, 1);
-                    const ease = progress < 0.5 ? 2 * progress * progress : -1 + (4 - 2 * progress) * progress;
-                    
-                    // 球面插值路径：保持距离的同时移动位置
-                    const currentPos = new THREE.Vector3().lerpVectors(startPos, targetVec, ease);
-                    const currentDist = startDist + (targetDist - startDist) * ease;
-                    currentPos.setLength(currentDist);
-                    camera.position.copy(currentPos);
-                    
-                    // 平滑插值 Up 向量
-                    camera.up.lerpVectors(startUp, targetUp, ease).normalize();
-                    
-                    camera.lookAt(0, 0, 0);
-                    
-                    if (progress < 1) {
-                        requestAnimationFrame(step);
-                    } else {
-                        resolve();
-                    }
-                }
-                step();
-            });
-        }
-
-        // 爆炸展示动画（题型一专用）
-        async function showExplosionAnimation() {
-            const duration = 2000; // 动画时长增加
-            const pause = 2500;    // 停顿时间增加
-            const factor = 1.2; // 扩散强度
-            
-            const originalPositions = cubes.map(c => c.position.clone());
-            const originalRotation = cubeGroup.rotation.clone();
-            const originalAutoRotate = state.isAutoRotate;
-            state.isAutoRotate = false;
-
-            // 1. 扩散并旋转
-            await new Promise(resolve => {
-                const startTime = Date.now();
-                function step() {
-                    const elapsed = Date.now() - startTime;
-                    const progress = Math.min(elapsed / duration, 1);
-                    const ease = 1 - Math.pow(1 - progress, 3); // easeOutCubic
-                    
-                    cubes.forEach((cube, i) => {
-                        const start = originalPositions[i];
-                        cube.position.set(
-                            start.x * (1 + ease * factor),
-                            start.y * (1 + ease * factor),
-                            start.z * (1 + ease * factor)
-                        );
-                    });
-                    
-                    cubeGroup.rotation.y += 0.01;
-                    
-                    if (progress < 1) requestAnimationFrame(step);
-                    else resolve();
-                }
-                step();
-            });
-
-            // 2. 持续旋转观察
-            await new Promise(resolve => {
-                const startTime = Date.now();
-                function step() {
-                    cubeGroup.rotation.y += 0.02;
-                    cubeGroup.rotation.z += 0.005;
-                    if (Date.now() - startTime < pause) requestAnimationFrame(step);
-                    else resolve();
-                }
-                step();
-            });
-
-            // 3. 收回并重置旋转
-            await new Promise(resolve => {
-                const startTime = Date.now();
-                const currentPositions = cubes.map(c => c.position.clone());
-                const currentRotation = cubeGroup.rotation.clone();
-                
-                function step() {
-                    const elapsed = Date.now() - startTime;
-                    const progress = Math.min(elapsed / duration, 1);
-                    const ease = progress < 0.5 ? 2 * progress * progress : -1 + (4 - 2 * progress) * progress;
-                    
-                    cubes.forEach((cube, i) => {
-                        cube.position.lerpVectors(currentPositions[i], originalPositions[i], ease);
-                    });
-                    
-                    cubeGroup.rotation.y = currentRotation.y + (originalRotation.y - currentRotation.y) * ease;
-                    cubeGroup.rotation.z = currentRotation.z + (originalRotation.z - currentRotation.z) * ease;
-                    cubeGroup.rotation.x = currentRotation.x + (originalRotation.x - currentRotation.x) * ease;
-
-                    if (progress < 1) requestAnimationFrame(step);
-                    else resolve();
-                }
-                step();
-            });
-            
-            cubeGroup.rotation.copy(originalRotation);
-            state.isAutoRotate = originalAutoRotate;
-        }
-
-        // 生成选项
-        function generateOptions(correctAnswer, type) {
-            const options = [correctAnswer];
-            
-            while (options.length < 4) {
-                let wrong;
-                if (type === 1) {
-                    // 生成接近的数字
-                    const offset = Math.floor(Math.random() * 3) + 1;
-                    wrong = Math.random() > 0.5 ? correctAnswer + offset : correctAnswer - offset;
-                    if (wrong < 1) wrong = correctAnswer + options.length + 1;
-                } else if (type === 2) {
-                    // 生成接近的数字
-                    const offset = Math.floor(Math.random() * 2) + 1;
-                    wrong = Math.random() > 0.5 ? correctAnswer + offset : correctAnswer - offset;
-                    if (wrong < 1) wrong = correctAnswer + options.length + 1;
-                } else {
-                    // 从剩余方向中选择
-                    const allDirections = ['上', '左', '右', '前', '后'];
-                    const available = allDirections.filter(d => !options.includes(d));
-                    if (available.length > 0) {
-                        wrong = available[Math.floor(Math.random() * available.length)];
-                    }
-                }
-                
-                if (!options.includes(wrong) && (typeof wrong === 'string' || (typeof wrong === 'number' && wrong > 0))) {
-                    options.push(wrong);
-                }
-            }
-            
-            // 打乱选项
-            return options.sort(() => Math.random() - 0.5);
-        }
-
-        // 获取投影的唯一特征字符串，用于判断两个视角是否看起来一样
-        function getProjectionKey(positions, direction) {
-            const points = positions.map(p => {
-                switch(direction) {
-                    case '前': return { x: p.x, y: -p.y };
-                    case '后': return { x: -p.x, y: -p.y };
-                    case '左': return { x: p.z, y: -p.y };
-                    case '右': return { x: -p.z, y: -p.y };
-                    case '上': return { x: p.x, y: p.z };
-                    default: return { x: p.x, y: -p.y };
-                }
-            });
-            
-            // 归一化：平移到原点
-            let minX = Math.min(...points.map(p => p.x));
-            let minY = Math.min(...points.map(p => p.y));
-            
-            // 去重并排序，生成特征字串
-            const uniquePoints = new Set(points.map(p => `${p.x - minX},${p.y - minY}`));
-            return Array.from(uniquePoints).sort().join('|');
-        }
-
-        // 生成新题目
-        function generateQuestion() {
-            state.startTime = Date.now();
-            
-            // 更新题型描述
-            const descMap = {
-                1: "数一数：一共有多少个小正方体？",
-                2: "算一算：这个立体图形有多少个外表面？",
-                3: "看一看：目标形状是从哪个方向看到的？"
-            };
-            document.getElementById('question-desc').textContent = descMap[state.questionType] || "";
-
-            let positions, correctAnswer;
-            let attempts = 0;
-            const maxAttempts = 50;
-
-            // 循环尝试生成，直到满足条件（特别是题型三的唯一性）
-            while (attempts < maxAttempts) {
-                positions = generateQuestionData(state.questionType, state.difficulty);
-                
-                if (state.questionType === 1) {
-                    correctAnswer = positions.length;
-                    break;
-                } else if (state.questionType === 2) {
-                    correctAnswer = calculateFaces(positions);
-                    break;
-                } else {
-                    const directions = ['上', '左', '右', '前', '后'];
-                    correctAnswer = directions[Math.floor(Math.random() * directions.length)];
-                    
-                    // 题型三唯一性校验：确保正确视角的投影与其他视角都不一样
-                    const targetKey = getProjectionKey(positions, correctAnswer);
-                    let isAmbiguous = false;
-                    for (const dir of directions) {
-                        if (dir !== correctAnswer) {
-                            if (getProjectionKey(positions, dir) === targetKey) {
-                                isAmbiguous = true;
-                                break;
-                            }
-                        }
-                    }
-                    
-                    if (!isAmbiguous) break; // 投影唯一，可用
-                }
-                attempts++;
-            }
-            
-            state.currentQuestion = {
-                positions,
-                correctAnswer,
-                direction: state.questionType === 3 ? correctAnswer : null
-            };
-            
-            renderQuestion(positions, state.questionType);
-            
-            // 处理题型三的特殊 UI
-            const targetPanel = document.getElementById('target-view-panel');
-            if (state.questionType === 3) {
-                targetPanel.classList.remove('hidden');
-                drawTargetProjection(positions, state.currentQuestion.direction);
-                modeToggleBtn.style.display = 'none'; 
-            } else {
-                targetPanel.classList.add('hidden');
-            }
-            
-            const options = generateOptions(correctAnswer, state.questionType);
-            renderOptions(options);
-        }
-
-        // 渲染选项
-        function renderOptions(options) {
-            optionsGrid.innerHTML = '';
-            options.forEach((option, index) => {
-                const btn = document.createElement('button');
-                btn.className = 'option-btn';
-                btn.textContent = option;
-                btn.dataset.option = option;
-                btn.onclick = () => handleAnswer(option, btn);
-                optionsGrid.appendChild(btn);
-            });
-        }
-
-        // 处理答题
-        async function handleAnswer(selectedOption, btn) {
-            const isCorrect = selectedOption === state.currentQuestion.correctAnswer;
-            const elapsedTime = (Date.now() - state.startTime) / 1000;
-            
-            // 禁用所有按钮
-            const allBtns = optionsGrid.querySelectorAll('.option-btn');
-            allBtns.forEach(b => b.style.pointerEvents = 'none');
-            
-            // 显示对错
-            if (isCorrect) {
-                btn.classList.add('correct');
-            } else {
-                btn.classList.add('wrong');
-                // 高亮正确答案
-                allBtns.forEach(b => {
-                    if (b.dataset.option == state.currentQuestion.correctAnswer) {
-                        b.classList.add('correct');
-                    }
-                });
-            }
-            
-            // 根据题型执行反馈动画
-            if (state.questionType === 1) {
-                // 数小正方体：扩散展示
-                await showExplosionAnimation();
-            } else {
-                // 数面 或 观察视角：视角巡检
-                await showRotationTour();
-            }
-            
-            // 显示反馈
-            showFeedback(isCorrect, elapsedTime);
-        }
-
-        // 显示反馈
-        function showFeedback(isCorrect, elapsedTime) {
-            const stars = calculateStars(elapsedTime, isCorrect);
-            
-            if (isCorrect) {
-                feedbackIcon.innerHTML = '<svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>';
-                feedbackIcon.className = 'feedback-icon correct';
-                feedbackText.textContent = '太棒了！';
-                feedbackExplanation.textContent = `你答对了！正确答案是 ${state.currentQuestion.correctAnswer}`;
-            } else {
-                feedbackIcon.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>';
-                feedbackIcon.className = 'feedback-icon wrong';
-                feedbackText.textContent = '继续加油！';
-                feedbackExplanation.textContent = `正确答案是 ${state.currentQuestion.correctAnswer}，再仔细思考一下哦~`;
-            }
-            
-            // 显示星星
-            starsContainer.querySelectorAll('.star').forEach((star, i) => {
-                star.classList.remove('active');
-                if (i < stars) {
-                    setTimeout(() => {
-                        star.classList.add('active');
-                    }, i * 200);
-                }
-            });
-            
-            feedbackOverlay.classList.add('active');
-            
-            // 3 秒后进入下一题
-            setTimeout(() => {
-                feedbackOverlay.classList.remove('active');
-                generateQuestion();
-            }, 3000);
-        }
-
-        // 计算星星数量
-        function calculateStars(elapsedTime, isCorrect) {
-            if (!isCorrect) return 1;
-            if (elapsedTime <= 10) return 3;
-            if (elapsedTime <= 30) return 2;
-            return 1;
-        }
-
-        // 设置弹窗逻辑
-        function openSettings() {
-            // 恢复上次选择
-            document.querySelectorAll('.option-card[data-type]').forEach(card => {
-                card.classList.remove('selected');
-                if (parseInt(card.dataset.type) === state.settings.questionType) {
-                    card.classList.add('selected');
-                }
-            });
-            
-            document.querySelectorAll('.option-card[data-difficulty]').forEach(card => {
-                card.classList.remove('selected');
-                if (card.dataset.difficulty === state.settings.difficulty) {
-                    card.classList.add('selected');
-                }
-            });
-            
-            gamePage.classList.remove('active');
-            settingsPage.classList.add('active');
-        }
-
-        function saveSettings() {
-            const selectedType = document.querySelector('.option-card[data-type].selected');
-            const selectedDiff = document.querySelector('.option-card[data-difficulty].selected');
-            
-            if (selectedType && selectedDiff) {
-                state.settings.questionType = parseInt(selectedType.dataset.type);
-                state.settings.difficulty = selectedDiff.dataset.difficulty;
-                
-                state.questionType = state.settings.questionType;
-                state.difficulty = state.settings.difficulty;
-                
-                // 保存到 localStorage
-                localStorage.setItem('cubeGameSettings', JSON.stringify(state.settings));
-                
-                // 更新模式按钮显示
-                if (state.questionType === 3) {
-                    modeToggleBtn.style.display = 'block';
-                    state.isAutoRotate = false; // 初始保持不动
-                    modeText.textContent = '手动旋转';
-                } else {
-                    modeToggleBtn.style.display = 'none';
-                    state.isAutoRotate = false;
-                }
-                
-                // 切换到游戏页面
-                settingsPage.classList.remove('active');
-                gamePage.classList.add('active');
-                
-                // 初始化 3D 场景（如果还没初始化）
-                if (!renderer) {
-                    initScene();
-                } else {
-                    // 重新调整大小以防万一
-                    onWindowResize();
-                }
-                
-                generateQuestion();
-            }
-        }
-
-        // 模式切换
-        function toggleMode() {
-            state.isAutoRotate = !state.isAutoRotate;
-            modeText.textContent = state.isAutoRotate ? '自动旋转' : '手动旋转';
-        }
-
-        // 加载设置
-        function loadSettings() {
-            const saved = localStorage.getItem('cubeGameSettings');
-            if (saved) {
-                try {
-                    state.settings = JSON.parse(saved);
-                    state.questionType = state.settings.questionType;
-                    state.difficulty = state.settings.difficulty;
-                    
-                    if (state.questionType === 3) {
-                        modeToggleBtn.style.display = 'block';
-                        state.isAutoRotate = false; // 初始保持不动
-                        modeText.textContent = '手动旋转';
-                    }
-                } catch (e) {
-                    console.error('加载设置失败:', e);
-                }
-            }
-        }
-
-        // 窗口大小调整
-        function onWindowResize() {
-            const width = canvasContainer.clientWidth;
-            const height = canvasContainer.clientHeight;
-            
-            camera.aspect = width / height;
-            camera.updateProjectionMatrix();
-            
-            renderer.setSize(width, height);
-        }
-
-        // 主函数
-        function startApp(payload) {
-            // 可以在这里处理传入的数据
-            console.log('Received payload:', payload);
-        }
-
-        // 初始化
-        function init() {
-            loadSettings();
-            
-            // 绑定事件
-            settingsBtn.onclick = openSettings;
-            startBtn.onclick = saveSettings;
-            modeToggleBtn.onclick = toggleMode;
-            
-            // 设置弹窗选项卡点击事件
-            document.querySelectorAll('.option-card[data-type]').forEach(card => {
-                card.onclick = () => {
-                    document.querySelectorAll('.option-card[data-type]').forEach(c => c.classList.remove('selected'));
-                    card.classList.add('selected');
-                };
-            });
-            
-            document.querySelectorAll('.option-card[data-difficulty]').forEach(card => {
-                card.onclick = () => {
-                    document.querySelectorAll('.option-card[data-difficulty]').forEach(c => c.classList.remove('selected'));
-                    card.classList.add('selected');
-                };
-            });
-            
-            // 窗口大小调整
-            window.addEventListener('resize', onWindowResize);
-            
-            // 隐藏加载页面
-            setTimeout(() => {
-                loadingContainer.style.display = 'none';
-            }, 1000);
-        }
-
-        // 启动应用
-        init();
-    </script>
+      }
+      if (!isAmbiguous) break;
+    }
+    attempts++;
+  }
+  state.currentQuestion = {
+    positions,
+    correctAnswer,
+    direction: state.questionType === 3 ? correctAnswer : null
+  };
+  renderQuestion(positions, state.questionType);
+  const targetPanel = document.getElementById("target-view-panel");
+  if (state.questionType === 3) {
+    targetPanel.classList.remove("hidden");
+    drawTargetProjection(positions, state.currentQuestion.direction);
+    modeToggleBtn.style.display = "none";
+  } else {
+    targetPanel.classList.add("hidden");
+  }
+  const options = generateOptions(correctAnswer, state.questionType);
+  renderOptions(options);
+}
+function renderOptions(options) {
+  optionsGrid.innerHTML = "";
+  options.forEach((option, index) => {
+    const btn = document.createElement("button");
+    btn.className = "option-btn";
+    btn.textContent = option;
+    btn.dataset.option = option;
+    btn.onclick = () => handleAnswer(option, btn);
+    optionsGrid.appendChild(btn);
+  });
+}
+async function handleAnswer(selectedOption, btn) {
+  const isCorrect = selectedOption === state.currentQuestion.correctAnswer;
+  const elapsedTime = (Date.now() - state.startTime) / 1e3;
+  const allBtns = optionsGrid.querySelectorAll(".option-btn");
+  allBtns.forEach((b) => b.style.pointerEvents = "none");
+  if (isCorrect) {
+    btn.classList.add("correct");
+  } else {
+    btn.classList.add("wrong");
+    allBtns.forEach((b) => {
+      if (b.dataset.option == state.currentQuestion.correctAnswer) {
+        b.classList.add("correct");
+      }
+    });
+  }
+  if (state.questionType === 1) {
+    await showExplosionAnimation();
+  } else {
+    await showRotationTour();
+  }
+  showFeedback(isCorrect, elapsedTime);
+}
+function showFeedback(isCorrect, elapsedTime) {
+  const stars = calculateStars(elapsedTime, isCorrect);
+  if (isCorrect) {
+    feedbackIcon.innerHTML = '<svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>';
+    feedbackIcon.className = "feedback-icon correct";
+    feedbackText.textContent = "\u592A\u68D2\u4E86\uFF01";
+    feedbackExplanation.textContent = `\u4F60\u7B54\u5BF9\u4E86\uFF01\u6B63\u786E\u7B54\u6848\u662F ${state.currentQuestion.correctAnswer}`;
+  } else {
+    feedbackIcon.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>';
+    feedbackIcon.className = "feedback-icon wrong";
+    feedbackText.textContent = "\u7EE7\u7EED\u52A0\u6CB9\uFF01";
+    feedbackExplanation.textContent = `\u6B63\u786E\u7B54\u6848\u662F ${state.currentQuestion.correctAnswer}\uFF0C\u518D\u4ED4\u7EC6\u601D\u8003\u4E00\u4E0B\u54E6~`;
+  }
+  starsContainer.querySelectorAll(".star").forEach((star, i) => {
+    star.classList.remove("active");
+    if (i < stars) {
+      setTimeout(() => {
+        star.classList.add("active");
+      }, i * 200);
+    }
+  });
+  feedbackOverlay.classList.add("active");
+  setTimeout(() => {
+    feedbackOverlay.classList.remove("active");
+    generateQuestion();
+  }, 3e3);
+}
+function calculateStars(elapsedTime, isCorrect) {
+  if (!isCorrect) return 1;
+  if (elapsedTime <= 10) return 3;
+  if (elapsedTime <= 30) return 2;
+  return 1;
+}
+function openSettings() {
+  document.querySelectorAll(".option-card[data-type]").forEach((card) => {
+    card.classList.remove("selected");
+    if (parseInt(card.dataset.type) === state.settings.questionType) {
+      card.classList.add("selected");
+    }
+  });
+  document.querySelectorAll(".option-card[data-difficulty]").forEach((card) => {
+    card.classList.remove("selected");
+    if (card.dataset.difficulty === state.settings.difficulty) {
+      card.classList.add("selected");
+    }
+  });
+  gamePage.classList.remove("active");
+  settingsPage.classList.add("active");
+}
+function saveSettings() {
+  const selectedType = document.querySelector(".option-card[data-type].selected");
+  const selectedDiff = document.querySelector(".option-card[data-difficulty].selected");
+  if (selectedType && selectedDiff) {
+    state.settings.questionType = parseInt(selectedType.dataset.type);
+    state.settings.difficulty = selectedDiff.dataset.difficulty;
+    state.questionType = state.settings.questionType;
+    state.difficulty = state.settings.difficulty;
+    localStorage.setItem("cubeGameSettings", JSON.stringify(state.settings));
+    if (state.questionType === 3) {
+      modeToggleBtn.style.display = "block";
+      state.isAutoRotate = false;
+      modeText.textContent = "\u624B\u52A8\u65CB\u8F6C";
+    } else {
+      modeToggleBtn.style.display = "none";
+      state.isAutoRotate = false;
+    }
+    settingsPage.classList.remove("active");
+    gamePage.classList.add("active");
+    if (!renderer) {
+      initScene();
+    } else {
+      onWindowResize();
+    }
+    generateQuestion();
+  }
+}
+function toggleMode() {
+  state.isAutoRotate = !state.isAutoRotate;
+  modeText.textContent = state.isAutoRotate ? "\u81EA\u52A8\u65CB\u8F6C" : "\u624B\u52A8\u65CB\u8F6C";
+}
+function loadSettings() {
+  const saved = localStorage.getItem("cubeGameSettings");
+  if (saved) {
+    try {
+      state.settings = JSON.parse(saved);
+      state.questionType = state.settings.questionType;
+      state.difficulty = state.settings.difficulty;
+      if (state.questionType === 3) {
+        modeToggleBtn.style.display = "block";
+        state.isAutoRotate = false;
+        modeText.textContent = "\u624B\u52A8\u65CB\u8F6C";
+      }
+    } catch (e) {
+      console.error("\u52A0\u8F7D\u8BBE\u7F6E\u5931\u8D25:", e);
+    }
+  }
+}
+function onWindowResize() {
+  const width = canvasContainer.clientWidth;
+  const height = canvasContainer.clientHeight;
+  camera.aspect = width / height;
+  camera.updateProjectionMatrix();
+  renderer.setSize(width, height);
+}
+function startApp(payload) {
+  console.log("Received payload:", payload);
+}
+function init() {
+  loadSettings();
+  settingsBtn.onclick = openSettings;
+  startBtn.onclick = saveSettings;
+  modeToggleBtn.onclick = toggleMode;
+  document.querySelectorAll(".option-card[data-type]").forEach((card) => {
+    card.onclick = () => {
+      document.querySelectorAll(".option-card[data-type]").forEach((c) => c.classList.remove("selected"));
+      card.classList.add("selected");
+    };
+  });
+  document.querySelectorAll(".option-card[data-difficulty]").forEach((card) => {
+    card.onclick = () => {
+      document.querySelectorAll(".option-card[data-difficulty]").forEach((c) => c.classList.remove("selected"));
+      card.classList.add("selected");
+    };
+  });
+  window.addEventListener("resize", onWindowResize);
+  setTimeout(() => {
+    loadingContainer.style.display = "none";
+  }, 1e3);
+}
+init();
+</script>
 <script src="../tv-remote.js"></script></body>
 </html>

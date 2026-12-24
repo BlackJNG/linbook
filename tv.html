@@ -8,75 +8,87 @@
 /* ES5 老 WebView 兼容：不使用 CSS 变量 / inset / aspect-ratio / flex gap */
 html,body{margin:0;padding:0;height:100%;background:#0d1020;color:#fff;font-family:"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden}
 *{margin:0;padding:0;box-sizing:border-box}
-.app{height:100%;display:flex;flex-direction:column}
+.app{height:calc(100% - 46px);display:flex;flex-direction:column}
 /* 顶部一级 Tab */
-.top{height:88px;flex:0 0 88px;display:flex;align-items:center;padding:0 44px;background:#151a35}
-.logo{font-size:30px;font-weight:800;color:#ffd54a;white-space:nowrap;margin-right:28px}
+.top{height:76px;flex:0 0 76px;display:flex;align-items:center;padding:0 36px;background:#151a35}
+.logo{font-size:28px;font-weight:800;color:#ffd54a;white-space:nowrap;margin-right:24px}
 .tabs{display:flex;flex:1}
-.tab{padding:12px 28px;margin-right:14px;border-radius:14px;font-size:24px;color:#9aa4c8;background:transparent;border:3px solid transparent;cursor:pointer}
+.tab{padding:10px 26px;margin-right:12px;border-radius:14px;font-size:23px;color:#9aa4c8;background:transparent;border:3px solid transparent;cursor:pointer}
 .tab.active{color:#fff;border-bottom:3px solid #ffd54a}
 .tab.focus{color:#1a1f3a;background:#ffd54a;border-color:#ffd54a;font-weight:800}
-.top-right{font-size:20px;color:#9aa4c8;white-space:nowrap}
+.top-right{font-size:19px;color:#9aa4c8;white-space:nowrap}
 .badge{padding:7px 14px;background:#262d55;border-radius:20px;cursor:pointer}
+.badge.focus{background:#ffd54a;color:#1a1f3a;font-weight:800}
 #clock{margin-left:14px}
 /* 主体 */
 .main{flex:1;overflow:hidden;position:relative}
-.view{display:none;height:100%;padding:20px 44px;overflow:hidden}
+.view{display:none;height:100%;padding:16px 36px;overflow:hidden}
 .view.active{display:block}
-.view-title{font-size:22px;color:#9aa4c8;margin-bottom:12px}
+.view-title{font-size:20px;color:#9aa4c8;margin-bottom:10px}
 /* 二级分类 Tab */
-.cats{display:flex;margin-bottom:16px;flex-wrap:wrap}
-.cat{padding:9px 22px;margin:0 10px 10px 0;border:2px solid transparent;border-radius:30px;background:#1a1f3a;color:#9aa4c8;font-size:20px;cursor:pointer}
+.cats{display:flex;margin-bottom:12px;flex-wrap:wrap}
+.cat{padding:8px 20px;margin:0 10px 8px 0;border:2px solid transparent;border-radius:30px;background:#1a1f3a;color:#9aa4c8;font-size:19px;cursor:pointer}
 .cat.active{color:#fff;border-color:#ffd54a}
 .cat.focus{background:#ffd54a;color:#1a1f3a;font-weight:800;border-color:#ffd54a}
 /* 网格：TV 6 列，显式高度，不用 aspect-ratio */
-.grid{display:grid;grid-template-columns:repeat(6,1fr);overflow-y:auto;height:calc(100% - 104px)}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);overflow-y:auto;height:calc(100% - 86px)}
 .card{background:#1a1f3a;border-radius:16px;overflow:hidden;border:4px solid transparent;cursor:pointer;height:300px;margin:0 10px 18px 0;display:flex;flex-direction:column;position:relative}
-.card.focus{border-color:#ffd54a;box-shadow:0 0 0 4px #ffd54a}
+.card.focus{border-color:#ffd54a;box-shadow:0 0 0 4px #ffd54a;background:#262d55}
 .wxdot{position:absolute;top:8px;right:8px;background:#07c160;color:#fff;font-size:14px;padding:2px 9px;border-radius:8px;z-index:2}
 .cover{flex:1;min-height:0;position:relative;background:#2b3360;overflow:hidden;display:flex;align-items:center;justify-content:center}
 .cover img{width:100%;height:100%;object-fit:cover}
 .cover .ph{width:46px;height:58px;border:3px solid #8a94c0;border-radius:4px;position:relative;display:block;background:#323b70}
 .cover .ph:before{content:"";position:absolute;left:9px;top:0;bottom:0;width:2px;background:#8a94c0}
 .cover .ph:after{content:"";position:absolute;left:18px;top:16px;width:18px;height:2px;background:#8a94c0;box-shadow:0 8px 0 #8a94c0}
-.card-name{padding:8px 10px;font-size:18px;line-height:1.3;text-align:center;height:64px;display:flex;align-items:center;justify-content:center;word-break:break-word;overflow:hidden}
-/* 全屏播放器：整页覆盖列表，fixed 四边定位（不用 inset） */
-.player{position:fixed;top:0;left:0;right:0;bottom:0;background:#05070f;display:none;flex-direction:column;z-index:100;padding:28px 44px}
+.card-name{padding:8px 10px;font-size:18px;line-height:1.3;text-align:center;height:66px;display:flex;align-items:center;justify-content:center;word-break:break-word;overflow:hidden;color:#fff}
+.card.focus .card-name{color:#ffd54a;font-weight:800}
+/* 全屏播放器：整页覆盖列表，fixed 四边定位（不用 inset），底部留操作条 */
+.player{position:fixed;top:0;left:0;right:0;bottom:46px;background:#05070f;display:none;flex-direction:column;z-index:100;padding:20px 32px}
 .player.show{display:flex}
-.player-head{display:flex;align-items:center;margin-bottom:18px}
-.pbtn{padding:11px 22px;margin-right:16px;font-size:22px;background:#262d55;color:#fff;border:3px solid transparent;border-radius:12px;cursor:pointer;white-space:nowrap}
+.player-head{display:flex;align-items:center;margin-bottom:14px}
+.pbtn{padding:10px 22px;margin-right:12px;font-size:21px;background:#262d55;color:#fff;border:3px solid transparent;border-radius:12px;cursor:pointer;white-space:nowrap}
 .pbtn.focus{background:#ffd54a;color:#1a1f3a;border-color:#ffd54a;font-weight:800}
-.player-title{font-size:28px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.player-title{font-size:26px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff;padding-left:8px}
 .player-body{flex:1;display:flex;min-height:0}
-.player-media{flex:1;display:flex;align-items:center;justify-content:center;background:#0d1020;border-radius:18px;overflow:hidden;position:relative;margin-right:24px}
+.player-media{flex:1;display:flex;align-items:center;justify-content:center;background:#0d1020;border-radius:18px;overflow:hidden;position:relative;margin-right:20px}
 .player-media img,.player-media video{max-width:100%;max-height:100%;object-fit:contain}
 .player-media iframe{width:100%;height:100%;border:0;background:#fff}
 .player-ep{width:440px;overflow-y:auto;display:flex;flex-direction:column}
+/* 工具/游戏/学习页：全屏 iframe，隐藏右侧集数栏 */
+.player.full .player-ep{display:none}
+.player.full .player-media{margin-right:0}
 .ep{padding:14px 18px;margin-bottom:10px;font-size:21px;background:#1a1f3a;border:3px solid transparent;border-radius:12px;cursor:pointer;color:#9aa4c8;word-break:break-all}
 .ep.active{color:#fff;border-color:#ffd54a}
 .ep.focus{background:#ffd54a;color:#1a1f3a;font-weight:800;border-color:#ffd54a}
-.audio-bar{padding:18px;background:#1a1f3a;border-radius:14px;margin-top:14px;font-size:20px}
+/* 微信提醒页（无音乐图标，纯提示卡片） */
+.wx-tip{text-align:center;padding:40px;max-width:760px}
+.wx-tip .wx-ico{font-size:76px}
+.wx-tip .wx-h{font-size:28px;margin-top:18px;color:#ffd54a;font-weight:800}
+.wx-tip .wx-u{font-size:17px;color:#cfd5ef;margin-top:16px;word-break:break-all;line-height:1.6}
 /* 游戏 / 拼音 */
-.games{display:grid;grid-template-columns:repeat(6,1fr);overflow-y:auto;height:calc(100% - 46px)}
+.games{display:grid;grid-template-columns:repeat(6,1fr);overflow-y:auto;height:calc(100% - 36px)}
 .gcard{position:relative;height:200px;background:#1a1f3a;border-radius:16px;border:4px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:20px;cursor:pointer;margin:0 10px 18px 0;text-align:center;padding:8px}
-.gcard.focus{border-color:#ffd54a;box-shadow:0 0 0 4px #ffd54a}
+.gcard.focus{border-color:#ffd54a;box-shadow:0 0 0 4px #ffd54a;background:#262d55}
 .gcard img{width:76px;height:76px;object-fit:contain;background:#fff;border-radius:14px}
 .gcard .gemoji{width:76px;height:76px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:800;color:#fff;background:#ff8a5b}
 .gcard .gwx{position:absolute;top:6px;right:6px;background:#07c160;color:#fff;font-size:12px;padding:2px 8px;border-radius:8px}
-/* 提示 */
-.hint{position:fixed;bottom:12px;right:20px;font-size:15px;color:#6f79a0;z-index:30}
-.toast{position:fixed;top:90px;left:50%;transform:translateX(-50%);background:#ffd54a;color:#1a1f3a;padding:12px 26px;border-radius:14px;font-size:20px;font-weight:700;opacity:0;transition:.25s;z-index:200;max-width:90%;text-align:center}
+/* 底部固定遥控器操作说明条（取代右下角提示，始终可见） */
+.bottom-bar{position:fixed;left:0;right:0;bottom:0;height:46px;background:#151a35;border-top:1px solid #303a68;display:flex;align-items:center;justify-content:center;z-index:250;font-size:17px;color:#cfd5ef}
+.bottom-bar .k{display:inline-block;padding:2px 10px;margin:0 6px 0 18px;background:#262d55;border:1px solid #4a5694;border-radius:6px;color:#ffd54a;font-weight:700}
+.bottom-bar .k:first-child{margin-left:0}
+.bottom-bar .sep{margin:0 18px;color:#4a5694}
+.toast{position:fixed;top:88px;left:50%;transform:translateX(-50%);background:#ffd54a;color:#1a1f3a;padding:12px 26px;border-radius:14px;font-size:20px;font-weight:700;opacity:0;transition:.25s;z-index:200;max-width:90%;text-align:center}
 .toast.show{opacity:1}
 /* 更新弹窗（页面内自绘，兼容 WebView 与遥控器） */
-.upd-mask{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;z-index:300;padding:20px}
+.upd-mask{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.78);display:none;align-items:center;justify-content:center;z-index:300;padding:20px}
 .upd-mask.show{display:flex}
-.upd-box{background:#1a1f3a;border:2px solid #3a4680;border-radius:18px;padding:26px;max-width:520px;width:100%;color:#fff}
-.upd-box h3{font-size:24px;margin-bottom:12px;color:#ffd54a}
-.upd-box p{font-size:17px;line-height:1.6;color:#cfd5ef;margin-bottom:14px;word-break:break-all}
-.upd-btns{display:flex;margin-top:18px}
-.upd-btn{padding:10px 20px;margin-right:12px;font-size:17px;border:2px solid transparent;border-radius:10px;background:#262d55;color:#fff;cursor:pointer}
-.upd-btn.primary{background:#ffd54a;color:#1a1f3a;font-weight:800}
-.upd-btn.focus{border-color:#ffd54a;box-shadow:0 0 0 3px #ffd54a}
+.upd-box{background:#1a1f3a;border:3px solid #ffd54a;border-radius:18px;padding:28px;max-width:620px;width:100%;color:#fff}
+.upd-box h3{font-size:26px;margin-bottom:14px;color:#ffd54a}
+.upd-box p{font-size:18px;line-height:1.7;color:#e2e7ff;margin-bottom:16px;word-break:break-all;white-space:pre-wrap}
+.upd-btns{display:flex;margin-top:20px;flex-wrap:wrap}
+.upd-btn{padding:12px 24px;margin:0 14px 10px 0;font-size:19px;border:3px solid transparent;border-radius:12px;background:#262d55;color:#fff;cursor:pointer}
+.upd-btn.primary{background:#3a4680}
+.upd-btn.focus{background:#ffd54a;color:#1a1f3a;border-color:#ffd54a;font-weight:800;box-shadow:0 0 0 4px rgba(255,213,74,.3)}
 ::-webkit-scrollbar{width:8px}::-webkit-scrollbar-thumb{background:#3a4680;border-radius:8px}
 
 /* 平板 4 列 */
@@ -88,9 +100,12 @@ html,body{margin:0;padding:0;height:100%;background:#0d1020;color:#fff;font-fami
   .view{padding:14px 20px}
   .card{height:250px}
   .gcard{height:160px}
+  .player-ep{width:340px}
+  .bottom-bar{font-size:15px}
 }
 /* 手机自适应：2 列，紧凑布局，书名横排可读 */
 @media (max-width:699px){
+  .app{height:calc(100% - 36px)}
   .top{height:54px;flex:0 0 54px;padding:0 10px}
   .logo{font-size:16px;margin-right:8px}
   .tab{padding:6px 10px;margin-right:4px;font-size:15px;border-width:2px;border-radius:10px}
@@ -108,7 +123,7 @@ html,body{margin:0;padding:0;height:100%;background:#0d1020;color:#fff;font-fami
   .wxdot{font-size:11px;padding:1px 6px}
   .gcard{height:130px;margin:0 8px 12px 0;border-width:2px;font-size:15px}
   .gcard img,.gcard .gemoji{width:52px;height:52px;font-size:24px}
-  .player{padding:12px}
+  .player{padding:12px;bottom:36px}
   .player-head{margin-bottom:10px}
   .pbtn{padding:7px 12px;margin-right:8px;font-size:15px;border-width:2px}
   .player-title{font-size:17px}
@@ -116,7 +131,9 @@ html,body{margin:0;padding:0;height:100%;background:#0d1020;color:#fff;font-fami
   .player-media{margin-right:0;margin-bottom:10px;min-height:0}
   .player-ep{width:100%;flex:1}
   .ep{padding:10px 12px;font-size:16px;margin-bottom:8px;border-width:2px}
-  .hint{display:none}
+  .bottom-bar{height:36px;font-size:11px}
+  .bottom-bar .k{padding:1px 5px;margin:0 3px}
+  .bottom-bar .sep{margin:0 5px}
   .toast{top:64px;font-size:15px;padding:8px 16px}
 }
 /* 手机横屏 3 列 */
@@ -130,7 +147,7 @@ html,body{margin:0;padding:0;height:100%;background:#0d1020;color:#fff;font-fami
   <div class="top">
     <div class="logo" id="logo">布克AI</div>
     <div class="tabs" id="tabs"></div>
-    <div class="top-right"><span class="badge" id="verBadge" title="点击检查更新">v1.0.2</span><span id="clock"></span></div>
+    <div class="top-right"><span class="badge" id="verBadge" title="点击检查更新">v1.0.3</span><span id="clock"></span></div>
   </div>
   <div class="main">
     <div class="view active" id="view-books">
@@ -150,16 +167,21 @@ html,body{margin:0;padding:0;height:100%;background:#0d1020;color:#fff;font-fami
 <div class="player" id="player">
   <div class="player-head">
     <button class="pbtn" id="pBack">← 返回</button>
-    <span class="player-title" id="pTitle"></span>
     <button class="pbtn" id="pPlay">▶ 播放</button>
+    <span class="player-title" id="pTitle"></span>
   </div>
   <div class="player-body">
     <div class="player-media" id="pMedia"></div>
     <div class="player-ep" id="pEps"></div>
   </div>
-  <div class="audio-bar" id="pAudioBar" style="display:none"><span id="pStatus">准备播放</span></div>
 </div>
-<div class="hint">遥控器：方向键移动 · 确认键打开 · 返回键退出</div>
+<div class="bottom-bar">
+  <span class="k">方向键</span><span>移动光标 / 操作页面内容</span>
+  <span class="sep">|</span>
+  <span class="k">确认键</span><span>打开 / 选择 / 确认</span>
+  <span class="sep">|</span>
+  <span class="k">返回键</span><span>返回 / 退出</span>
+</div>
 <div class="toast" id="toast"></div>
 <div class="upd-mask" id="updMask"><div class="upd-box">
   <h3 id="updTitle">检查更新</h3>

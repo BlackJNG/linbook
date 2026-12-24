@@ -462,333 +462,236 @@
         </div>
     </div>
 
-    <script>
-        // 音效管理 (Base64 WAV)
-        const AudioMgr = {
-            // 极短的音效 Base64
-            sndClick: "data:audio/wav;base64,UklGRl9vT19XQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YU", // Placeholder, will use AudioContext for better quality/size ratio
-            
-            ctx: null,
-
-            init: function() {
-                window.AudioContext = window.AudioContext || window.webkitAudioContext;
-                this.ctx = new AudioContext();
-            },
-
-            playTone: function(freq, type, duration) {
-                if (!this.ctx) this.init();
-                const osc = this.ctx.createOscillator();
-                const gain = this.ctx.createGain();
-                osc.type = type;
-                osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
-                gain.gain.setValueAtTime(0.1, this.ctx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + duration);
-                osc.connect(gain);
-                gain.connect(this.ctx.destination);
-                osc.start();
-                osc.stop(this.ctx.currentTime + duration);
-            },
-
-            playClick: function() {
-                // 短促的高频音
-                this.playTone(800, 'sine', 0.1);
-            },
-
-            playError: function() {
-                // 错误音效: 不和谐的低音
-                if (!this.ctx) this.init();
-                const osc = this.ctx.createOscillator();
-                const gain = this.ctx.createGain();
-                osc.type = 'sawtooth';
-                osc.frequency.setValueAtTime(150, this.ctx.currentTime);
-                osc.frequency.linearRampToValueAtTime(100, this.ctx.currentTime + 0.3);
-                gain.gain.setValueAtTime(0.2, this.ctx.currentTime);
-                gain.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 0.3);
-                osc.connect(gain);
-                gain.connect(this.ctx.destination);
-                osc.start();
-                osc.stop(this.ctx.currentTime + 0.3);
-            },
-
-            playSuccess: function() {
-                // 成功音效: 上行琶音
-                setTimeout(() => this.playTone(600, 'sine', 0.1), 0);
-                setTimeout(() => this.playTone(800, 'sine', 0.1), 100);
-                setTimeout(() => this.playTone(1200, 'sine', 0.2), 200);
-            }
-        };
-
-        // 游戏逻辑
-        const game = {
-            round: 1,
-            score: 0,
-            lives: 10,
-            highScore: localStorage.getItem('spatial_high_score') || 0,
-            gridSize: 2,
-            targetPattern: [], // Set of indices
-            currentSelection: new Set(),
-            isProcessing: false,
-            colors: ['#e74c3c', '#3498db', '#f1c40f', '#9b59b6', '#2ecc71', '#e67e22', '#1abc9c', '#e91e63'],
-            currentColor: '',
-            
-            // 当前关卡变换参数
-            rotation: 0, 
-            isMirrored: false,
-
-            init: function() {
-                this.round = 1;
-                this.score = 0;
-                this.lives = 10;
-                this.updateUI();
-                document.getElementById('gameOverModal').classList.remove('visible');
-                this.startLevel();
-            },
-
-            updateUI: function() {
-                document.getElementById('roundDisplay').innerText = `第 ${this.round} 轮`;
-                document.getElementById('scoreDisplay').innerText = this.score;
-                
-                // 渲染红心
-                const heartsContainer = document.getElementById('heartsContainer');
-                heartsContainer.innerHTML = '';
-                for (let i = 0; i < 10; i++) {
-                    const heart = document.createElement('span');
-                    heart.className = `heart ${i < this.lives ? '' : 'lost'}`;
-                    heart.innerText = '❤️';
-                    heartsContainer.appendChild(heart);
-                }
-            },
-
-            getDifficulty: function() {
-                // 难度曲线逻辑
-                if (this.round <= 4) return { size: 2, rotate: false, mirror: false, pts: 1 };
-                if (this.round <= 7) return { size: 3, rotate: true, mirror: false, pts: 2 };
-                if (this.round <= 9) return { size: 4, rotate: true, mirror: false, pts: 3 };
-                return { size: 5, rotate: true, mirror: true, pts: 4 }; // 10+ 轮
-            },
-
-            startLevel: function() {
-                this.isProcessing = false;
-                this.currentSelection.clear();
-                const config = this.getDifficulty();
-                this.gridSize = config.size;
-                
-                // 随机颜色
-                this.currentColor = this.colors[(this.round - 1) % this.colors.length];
-
-                // 设定变换
-                // 目标图形始终是"正"的 (逻辑上)。玩家的操作面板旋转。
-                // 玩家需要将在"正"的视图中看到的图案，映射到"旋转/镜像"的面板上。
-                
-                // 随机旋转角度 (0, 90, 180, 270)
-                this.rotation = config.rotate ? Math.floor(Math.random() * 4) * 90 : 0;
-                // 随机镜像 (左右翻转)
-                this.isMirrored = config.mirror ? Math.random() > 0.5 : false;
-
-                // 生成目标图案
-                // 规则：锚点(0)必须存在，除此之外随机选几个点
-                const totalCells = this.gridSize * this.gridSize;
-                const numTargets = Math.floor(Math.random() * (totalCells / 2)) + 1; // 至少1个额外点
-                const pattern = new Set([0]); // 0总是锚点
-                
-                while (pattern.size < numTargets + 1) { // +1 是因为锚点
-                    pattern.add(Math.floor(Math.random() * totalCells));
-                }
-                this.targetPattern = Array.from(pattern);
-
-                this.render();
-                this.updateToast();
-            },
-
-            updateToast: function() {
-                const msg = document.getElementById('msgToast');
-                if(this.round >= 10) msg.innerText = "警告：镜像反转模式！";
-                else if(this.round >= 5) msg.innerText = "注意：视角已旋转";
-                else msg.innerText = "观察左上角目标，还原图形";
-            },
-
-            render: function() {
-                const targetGrid = document.getElementById('targetGrid');
-                const playGrid = document.getElementById('playGrid');
-                
-                // 重置样式
-                playGrid.style.transition = 'none'; // 瞬间重置位置，避免动画乱飞
-                playGrid.classList.remove('shake', 'shake-mirror');
-                document.getElementById('successOverlay').classList.remove('show');
-
-                // 设置 Grid 布局
-                const templateStyle = `repeat(${this.gridSize}, 1fr)`;
-                targetGrid.style.gridTemplateColumns = templateStyle;
-                targetGrid.style.gridTemplateRows = templateStyle;
-                playGrid.style.gridTemplateColumns = templateStyle;
-                playGrid.style.gridTemplateRows = templateStyle;
-
-                // 渲染目标网格 (始终 0 旋转，无镜像，作为基准)
-                targetGrid.innerHTML = '';
-                for (let i = 0; i < this.gridSize * this.gridSize; i++) {
-                    const cell = document.createElement('div');
-                    cell.className = 'cell';
-                    if (i === 0) cell.classList.add('anchor');
-                    else if (this.targetPattern.includes(i)) {
-                        cell.style.backgroundColor = this.currentColor;
-                        cell.classList.add('active'); // 标记为有色
-                    }
-                    targetGrid.appendChild(cell);
-                }
-
-                // 渲染操作网格
-                playGrid.innerHTML = '';
-                // 应用旋转和镜像到 Grid 容器
-                // CSS 变量传递旋转角度用于 Shake 动画保持方向
-                playGrid.style.setProperty('--current-rot', `${this.rotation}deg`);
-                
-                // 为了让动画生效，先强制回流再设置 transform
-                setTimeout(() => {
-                    playGrid.style.transition = 'transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1)';
-                    let transformStr = `rotate(${this.rotation}deg)`;
-                    if (this.isMirrored) transformStr += ` scaleX(-1)`;
-                    playGrid.style.transform = transformStr;
-                }, 10);
-
-                for (let i = 0; i < this.gridSize * this.gridSize; i++) {
-                    const cell = document.createElement('div');
-                    cell.className = 'cell';
-                    cell.dataset.index = i; // 逻辑索引
-                    
-                    if (i === 0) {
-                        cell.classList.add('anchor');
-                    } else {
-                        // 绑定点击事件
-                        cell.onclick = (e) => this.handleCellClick(i, cell);
-                    }
-                    playGrid.appendChild(cell);
-                }
-            },
-
-            handleCellClick: function(index, cellElement) {
-                if (this.isProcessing) return;
-
-                // 逻辑核心：
-                // 这里的 index 是逻辑索引（无论视觉怎么转，DOM顺序不变）。
-                // 目标图案也是基于逻辑索引。
-                // 只要 index 存在于 targetPattern 中，就是正确的。
-
-                if (this.currentSelection.has(index)) {
-                    // 已选中 -> 取消选中
-                    this.currentSelection.delete(index);
-                    cellElement.classList.remove('selected');
-                    cellElement.style.backgroundColor = '';
-                    AudioMgr.playClick();
-                } else {
-                    // 未选中 -> 检查是否是目标之一
-                    // 规则：这是一种"扫雷"式的严厉判定。
-                    // 只要点错了（点了不在目标里的块），就扣血。
-                    // 只有点了正确的，才变色。
-                    
-                    if (this.targetPattern.includes(index)) {
-                        // 正确
-                        this.currentSelection.add(index);
-                        cellElement.classList.add('selected');
-                        cellElement.style.backgroundColor = this.currentColor;
-                        cellElement.style.boxShadow = `0 0 15px ${this.currentColor}`;
-                        AudioMgr.playClick();
-                        this.checkWin();
-                    } else {
-                        // 错误！
-                        this.handleError(cellElement);
-                    }
-                }
-            },
-
-            handleError: function(cellElement) {
-                // 扣血
-                this.lives--;
-                this.updateUI();
-                AudioMgr.playError();
-
-                // 视觉反馈
-                cellElement.classList.add('error-flash');
-                const playGrid = document.getElementById('playGrid');
-                
-                // 移除旧动画类以重接触发
-                playGrid.classList.remove('shake', 'shake-mirror');
-                void playGrid.offsetWidth; // 触发回流
-                
-                if (this.isMirrored) {
-                    playGrid.classList.add('shake-mirror');
-                } else {
-                    playGrid.classList.add('shake');
-                }
-
-                setTimeout(() => {
-                    cellElement.classList.remove('error-flash');
-                }, 500);
-
-                if (this.lives <= 0) {
-                    this.gameOver();
-                }
-            },
-
-            checkWin: function() {
-                // 检查是否所有目标都已选中
-                // 目标中包含0(锚点)，锚点不需要手动选中，所以我们只检查玩家需要选的部分
-                // 玩家需要选的数量 = targetPattern.length - 1
-                
-                // 另一种逻辑：直接对比集合。锚点默认算"选中"吗？
-                // 简单点：currentSelection 存储玩家点击的。
-                // targetPattern 包含锚点。
-                // 只要 (currentSelection.size === targetPattern.length - 1) 且没有错的(handleError保证了这一点)
-                
-                if (this.currentSelection.size === this.targetPattern.length - 1) {
-                    this.handleSuccess();
-                }
-            },
-
-            handleSuccess: function() {
-                this.isProcessing = true;
-                AudioMgr.playSuccess();
-                
-                // 显示 √ 动画
-                document.getElementById('successOverlay').classList.add('show');
-                
-                // 计算得分
-                const difficulty = this.getDifficulty();
-                this.score += difficulty.pts;
-                if (this.score > this.highScore) {
-                    this.highScore = this.score;
-                    localStorage.setItem('spatial_high_score', this.highScore);
-                }
-                this.updateUI();
-
-                // 延迟进入下一轮
-                setTimeout(() => {
-                    this.round++;
-                    this.startLevel();
-                }, 1200);
-            },
-
-            gameOver: function() {
-                this.isProcessing = true;
-                document.getElementById('finalScore').innerText = this.score;
-                document.getElementById('gameOverModal').classList.add('visible');
-            }
-        };
-
-        // 初始化
-        window.onload = function() {
-            // 解锁 AudioContext (移动端需要用户交互)
-            document.body.addEventListener('touchstart', function() {
-                if (AudioMgr.ctx && AudioMgr.ctx.state === 'suspended') {
-                    AudioMgr.ctx.resume();
-                }
-            }, { once: true });
-            document.body.addEventListener('click', function() {
-                if (!AudioMgr.ctx) AudioMgr.init();
-            }, { once: true });
-
-            game.init();
-        };
-
-    </script>
+    <script>const AudioMgr = {
+  // 极短的音效 Base64
+  sndClick: "data:audio/wav;base64,UklGRl9vT19XQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YU",
+  // Placeholder, will use AudioContext for better quality/size ratio
+  ctx: null,
+  init: function() {
+    window.AudioContext = window.AudioContext || window.webkitAudioContext;
+    this.ctx = new AudioContext();
+  },
+  playTone: function(freq, type, duration) {
+    if (!this.ctx) this.init();
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+    gain.gain.setValueAtTime(0.1, this.ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start();
+    osc.stop(this.ctx.currentTime + duration);
+  },
+  playClick: function() {
+    this.playTone(800, "sine", 0.1);
+  },
+  playError: function() {
+    if (!this.ctx) this.init();
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(150, this.ctx.currentTime);
+    osc.frequency.linearRampToValueAtTime(100, this.ctx.currentTime + 0.3);
+    gain.gain.setValueAtTime(0.2, this.ctx.currentTime);
+    gain.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 0.3);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start();
+    osc.stop(this.ctx.currentTime + 0.3);
+  },
+  playSuccess: function() {
+    setTimeout(() => this.playTone(600, "sine", 0.1), 0);
+    setTimeout(() => this.playTone(800, "sine", 0.1), 100);
+    setTimeout(() => this.playTone(1200, "sine", 0.2), 200);
+  }
+};
+const game = {
+  round: 1,
+  score: 0,
+  lives: 10,
+  highScore: localStorage.getItem("spatial_high_score") || 0,
+  gridSize: 2,
+  targetPattern: [],
+  // Set of indices
+  currentSelection: /* @__PURE__ */ new Set(),
+  isProcessing: false,
+  colors: ["#e74c3c", "#3498db", "#f1c40f", "#9b59b6", "#2ecc71", "#e67e22", "#1abc9c", "#e91e63"],
+  currentColor: "",
+  // 当前关卡变换参数
+  rotation: 0,
+  isMirrored: false,
+  init: function() {
+    this.round = 1;
+    this.score = 0;
+    this.lives = 10;
+    this.updateUI();
+    document.getElementById("gameOverModal").classList.remove("visible");
+    this.startLevel();
+  },
+  updateUI: function() {
+    document.getElementById("roundDisplay").innerText = `\u7B2C ${this.round} \u8F6E`;
+    document.getElementById("scoreDisplay").innerText = this.score;
+    const heartsContainer = document.getElementById("heartsContainer");
+    heartsContainer.innerHTML = "";
+    for (let i = 0; i < 10; i++) {
+      const heart = document.createElement("span");
+      heart.className = `heart ${i < this.lives ? "" : "lost"}`;
+      heart.innerText = "\u2764\uFE0F";
+      heartsContainer.appendChild(heart);
+    }
+  },
+  getDifficulty: function() {
+    if (this.round <= 4) return { size: 2, rotate: false, mirror: false, pts: 1 };
+    if (this.round <= 7) return { size: 3, rotate: true, mirror: false, pts: 2 };
+    if (this.round <= 9) return { size: 4, rotate: true, mirror: false, pts: 3 };
+    return { size: 5, rotate: true, mirror: true, pts: 4 };
+  },
+  startLevel: function() {
+    this.isProcessing = false;
+    this.currentSelection.clear();
+    const config = this.getDifficulty();
+    this.gridSize = config.size;
+    this.currentColor = this.colors[(this.round - 1) % this.colors.length];
+    this.rotation = config.rotate ? Math.floor(Math.random() * 4) * 90 : 0;
+    this.isMirrored = config.mirror ? Math.random() > 0.5 : false;
+    const totalCells = this.gridSize * this.gridSize;
+    const numTargets = Math.floor(Math.random() * (totalCells / 2)) + 1;
+    const pattern = /* @__PURE__ */ new Set([0]);
+    while (pattern.size < numTargets + 1) {
+      pattern.add(Math.floor(Math.random() * totalCells));
+    }
+    this.targetPattern = Array.from(pattern);
+    this.render();
+    this.updateToast();
+  },
+  updateToast: function() {
+    const msg = document.getElementById("msgToast");
+    if (this.round >= 10) msg.innerText = "\u8B66\u544A\uFF1A\u955C\u50CF\u53CD\u8F6C\u6A21\u5F0F\uFF01";
+    else if (this.round >= 5) msg.innerText = "\u6CE8\u610F\uFF1A\u89C6\u89D2\u5DF2\u65CB\u8F6C";
+    else msg.innerText = "\u89C2\u5BDF\u5DE6\u4E0A\u89D2\u76EE\u6807\uFF0C\u8FD8\u539F\u56FE\u5F62";
+  },
+  render: function() {
+    const targetGrid = document.getElementById("targetGrid");
+    const playGrid = document.getElementById("playGrid");
+    playGrid.style.transition = "none";
+    playGrid.classList.remove("shake", "shake-mirror");
+    document.getElementById("successOverlay").classList.remove("show");
+    const templateStyle = `repeat(${this.gridSize}, 1fr)`;
+    targetGrid.style.gridTemplateColumns = templateStyle;
+    targetGrid.style.gridTemplateRows = templateStyle;
+    playGrid.style.gridTemplateColumns = templateStyle;
+    playGrid.style.gridTemplateRows = templateStyle;
+    targetGrid.innerHTML = "";
+    for (let i = 0; i < this.gridSize * this.gridSize; i++) {
+      const cell = document.createElement("div");
+      cell.className = "cell";
+      if (i === 0) cell.classList.add("anchor");
+      else if (this.targetPattern.includes(i)) {
+        cell.style.backgroundColor = this.currentColor;
+        cell.classList.add("active");
+      }
+      targetGrid.appendChild(cell);
+    }
+    playGrid.innerHTML = "";
+    playGrid.style.setProperty("--current-rot", `${this.rotation}deg`);
+    setTimeout(() => {
+      playGrid.style.transition = "transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1)";
+      let transformStr = `rotate(${this.rotation}deg)`;
+      if (this.isMirrored) transformStr += ` scaleX(-1)`;
+      playGrid.style.transform = transformStr;
+    }, 10);
+    for (let i = 0; i < this.gridSize * this.gridSize; i++) {
+      const cell = document.createElement("div");
+      cell.className = "cell";
+      cell.dataset.index = i;
+      if (i === 0) {
+        cell.classList.add("anchor");
+      } else {
+        cell.onclick = (e) => this.handleCellClick(i, cell);
+      }
+      playGrid.appendChild(cell);
+    }
+  },
+  handleCellClick: function(index, cellElement) {
+    if (this.isProcessing) return;
+    if (this.currentSelection.has(index)) {
+      this.currentSelection.delete(index);
+      cellElement.classList.remove("selected");
+      cellElement.style.backgroundColor = "";
+      AudioMgr.playClick();
+    } else {
+      if (this.targetPattern.includes(index)) {
+        this.currentSelection.add(index);
+        cellElement.classList.add("selected");
+        cellElement.style.backgroundColor = this.currentColor;
+        cellElement.style.boxShadow = `0 0 15px ${this.currentColor}`;
+        AudioMgr.playClick();
+        this.checkWin();
+      } else {
+        this.handleError(cellElement);
+      }
+    }
+  },
+  handleError: function(cellElement) {
+    this.lives--;
+    this.updateUI();
+    AudioMgr.playError();
+    cellElement.classList.add("error-flash");
+    const playGrid = document.getElementById("playGrid");
+    playGrid.classList.remove("shake", "shake-mirror");
+    void playGrid.offsetWidth;
+    if (this.isMirrored) {
+      playGrid.classList.add("shake-mirror");
+    } else {
+      playGrid.classList.add("shake");
+    }
+    setTimeout(() => {
+      cellElement.classList.remove("error-flash");
+    }, 500);
+    if (this.lives <= 0) {
+      this.gameOver();
+    }
+  },
+  checkWin: function() {
+    if (this.currentSelection.size === this.targetPattern.length - 1) {
+      this.handleSuccess();
+    }
+  },
+  handleSuccess: function() {
+    this.isProcessing = true;
+    AudioMgr.playSuccess();
+    document.getElementById("successOverlay").classList.add("show");
+    const difficulty = this.getDifficulty();
+    this.score += difficulty.pts;
+    if (this.score > this.highScore) {
+      this.highScore = this.score;
+      localStorage.setItem("spatial_high_score", this.highScore);
+    }
+    this.updateUI();
+    setTimeout(() => {
+      this.round++;
+      this.startLevel();
+    }, 1200);
+  },
+  gameOver: function() {
+    this.isProcessing = true;
+    document.getElementById("finalScore").innerText = this.score;
+    document.getElementById("gameOverModal").classList.add("visible");
+  }
+};
+window.onload = function() {
+  document.body.addEventListener("touchstart", function() {
+    if (AudioMgr.ctx && AudioMgr.ctx.state === "suspended") {
+      AudioMgr.ctx.resume();
+    }
+  }, { once: true });
+  document.body.addEventListener("click", function() {
+    if (!AudioMgr.ctx) AudioMgr.init();
+  }, { once: true });
+  game.init();
+};
+</script>
 <script src="../tv-remote.js"></script></body>
 </html>

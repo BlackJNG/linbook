@@ -615,483 +615,405 @@
     </div>
 </div>
 
-<script>
-    // 音效 (Base64)
-    // 简短的点击音效
-    var soundClick = new Audio("data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAEA"); // 占位，实际用下方的生成逻辑或静音
-    // 胜利音效 (简单的上行音阶)
-    var soundWin = new Audio("data:audio/wav;base64,UklGRjIAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YRAAAACAgICAgICAgICAgICAgIA="); // 极简占位
-    // 失败音效
-    var soundFail = new Audio("data:audio/wav;base64,UklGRjIAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YRAAAACAgICAgICAgICAgICAgIA="); 
-
-    // 生成简单的Beep音效函数 (为了更好的体验，使用AudioContext生成，但为了符合单文件要求，这里使用简单的AudioContext封装)
-    var AudioContextCtor = window.AudioContext || window.webkitAudioContext;
-    var audioCtx = AudioContextCtor ? new AudioContextCtor() : null;
-
-    function playTone(freq, duration, type) {
-        if (!type) {
-            type = 'sine';
-        }
-        if (!audioCtx) return;
-        if (audioCtx.state === 'suspended') {
-            audioCtx.resume();
-        }
-        var osc = audioCtx.createOscillator();
-        var gain = audioCtx.createGain();
-        osc.type = type;
-        osc.frequency.value = freq;
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + duration);
-        osc.stop(audioCtx.currentTime + duration);
+<script>var soundClick = new Audio("data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAEA");
+var soundWin = new Audio("data:audio/wav;base64,UklGRjIAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YRAAAACAgICAgICAgICAgICAgIA=");
+var soundFail = new Audio("data:audio/wav;base64,UklGRjIAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YRAAAACAgICAgICAgICAgICAgIA=");
+var AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+var audioCtx = AudioContextCtor ? new AudioContextCtor() : null;
+function playTone(freq, duration, type) {
+  if (!type) {
+    type = "sine";
+  }
+  if (!audioCtx) return;
+  if (audioCtx.state === "suspended") {
+    audioCtx.resume();
+  }
+  var osc = audioCtx.createOscillator();
+  var gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.value = freq;
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  gain.gain.exponentialRampToValueAtTime(1e-5, audioCtx.currentTime + duration);
+  osc.stop(audioCtx.currentTime + duration);
+}
+function playClickSound() {
+  playTone(600, 0.1, "square");
+}
+function playWinSound() {
+  setTimeout(function() {
+    playTone(523.25, 0.1);
+  }, 0);
+  setTimeout(function() {
+    playTone(659.25, 0.1);
+  }, 100);
+  setTimeout(function() {
+    playTone(783.99, 0.2);
+  }, 200);
+}
+function playFailSound() {
+  setTimeout(function() {
+    playTone(400, 0.2);
+  }, 0);
+  setTimeout(function() {
+    playTone(300, 0.4);
+  }, 200);
+}
+var boardState = ["", "", "", "", "", "", "", "", ""];
+var gameActive = false;
+var userSymbol = "X";
+var aiSymbol = "O";
+var currentPlayer = "X";
+var isUserTurn = false;
+var statusDisplay = document.getElementById("status-bar");
+var cells = document.querySelectorAll(".cell");
+var successOverlay = document.getElementById("success-overlay");
+var boardWrap = document.querySelector(".board-wrap");
+var gameContainer = document.getElementById("game-container");
+var winningConditions = [
+  [0, 1, 2],
+  [3, 4, 5],
+  [6, 7, 8],
+  // 横向
+  [0, 3, 6],
+  [1, 4, 7],
+  [2, 5, 8],
+  // 纵向
+  [0, 4, 8],
+  [2, 4, 6]
+  // 对角线
+];
+function removeClassCompat(element, className) {
+  if (!element || !className) return;
+  if (element.classList) {
+    element.classList.remove(className);
+    return;
+  }
+  element.className = element.className.replace(new RegExp("(^|\\s)" + className + "(?:\\s|$)", "g"), " ").replace(/\s+/g, " ").replace(/^\s+|\s+$/g, "");
+}
+function addClassCompat(element, className) {
+  if (!element || !className) return;
+  if (element.classList) {
+    element.classList.add(className);
+    return;
+  }
+  if ((" " + element.className + " ").indexOf(" " + className + " ") === -1) {
+    element.className = (element.className ? element.className + " " : "") + className;
+  }
+}
+function hasClassCompat(element, className) {
+  if (!element || !className) return false;
+  if (element.classList) {
+    return element.classList.contains(className);
+  }
+  return (" " + element.className + " ").indexOf(" " + className + " ") !== -1;
+}
+function getViewportMetrics() {
+  var rawWidth = window.innerWidth || document.documentElement.clientWidth || document.body.clientWidth || 0;
+  var rawHeight = window.innerHeight || document.documentElement.clientHeight || document.body.clientHeight || 0;
+  var screenWidth = window.screen && window.screen.width ? window.screen.width : rawWidth;
+  var screenHeight = window.screen && window.screen.height ? window.screen.height : rawHeight;
+  var rawShort = rawWidth < rawHeight ? rawWidth : rawHeight;
+  var screenShort = screenWidth < screenHeight ? screenWidth : screenHeight;
+  var width = rawWidth;
+  var height = rawHeight;
+  if (screenShort && rawShort > screenShort + 64) {
+    if (screenWidth < screenHeight) {
+      width = screenWidth;
+      height = rawHeight;
+    } else {
+      width = rawWidth;
+      height = screenHeight;
     }
-
-    function playClickSound() {
-        playTone(600, 0.1, 'square');
+  }
+  if (rawWidth > screenWidth + 120 && screenWidth >= 480) {
+    width = screenWidth;
+  }
+  if (rawHeight > screenHeight + 160 && screenHeight >= 480) {
+    height = screenHeight;
+  }
+  var shortSide = width < height ? width : height;
+  var longSide = width > height ? width : height;
+  return {
+    width,
+    height,
+    shortSide,
+    longSide,
+    isLandscape: width > height
+  };
+}
+function supportsModernLayout() {
+  return !!(window.CSS && CSS.supports && CSS.supports("display", "grid") && CSS.supports("width", "min(100%, 400px)"));
+}
+function isLegacyWebView(metrics) {
+  var ua = navigator.userAgent || "";
+  var legacyAndroid = /Android\s(?:4|5|6|7)\./i.test(ua);
+  var oldChrome = /Chrome\/(?:3\d|4\d|5\d|6\d)\./i.test(ua);
+  var weakViewport = metrics && metrics.width && metrics.height && metrics.width >= 960 && metrics.height >= 960;
+  return legacyAndroid || oldChrome || !supportsModernLayout() || !!weakViewport;
+}
+function applyViewportClasses() {
+  var body = document.body;
+  if (!body) return null;
+  var metrics = getViewportMetrics();
+  var shortSide = metrics.shortSide;
+  var longSide = metrics.longSide;
+  var isLandscape = metrics.isLandscape;
+  var compactPortrait = !isLandscape && shortSide >= 560 && shortSide <= 920 && longSide >= 900;
+  var compactLandscape = isLandscape && shortSide >= 500 && shortSide <= 900 && longSide >= 780;
+  var legacy = isLegacyWebView(metrics);
+  removeClassCompat(body, "compact-pad-portrait");
+  removeClassCompat(body, "compact-pad-landscape");
+  removeClassCompat(body, "legacy-webview");
+  if (compactPortrait) {
+    addClassCompat(body, "compact-pad-portrait");
+  }
+  if (compactLandscape) {
+    addClassCompat(body, "compact-pad-landscape");
+  }
+  if (legacy) {
+    addClassCompat(body, "legacy-webview");
+    if (!isLandscape && shortSide >= 500 && longSide >= 860) {
+      addClassCompat(body, "compact-pad-portrait");
     }
-
-    function playWinSound() {
-        // 成功音效：上行琶音
-        setTimeout(function () { playTone(523.25, 0.1); }, 0);
-        setTimeout(function () { playTone(659.25, 0.1); }, 100);
-        setTimeout(function () { playTone(783.99, 0.2); }, 200);
+    if (isLandscape && shortSide >= 420 && longSide >= 760) {
+      addClassCompat(body, "compact-pad-landscape");
     }
-
-    function playFailSound() {
-        // 失败音效：下行
-        setTimeout(function () { playTone(400, 0.2); }, 0);
-        setTimeout(function () { playTone(300, 0.4); }, 200);
+  }
+  return metrics;
+}
+function syncBoardWrapSize() {
+  if (!boardWrap || !gameContainer) return;
+  var metrics = applyViewportClasses() || getViewportMetrics();
+  var viewportWidth = metrics.width;
+  var viewportHeight = metrics.height;
+  var isLandscape = metrics.isLandscape;
+  var boardWidth = 0;
+  var containerWidth = 0;
+  var maxBoardByHeight = Math.floor(viewportHeight * (isLandscape ? 0.76 : 0.6));
+  if (hasClassCompat(document.body, "compact-pad-portrait")) {
+    containerWidth = Math.min(Math.floor(viewportWidth * 0.94), 760);
+    boardWidth = Math.min(Math.floor(viewportWidth * 0.88), maxBoardByHeight, 660);
+  } else if (hasClassCompat(document.body, "compact-pad-landscape")) {
+    containerWidth = Math.min(Math.floor(viewportWidth * 0.94), 980);
+    boardWidth = Math.min(Math.floor(viewportWidth * 0.52), Math.floor(viewportHeight * 0.78), 500);
+  } else if (isLandscape && viewportHeight <= 540) {
+    containerWidth = Math.min(Math.floor(viewportWidth * 0.96), 920);
+    boardWidth = Math.min(Math.floor(viewportWidth * 0.54), Math.floor(viewportHeight * 0.72), 300);
+  } else if (!isLandscape && viewportWidth <= 420) {
+    containerWidth = Math.min(Math.floor(viewportWidth * 0.94), 460);
+    boardWidth = Math.min(Math.floor(viewportWidth * 0.88), 390);
+  } else if (!isLandscape && viewportWidth < 600) {
+    containerWidth = Math.min(Math.floor(viewportWidth * 0.94), 520);
+    boardWidth = Math.min(Math.floor(viewportWidth * 0.86), 440);
+  } else if (!isLandscape) {
+    containerWidth = Math.min(Math.floor(viewportWidth * 0.92), 640);
+    boardWidth = Math.min(Math.floor(viewportWidth * 0.82), maxBoardByHeight, 540);
+  } else {
+    containerWidth = Math.min(Math.floor(viewportWidth * 0.94), 980);
+    boardWidth = Math.min(Math.floor(viewportWidth * 0.52), Math.floor(viewportHeight * 0.78), 560);
+  }
+  if (hasClassCompat(document.body, "legacy-webview") && !isLandscape) {
+    containerWidth = Math.min(Math.floor(viewportWidth * 0.96), Math.max(containerWidth, 720));
+    boardWidth = Math.min(Math.floor(viewportWidth * 0.9), Math.max(boardWidth, 520), maxBoardByHeight);
+  }
+  if (boardWidth < 260) {
+    boardWidth = Math.max(260, Math.min(viewportWidth - 32, 320));
+  }
+  if (containerWidth < boardWidth) {
+    containerWidth = boardWidth;
+  }
+  gameContainer.style.width = containerWidth + "px";
+  gameContainer.style.maxWidth = containerWidth + "px";
+  boardWrap.style.width = boardWidth + "px";
+  boardWrap.style.maxWidth = boardWidth + "px";
+  boardWrap.style.height = boardWidth + "px";
+}
+function hasEmptyCell() {
+  for (var i2 = 0; i2 < boardState.length; i2++) {
+    if (boardState[i2] === "") return true;
+  }
+  return false;
+}
+function resetCells() {
+  for (var i2 = 0; i2 < cells.length; i2++) {
+    cells[i2].textContent = "";
+    removeClassCompat(cells[i2], "x");
+    removeClassCompat(cells[i2], "o");
+    removeClassCompat(cells[i2], "win");
+    cells[i2].style.pointerEvents = "auto";
+  }
+}
+function getAvailableMoves() {
+  var available = [];
+  for (var i2 = 0; i2 < boardState.length; i2++) {
+    if (boardState[i2] === "") {
+      available.push(i2);
     }
-
-    // 游戏状态
-    var boardState = ['', '', '', '', '', '', '', '', ''];
-    var gameActive = false;
-    var userSymbol = 'X';
-    var aiSymbol = 'O';
-    var currentPlayer = 'X'; // X 总是先手
-    var isUserTurn = false; // 是否轮到用户操作
-
-    var statusDisplay = document.getElementById('status-bar');
-    var cells = document.querySelectorAll('.cell');
-    var successOverlay = document.getElementById('success-overlay');
-    var boardWrap = document.querySelector('.board-wrap');
-    var gameContainer = document.getElementById('game-container');
-
-    var winningConditions = [
-        [0, 1, 2], [3, 4, 5], [6, 7, 8], // 横向
-        [0, 3, 6], [1, 4, 7], [2, 5, 8], // 纵向
-        [0, 4, 8], [2, 4, 6]             // 对角线
-    ];
-
-    function removeClassCompat(element, className) {
-        if (!element || !className) return;
-        if (element.classList) {
-            element.classList.remove(className);
-            return;
-        }
-        element.className = element.className.replace(new RegExp('(^|\\s)' + className + '(?:\\s|$)', 'g'), ' ').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+  }
+  return available;
+}
+window.addEventListener("message", function(event) {
+  if (event.data.type === "SEND_JSON_DATA") {
+    startApp(event.data.payload);
+  }
+});
+window.parent.postMessage({ type: "GET_JSON_DATA" }, "*");
+window.addEventListener("resize", syncBoardWrapSize);
+window.addEventListener("orientationchange", function() {
+  setTimeout(syncBoardWrapSize, 120);
+});
+function startApp(payload) {
+  initGame();
+}
+function initGame() {
+  boardState = ["", "", "", "", "", "", "", "", ""];
+  gameActive = true;
+  successOverlay.classList.remove("show");
+  syncBoardWrapSize();
+  resetCells();
+  var random = Math.random();
+  if (random < 0.5) {
+    userSymbol = "X";
+    aiSymbol = "O";
+    statusDisplay.textContent = "\u4F60\u662F 'X' (\u7EA2\u8272)\u3002\u4F60\u5148\u624B\u3002";
+    isUserTurn = true;
+    currentPlayer = "X";
+  } else {
+    userSymbol = "O";
+    aiSymbol = "X";
+    statusDisplay.textContent = "\u4F60\u662F 'O' (\u7EFF\u8272)\u3002\u5BF9\u624B\u5148\u624B\u3002";
+    isUserTurn = false;
+    currentPlayer = "X";
+    setTimeout(aiMove, 800);
+  }
+}
+function handleCellClick(clickedCellEvent) {
+  var clickedCell = clickedCellEvent.target;
+  var clickedCellIndex = parseInt(clickedCell.getAttribute("data-index"), 10);
+  if (boardState[clickedCellIndex] !== "" || !gameActive || !isUserTurn) {
+    return;
+  }
+  handleCellPlayed(clickedCell, clickedCellIndex, userSymbol);
+  if (handleResultValidation()) {
+    currentPlayer = aiSymbol;
+    isUserTurn = false;
+    statusDisplay.textContent = "\u5BF9\u624B\u601D\u8003\u4E2D...";
+    setTimeout(aiMove, 600);
+  }
+}
+function handleCellPlayed(clickedCell, clickedCellIndex, symbol) {
+  boardState[clickedCellIndex] = symbol;
+  clickedCell.textContent = symbol;
+  clickedCell.classList.add(symbol.toLowerCase());
+  playClickSound();
+}
+function aiMove() {
+  if (!gameActive) return;
+  var moveIndex = -1;
+  moveIndex = findBestMove(aiSymbol);
+  if (moveIndex === -1) {
+    moveIndex = findBestMove(userSymbol);
+  }
+  if (moveIndex === -1 && boardState[4] === "") {
+    moveIndex = 4;
+  }
+  if (moveIndex === -1) {
+    var available = getAvailableMoves();
+    if (available.length > 0) {
+      moveIndex = available[Math.floor(Math.random() * available.length)];
     }
-
-    function addClassCompat(element, className) {
-        if (!element || !className) return;
-        if (element.classList) {
-            element.classList.add(className);
-            return;
-        }
-        if ((' ' + element.className + ' ').indexOf(' ' + className + ' ') === -1) {
-            element.className = (element.className ? element.className + ' ' : '') + className;
-        }
+  }
+  if (moveIndex !== -1) {
+    var cell = cells[moveIndex];
+    handleCellPlayed(cell, moveIndex, aiSymbol);
+    if (handleResultValidation()) {
+      currentPlayer = userSymbol;
+      isUserTurn = true;
+      statusDisplay.textContent = "\u8F6E\u5230\u4F60\u4E86";
     }
-
-    function hasClassCompat(element, className) {
-        if (!element || !className) return false;
-        if (element.classList) {
-            return element.classList.contains(className);
-        }
-        return (' ' + element.className + ' ').indexOf(' ' + className + ' ') !== -1;
+  }
+}
+function findBestMove(playerSymbol) {
+  for (var i2 = 0; i2 < winningConditions.length; i2++) {
+    var a = winningConditions[i2][0];
+    var b = winningConditions[i2][1];
+    var c = winningConditions[i2][2];
+    var valA = boardState[a];
+    var valB = boardState[b];
+    var valC = boardState[c];
+    if (valA === playerSymbol && valB === playerSymbol && valC === "") return c;
+    if (valA === playerSymbol && valC === playerSymbol && valB === "") return b;
+    if (valB === playerSymbol && valC === playerSymbol && valA === "") return a;
+  }
+  return -1;
+}
+function handleResultValidation() {
+  var roundWon = false;
+  var winningLine = [];
+  for (var i2 = 0; i2 <= 7; i2++) {
+    var winCondition = winningConditions[i2];
+    var a = boardState[winCondition[0]];
+    var b = boardState[winCondition[1]];
+    var c = boardState[winCondition[2]];
+    if (a === "" || b === "" || c === "") {
+      continue;
     }
-
-    function getViewportMetrics() {
-        var rawWidth = window.innerWidth || document.documentElement.clientWidth || document.body.clientWidth || 0;
-        var rawHeight = window.innerHeight || document.documentElement.clientHeight || document.body.clientHeight || 0;
-        var screenWidth = window.screen && window.screen.width ? window.screen.width : rawWidth;
-        var screenHeight = window.screen && window.screen.height ? window.screen.height : rawHeight;
-        var rawShort = rawWidth < rawHeight ? rawWidth : rawHeight;
-        var screenShort = screenWidth < screenHeight ? screenWidth : screenHeight;
-        var width = rawWidth;
-        var height = rawHeight;
-
-        if (screenShort && rawShort > screenShort + 64) {
-            if (screenWidth < screenHeight) {
-                width = screenWidth;
-                height = rawHeight;
-            } else {
-                width = rawWidth;
-                height = screenHeight;
-            }
-        }
-
-        if (rawWidth > screenWidth + 120 && screenWidth >= 480) {
-            width = screenWidth;
-        }
-
-        if (rawHeight > screenHeight + 160 && screenHeight >= 480) {
-            height = screenHeight;
-        }
-
-        var shortSide = width < height ? width : height;
-        var longSide = width > height ? width : height;
-
-        return {
-            width: width,
-            height: height,
-            shortSide: shortSide,
-            longSide: longSide,
-            isLandscape: width > height
-        };
+    if (a === b && b === c) {
+      roundWon = true;
+      winningLine = winCondition;
+      break;
     }
-
-    function supportsModernLayout() {
-        return !!(window.CSS && CSS.supports && CSS.supports('display', 'grid') && CSS.supports('width', 'min(100%, 400px)'));
+  }
+  if (roundWon) {
+    gameActive = false;
+    highlightWin(winningLine);
+    if (currentPlayer === userSymbol) {
+      endGame(true, "win");
+    } else {
+      endGame(false, "lose");
     }
-
-    function isLegacyWebView(metrics) {
-        var ua = navigator.userAgent || '';
-        var legacyAndroid = /Android\s(?:4|5|6|7)\./i.test(ua);
-        var oldChrome = /Chrome\/(?:3\d|4\d|5\d|6\d)\./i.test(ua);
-        var weakViewport = metrics && metrics.width && metrics.height && metrics.width >= 960 && metrics.height >= 960;
-        return legacyAndroid || oldChrome || !supportsModernLayout() || !!weakViewport;
-    }
-
-    function applyViewportClasses() {
-        var body = document.body;
-        if (!body) return null;
-
-        var metrics = getViewportMetrics();
-        var shortSide = metrics.shortSide;
-        var longSide = metrics.longSide;
-        var isLandscape = metrics.isLandscape;
-        var compactPortrait = !isLandscape && shortSide >= 560 && shortSide <= 920 && longSide >= 900;
-        var compactLandscape = isLandscape && shortSide >= 500 && shortSide <= 900 && longSide >= 780;
-        var legacy = isLegacyWebView(metrics);
-
-        removeClassCompat(body, 'compact-pad-portrait');
-        removeClassCompat(body, 'compact-pad-landscape');
-        removeClassCompat(body, 'legacy-webview');
-
-        if (compactPortrait) {
-            addClassCompat(body, 'compact-pad-portrait');
-        }
-
-        if (compactLandscape) {
-            addClassCompat(body, 'compact-pad-landscape');
-        }
-
-        if (legacy) {
-            addClassCompat(body, 'legacy-webview');
-            if (!isLandscape && shortSide >= 500 && longSide >= 860) {
-                addClassCompat(body, 'compact-pad-portrait');
-            }
-            if (isLandscape && shortSide >= 420 && longSide >= 760) {
-                addClassCompat(body, 'compact-pad-landscape');
-            }
-        }
-
-        return metrics;
-    }
-
-    function syncBoardWrapSize() {
-        if (!boardWrap || !gameContainer) return;
-
-        var metrics = applyViewportClasses() || getViewportMetrics();
-        var viewportWidth = metrics.width;
-        var viewportHeight = metrics.height;
-        var isLandscape = metrics.isLandscape;
-        var boardWidth = 0;
-        var containerWidth = 0;
-        var maxBoardByHeight = Math.floor(viewportHeight * (isLandscape ? 0.76 : 0.6));
-
-        if (hasClassCompat(document.body, 'compact-pad-portrait')) {
-            containerWidth = Math.min(Math.floor(viewportWidth * 0.94), 760);
-            boardWidth = Math.min(Math.floor(viewportWidth * 0.88), maxBoardByHeight, 660);
-        } else if (hasClassCompat(document.body, 'compact-pad-landscape')) {
-            containerWidth = Math.min(Math.floor(viewportWidth * 0.94), 980);
-            boardWidth = Math.min(Math.floor(viewportWidth * 0.52), Math.floor(viewportHeight * 0.78), 500);
-        } else if (isLandscape && viewportHeight <= 540) {
-            containerWidth = Math.min(Math.floor(viewportWidth * 0.96), 920);
-            boardWidth = Math.min(Math.floor(viewportWidth * 0.54), Math.floor(viewportHeight * 0.72), 300);
-        } else if (!isLandscape && viewportWidth <= 420) {
-            containerWidth = Math.min(Math.floor(viewportWidth * 0.94), 460);
-            boardWidth = Math.min(Math.floor(viewportWidth * 0.88), 390);
-        } else if (!isLandscape && viewportWidth < 600) {
-            containerWidth = Math.min(Math.floor(viewportWidth * 0.94), 520);
-            boardWidth = Math.min(Math.floor(viewportWidth * 0.86), 440);
-        } else if (!isLandscape) {
-            containerWidth = Math.min(Math.floor(viewportWidth * 0.92), 640);
-            boardWidth = Math.min(Math.floor(viewportWidth * 0.82), maxBoardByHeight, 540);
-        } else {
-            containerWidth = Math.min(Math.floor(viewportWidth * 0.94), 980);
-            boardWidth = Math.min(Math.floor(viewportWidth * 0.52), Math.floor(viewportHeight * 0.78), 560);
-        }
-
-        if (hasClassCompat(document.body, 'legacy-webview') && !isLandscape) {
-            containerWidth = Math.min(Math.floor(viewportWidth * 0.96), Math.max(containerWidth, 720));
-            boardWidth = Math.min(Math.floor(viewportWidth * 0.9), Math.max(boardWidth, 520), maxBoardByHeight);
-        }
-
-        if (boardWidth < 260) {
-            boardWidth = Math.max(260, Math.min(viewportWidth - 32, 320));
-        }
-
-        if (containerWidth < boardWidth) {
-            containerWidth = boardWidth;
-        }
-
-        gameContainer.style.width = containerWidth + 'px';
-        gameContainer.style.maxWidth = containerWidth + 'px';
-        boardWrap.style.width = boardWidth + 'px';
-        boardWrap.style.maxWidth = boardWidth + 'px';
-        boardWrap.style.height = boardWidth + 'px';
-    }
-
-    function hasEmptyCell() {
-        for (var i = 0; i < boardState.length; i++) {
-            if (boardState[i] === '') return true;
-        }
-        return false;
-    }
-
-    function resetCells() {
-        for (var i = 0; i < cells.length; i++) {
-            cells[i].textContent = '';
-            removeClassCompat(cells[i], 'x');
-            removeClassCompat(cells[i], 'o');
-            removeClassCompat(cells[i], 'win');
-            cells[i].style.pointerEvents = 'auto';
-        }
-    }
-
-    function getAvailableMoves() {
-        var available = [];
-        for (var i = 0; i < boardState.length; i++) {
-            if (boardState[i] === '') {
-                available.push(i);
-            }
-        }
-        return available;
-    }
-
-    // 初始化通信
-    window.addEventListener('message', function(event) {
-        if (event.data.type === 'SEND_JSON_DATA') {
-            startApp(event.data.payload);
-        }
-    });
-    window.parent.postMessage({ type: 'GET_JSON_DATA' }, '*');
-    window.addEventListener('resize', syncBoardWrapSize);
-    window.addEventListener('orientationchange', function () {
-        setTimeout(syncBoardWrapSize, 120);
-    });
-
-    function startApp(payload) {
-        // 每次开始重新初始化
-        initGame();
-    }
-
-    function initGame() {
-        boardState = ['', '', '', '', '', '', '', '', ''];
-        gameActive = true;
-        successOverlay.classList.remove('show');
-        syncBoardWrapSize();
-        resetCells();
-
-        // 随机分配符号
-        var random = Math.random();
-        if (random < 0.5) {
-            userSymbol = 'X';
-            aiSymbol = 'O';
-            statusDisplay.textContent = "你是 'X' (红色)。你先手。";
-            isUserTurn = true;
-            currentPlayer = 'X';
-        } else {
-            userSymbol = 'O';
-            aiSymbol = 'X';
-            statusDisplay.textContent = "你是 'O' (绿色)。对手先手。";
-            isUserTurn = false;
-            currentPlayer = 'X';
-            // AI 先手延迟执行
-            setTimeout(aiMove, 800);
-        }
-    }
-
-    function handleCellClick(clickedCellEvent) {
-        var clickedCell = clickedCellEvent.target;
-        var clickedCellIndex = parseInt(clickedCell.getAttribute('data-index'), 10);
-
-        if (boardState[clickedCellIndex] !== '' || !gameActive || !isUserTurn) {
-            return;
-        }
-
-        handleCellPlayed(clickedCell, clickedCellIndex, userSymbol);
-        
-        // 检查结果，如果游戏未结束，切换到AI
-        if (handleResultValidation()) {
-            // 游戏未结束，轮到AI
-            currentPlayer = aiSymbol;
-            isUserTurn = false;
-            statusDisplay.textContent = "对手思考中...";
-            setTimeout(aiMove, 600);
-        }
-    }
-
-    function handleCellPlayed(clickedCell, clickedCellIndex, symbol) {
-        boardState[clickedCellIndex] = symbol;
-        clickedCell.textContent = symbol;
-        clickedCell.classList.add(symbol.toLowerCase());
-        playClickSound();
-    }
-
-    // AI 逻辑
-    function aiMove() {
-        if (!gameActive) return;
-
-        var moveIndex = -1;
-
-        // 1. 尝试获胜
-        moveIndex = findBestMove(aiSymbol);
-        
-        // 2. 阻止玩家获胜
-        if (moveIndex === -1) {
-            moveIndex = findBestMove(userSymbol);
-        }
-
-        // 3. 占据中心
-        if (moveIndex === -1 && boardState[4] === '') {
-            moveIndex = 4;
-        }
-
-        // 4. 随机走
-        if (moveIndex === -1) {
-            var available = getAvailableMoves();
-            if (available.length > 0) {
-                moveIndex = available[Math.floor(Math.random() * available.length)];
-            }
-        }
-
-        if (moveIndex !== -1) {
-            var cell = cells[moveIndex];
-            handleCellPlayed(cell, moveIndex, aiSymbol);
-            
-            if (handleResultValidation()) {
-                currentPlayer = userSymbol;
-                isUserTurn = true;
-                statusDisplay.textContent = "轮到你了";
-            }
-        }
-    }
-
-    function findBestMove(playerSymbol) {
-        // 检查是否有任何一处空位，填上后能连成三线
-        for (var i = 0; i < winningConditions.length; i++) {
-            var a = winningConditions[i][0];
-            var b = winningConditions[i][1];
-            var c = winningConditions[i][2];
-            var valA = boardState[a];
-            var valB = boardState[b];
-            var valC = boardState[c];
-
-            // 模式: 两个是当前符号，一个是空
-            if (valA === playerSymbol && valB === playerSymbol && valC === '') return c;
-            if (valA === playerSymbol && valC === playerSymbol && valB === '') return b;
-            if (valB === playerSymbol && valC === playerSymbol && valA === '') return a;
-        }
-        return -1;
-    }
-
-    function handleResultValidation() {
-        var roundWon = false;
-        var winningLine = [];
-
-        for (var i = 0; i <= 7; i++) {
-            var winCondition = winningConditions[i];
-            var a = boardState[winCondition[0]];
-            var b = boardState[winCondition[1]];
-            var c = boardState[winCondition[2]];
-            if (a === '' || b === '' || c === '') {
-                continue;
-            }
-            if (a === b && b === c) {
-                roundWon = true;
-                winningLine = winCondition;
-                break;
-            }
-        }
-
-        if (roundWon) {
-            gameActive = false;
-            highlightWin(winningLine);
-            if (currentPlayer === userSymbol) {
-                // 用户赢
-                endGame(true, 'win');
-            } else {
-                // AI 赢
-                endGame(false, 'lose');
-            }
-            return false; // 游戏结束
-        }
-
-        var roundDraw = !hasEmptyCell();
-        if (roundDraw) {
-            gameActive = false;
-            endGame(true, 'draw'); // 平局也被视为完成任务
-            return false;
-        }
-
-        return true; // 游戏继续
-    }
-
-    function highlightWin(indices) {
-        for (var i = 0; i < indices.length; i++) {
-            cells[indices[i]].classList.add('win');
-        }
-    }
-
-    function endGame(isSuccess, type) {
-        if (type === 'win') {
-            statusDisplay.textContent = "你赢了！";
-            playWinSound();
-            successOverlay.classList.add('show');
-            // 闪烁2秒后发送消息
-            setTimeout(function () {
-                window.parent.postMessage({type: 'GAME_OVER', payload: {score: 1}}, '*');
-            }, 2000);
-        } else if (type === 'draw') {
-            statusDisplay.textContent = "平局！";
-            // 题意：平局判定：游戏结束后发送消息... payload: {score: 1} (成功+平局判定)
-            // 虽然没有胜利动画，但算通过
-             setTimeout(function () {
-                window.parent.postMessage({type: 'GAME_OVER', payload: {score: 1}}, '*');
-            }, 1000);
-        } else {
-            // 失败
-            statusDisplay.textContent = "挑战失败！";
-            playFailSound();
-            setTimeout(function () {
-                window.parent.postMessage({type: 'GAME_FAIL'}, '*');
-            }, 1500);
-        }
-    }
-
-    // 绑定点击事件
-    for (var i = 0; i < cells.length; i++) {
-        cells[i].addEventListener('click', handleCellClick);
-    }
-
-    syncBoardWrapSize();
-
-    // 如果直接在浏览器打开测试，可以手动启动 (开发调试用)
-    // initGame(); 
+    return false;
+  }
+  var roundDraw = !hasEmptyCell();
+  if (roundDraw) {
+    gameActive = false;
+    endGame(true, "draw");
+    return false;
+  }
+  return true;
+}
+function highlightWin(indices) {
+  for (var i2 = 0; i2 < indices.length; i2++) {
+    cells[indices[i2]].classList.add("win");
+  }
+}
+function endGame(isSuccess, type) {
+  if (type === "win") {
+    statusDisplay.textContent = "\u4F60\u8D62\u4E86\uFF01";
+    playWinSound();
+    successOverlay.classList.add("show");
+    setTimeout(function() {
+      window.parent.postMessage({ type: "GAME_OVER", payload: { score: 1 } }, "*");
+    }, 2e3);
+  } else if (type === "draw") {
+    statusDisplay.textContent = "\u5E73\u5C40\uFF01";
+    setTimeout(function() {
+      window.parent.postMessage({ type: "GAME_OVER", payload: { score: 1 } }, "*");
+    }, 1e3);
+  } else {
+    statusDisplay.textContent = "\u6311\u6218\u5931\u8D25\uFF01";
+    playFailSound();
+    setTimeout(function() {
+      window.parent.postMessage({ type: "GAME_FAIL" }, "*");
+    }, 1500);
+  }
+}
+for (var i = 0; i < cells.length; i++) {
+  cells[i].addEventListener("click", handleCellClick);
+}
+syncBoardWrapSize();
 </script>
 <script src="../tv-remote.js"></script></body>
 </html>

@@ -1,0 +1,488 @@
+@charset "UTF-8";
+/* line 4, ../../sass/buke/game.scss */
+html {
+  background: #fff;
+}
+
+/* game over 遮罩层 */
+/* line 8, ../../sass/buke/game.scss */
+.game-over-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.7);
+  /* 半透明背景 */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;
+  /* 弹窗容器 */
+  /* 旋转光效 */
+  /* 奖杯主图 */
+  /* 得分行 */
+  /* 继续按钮 */
+  /* 点击下压感 */
+  /* 动画定义 */
+}
+/* line 20, ../../sass/buke/game.scss */
+.game-over-modal-overlay .modal-container {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  /* 弹出效果 */
+}
+/* line 29, ../../sass/buke/game.scss */
+.game-over-modal-overlay .light-bg {
+  position: absolute;
+  top: -20px;
+  width: 7.06667rem;
+  height: 7.06667rem;
+  z-index: -1;
+  opacity: 0.8;
+  animation: rotateLight 10s linear infinite;
+  /* 无限旋转 */
+}
+/* line 40, ../../sass/buke/game.scss */
+.game-over-modal-overlay .cup-main {
+  width: px2vw(316);
+  height: 5.92rem;
+  filter: drop-shadow(0 5px 15px rgba(0, 0, 0, 0.2));
+}
+/* line 47, ../../sass/buke/game.scss */
+.game-over-modal-overlay .score-row {
+  margin-top: 0.66667rem;
+  display: flex;
+  align-items: center;
+  margin-bottom: 0.64rem;
+}
+/* line 52, ../../sass/buke/game.scss */
+.game-over-modal-overlay .score-row .flower-icon {
+  width: 0.85333rem;
+  height: 0.85333rem;
+}
+/* line 57, ../../sass/buke/game.scss */
+.game-over-modal-overlay .score-row .score-num {
+  margin-left: 0.16rem;
+  font-size: 0.64rem;
+  color: #FFFFFF;
+  font-weight: bold;
+}
+/* line 63, ../../sass/buke/game.scss */
+.game-over-modal-overlay .score-row .score-num-vip {
+  color: #FFDCA5;
+}
+/* line 66, ../../sass/buke/game.scss */
+.game-over-modal-overlay .score-row .vip-double-icon {
+  margin-left: 0.16rem;
+  width: 1.92rem;
+  height: 0.53333rem;
+}
+/* line 71, ../../sass/buke/game.scss */
+.game-over-modal-overlay .score-row .hidden {
+  display: none;
+}
+/* line 79, ../../sass/buke/game.scss */
+.game-over-modal-overlay .btn-continue, .game-over-modal-overlay .btn-restart {
+  width: 3.30667rem;
+  height: 1.38667rem;
+}
+/* line 84, ../../sass/buke/game.scss */
+.game-over-modal-overlay .btn-continue:active, .game-over-modal-overlay .btn-restart:active {
+  transform: translateY(4px);
+}
+@keyframes rotateLight {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes popIn {
+  0% {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+/* line 98, ../../sass/buke/game.scss */
+.game-over-modal-overlay .hidden {
+  display: none;
+}
+
+/* 遮罩背景 */
+/* line 104, ../../sass/buke/game.scss */
+.game-fail-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.75);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;
+  /* 弹窗主容器 */
+  /* 天气元素动画容器 */
+  /* 失败标题图片 */
+  /* 提示文字 */
+  /* 按钮组容器 */
+  /* 按钮点击缩小反馈 */
+  /* --- 核心动画逻辑 --- */
+  /* 1. 弹出动画 */
+  /* 2. 云朵上下漂浮：模拟轻盈感 */
+  /* 3. 闪电闪烁：通过亮度变化模拟雷鸣感 */
+}
+/* line 114, ../../sass/buke/game.scss */
+.game-fail-modal-overlay .game-fail-modal-container {
+  position: relative;
+  width: 8.53333rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* 弹出时带有回弹效果 */
+  animation: gameFailPopIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+/* line 125, ../../sass/buke/game.scss */
+.game-fail-modal-overlay .game-fail-weather-box {
+  width: 6.13333rem;
+  height: 3.46667rem;
+  margin-bottom: -0.26667rem;
+  /* 让云朵悬浮在丝带上方 */
+  z-index: 1;
+  /* 整体漂浮动画 */
+  animation: gameFailFloat 3s ease-in-out infinite;
+}
+/* line 134, ../../sass/buke/game.scss */
+.game-fail-modal-overlay .game-fail-weather-img {
+  width: 100%;
+  height: auto;
+  /* 闪电闪烁滤镜动画 */
+  animation: gameFailLightning 4s linear infinite;
+}
+/* line 142, ../../sass/buke/game.scss */
+.game-fail-modal-overlay .game-fail-title-img {
+  width: 7.78667rem;
+  height: 2.29333rem;
+  z-index: 2;
+}
+/* line 149, ../../sass/buke/game.scss */
+.game-fail-modal-overlay .game-fail-tips-text {
+  color: #FFFFFF;
+  font-size: 0.42667rem;
+  margin: 0.64rem 0;
+  font-weight: bold;
+}
+/* line 157, ../../sass/buke/game.scss */
+.game-fail-modal-overlay .game-fail-options-box {
+  width: 3.30667rem;
+  height: 1.38667rem;
+  cursor: pointer;
+}
+/* line 163, ../../sass/buke/game.scss */
+.game-fail-modal-overlay .game-fail-btn-img {
+  width: 100%;
+  height: auto;
+  transition: transform 0.1s;
+}
+/* line 170, ../../sass/buke/game.scss */
+.game-fail-modal-overlay .game-fail-btn-img:active {
+  transform: scale(0.92);
+}
+@keyframes gameFailPopIn {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@keyframes gameFailFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-12px);
+  }
+}
+@keyframes gameFailLightning {
+  0%, 70%, 100% {
+    filter: brightness(1);
+  }
+  75%, 85% {
+    filter: brightness(1.6) drop-shadow(0 0 8px #fff);
+  }
+  80% {
+    filter: brightness(2.2);
+  }
+}
+/* vip 遮罩背景 */
+/* line 199, ../../sass/buke/game.scss */
+.vip-modal-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.7);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;
+  /* 弹窗主容器 */
+  /* 不规则背景图层 */
+  /* 溢出的皇冠图标 */
+  /* 内容布局 */
+  /* 橙色卡片区域 */
+  /* 底部操作按钮 */
+  /* 关闭按钮样式 */
+}
+/* line 209, ../../sass/buke/game.scss */
+.vip-modal-mask .vip-modal-content {
+  position: relative;
+  width: 8.72rem;
+  /* 宽度可根据 bg.png 比例调整 */
+  height: 8rem;
+}
+/* line 216, ../../sass/buke/game.scss */
+.vip-modal-mask .modal-bg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  object-fit: fill;
+}
+/* line 226, ../../sass/buke/game.scss */
+.vip-modal-mask .crown-tag {
+  position: absolute;
+  top: -1.33333rem;
+  right: -0.26667rem;
+  width: 3.70667rem;
+  z-index: 10;
+}
+/* line 235, ../../sass/buke/game.scss */
+.vip-modal-mask .modal-body {
+  padding: 0.58667rem 0.37333rem 0.64rem;
+  text-align: left;
+}
+/* line 240, ../../sass/buke/game.scss */
+.vip-modal-mask .main-title {
+  color: #FF574A;
+  font-size: 0.64rem;
+  margin-bottom: 0.42667rem;
+  font-weight: bold;
+}
+/* line 246, ../../sass/buke/game.scss */
+.vip-modal-mask .sub-title-wrapper {
+  margin-bottom: 0.42667rem;
+}
+/* line 248, ../../sass/buke/game.scss */
+.vip-modal-mask .sub-title-wrapper .sub-title {
+  color: #FF574A;
+  font-size: 0.64rem;
+  font-weight: bold;
+}
+/* line 258, ../../sass/buke/game.scss */
+.vip-modal-mask .vip-benefit-card {
+  background: linear-gradient(180deg, #FF9021 0%, #FF4806 100%);
+  border-radius: 0.42667rem;
+  padding: 0.16rem;
+  margin-bottom: 0.64rem;
+}
+/* line 263, ../../sass/buke/game.scss */
+.vip-modal-mask .vip-benefit-card .card-tag {
+  display: flex;
+  align-items: center;
+  color: #fff;
+  font-size: 0.37333rem;
+  line-height: 0.58667rem;
+  margin-bottom: 0.10667rem;
+}
+/* line 270, ../../sass/buke/game.scss */
+.vip-modal-mask .vip-benefit-card .card-tag img {
+  width: 0.74667rem;
+  height: 0.74667rem;
+  margin-right: 0.10667rem;
+}
+/* line 280, ../../sass/buke/game.scss */
+.vip-modal-mask .benefit-detail {
+  background: #fff;
+  border-radius: 0.26667rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-left: 0.37333rem;
+  position: relative;
+}
+/* line 288, ../../sass/buke/game.scss */
+.vip-modal-mask .benefit-detail .benefit-text {
+  text-align: left;
+}
+/* line 291, ../../sass/buke/game.scss */
+.vip-modal-mask .benefit-detail .pink-text {
+  color: #FD5D77;
+  font-weight: bold;
+  margin: 0;
+  font-size: 0.37333rem;
+  line-height: 0.58667rem;
+}
+/* line 299, ../../sass/buke/game.scss */
+.vip-modal-mask .benefit-detail .gray-text {
+  color: #1C2024;
+  margin: 0.05333rem 0 0 0;
+  font-size: 0.37333rem;
+  line-height: 0.58667rem;
+}
+/* line 306, ../../sass/buke/game.scss */
+.vip-modal-mask .benefit-detail .people-img {
+  width: 2.05333rem;
+  height: 1.76rem;
+}
+/* line 315, ../../sass/buke/game.scss */
+.vip-modal-mask .action-btn {
+  width: 100%;
+  background: linear-gradient(90deg, #FF9021 0%, #FF4806 100%);
+  border: none;
+  border-radius: 2.66667rem;
+  color: #fff;
+  font-size: 0.42667rem;
+  font-weight: bold;
+  cursor: pointer;
+  height: 1.17333rem;
+  line-height: 1.17333rem;
+  text-align: center;
+}
+/* line 328, ../../sass/buke/game.scss */
+.vip-modal-mask .action-btn:active {
+  transform: translateY(4px);
+}
+/* line 333, ../../sass/buke/game.scss */
+.vip-modal-mask .close-btn {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-top: 0.64rem;
+  width: 0.64rem;
+  height: 0.64rem;
+}
+
+/* 错误提示 */
+/* line 348, ../../sass/buke/game.scss */
+.error-state-view {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  width: 100%;
+  background-color: #FFFFFF;
+  font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  box-sizing: border-box;
+  padding: 20px;
+  /* 内部内容卡片 */
+  /* 图标样式 */
+  /* 文案样式：大字体、亲和色 */
+  /* 动画效果 */
+}
+/* line 359, ../../sass/buke/game.scss */
+.error-state-view .state-inner {
+  display: flex;
+  flex-direction: column;
+  /* 默认竖屏布局：从上到下 */
+  align-items: center;
+  justify-content: center;
+  max-width: 16rem;
+  width: 100%;
+  animation: fadeIn 0.5s ease-out;
+}
+/* line 370, ../../sass/buke/game.scss */
+.error-state-view .error-img {
+  width: 5.22667rem;
+  height: auto;
+  margin-bottom: 0.32rem;
+}
+/* line 377, ../../sass/buke/game.scss */
+.error-state-view .error-message {
+  font-size: 0.37333rem;
+  line-height: 0.58667rem;
+  color: #8F8F8F;
+  margin: 0 0 0.32rem 0;
+  text-align: center;
+}
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+/* 加载视图主容器：撑满全屏 */
+/* line 394, ../../sass/buke/game.scss */
+.loading-view {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  min-height: 100vh;
+  /* 旋转动画图标：温和的浅灰色圆环 */
+  /* 加载文案：适中的灰色，保护小学生视力 */
+  /* --- 动画定义 --- */
+}
+/* line 400, ../../sass/buke/game.scss */
+.loading-view .loading-container {
+  display: flex;
+  align-items: center;
+  animation: loadingFadeIn 0.3s ease-out;
+}
+/* line 408, ../../sass/buke/game.scss */
+.loading-view .loading-icon {
+  width: 0.45333rem;
+  height: 0.45333rem;
+  border: 0.08rem solid #F1F5F9;
+  /* 底色圆环 */
+  border-top: 0.08rem solid #CDCDCD;
+  /* 旋转部分的颜色，不刺眼 */
+  border-radius: 50%;
+  animation: loadingRotate 0.8s linear infinite;
+}
+/* line 418, ../../sass/buke/game.scss */
+.loading-view .loading-msg {
+  font-size: 0.37333rem;
+  color: #8F8F8F;
+  margin-left: 0.21333rem;
+  letter-spacing: 0.5px;
+}
+@keyframes loadingRotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes loadingFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+/* line 440, ../../sass/buke/game.scss */
+.hidden {
+  display: none;
+}

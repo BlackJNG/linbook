@@ -12,7 +12,7 @@
 <script src="https://yuntisyscdn.bookln.cn/aiagent/comm/3.4.17"></script>
 
 <!-- Three.js (renders the balls / physics scene) -->
-<script src="https://yuntisyscdn.bookln.cn/aiagent/commcss/thressjs/three.min.js"></script>
+<script src="lib/three.min.js"></script>
 
 <style>
   /* ===== Browser system fonts only (no web font) ===== */
@@ -251,121 +251,105 @@
   </div>
 </div>
 
-<script>
-(function(){
+<script>(function() {
   "use strict";
   if (typeof THREE === "undefined") {
-    alert("3D 渲染库加载失败，请检查网络后刷新重试。");
+    alert("3D \u6E32\u67D3\u5E93\u52A0\u8F7D\u5931\u8D25\uFF0C\u8BF7\u68C0\u67E5\u7F51\u7EDC\u540E\u5237\u65B0\u91CD\u8BD5\u3002");
     return;
   }
-
-  /* ================= config ================= */
   var TOTAL = 12, COLS = 4, ROWS = 3;
-  var MOTION_DURATION = 30;   // 运动总时长（秒）
-  var TURN_AFTER = 3;         // 3 秒后目标变绿
-  var worldH = 5;             // 世界半高（垂直可见范围）
-  var GREEN = 0x22c55e, YELLOW = 0xfacc15;
-
-  /* ================= three / state ================= */
+  var MOTION_DURATION = 30;
+  var TURN_AFTER = 3;
+  var worldH = 5;
+  var GREEN = 2278750, YELLOW = 16436245;
   var stage, scene, camera, renderer;
-  var balls = [];             // {mesh, mat, index, x,y,vx,vy, r, isTarget}
+  var balls = [];
   var halfH, halfW, radius = 0.55;
-  var phase = "memory";       // memory | motion | settle | result
+  var phase = "memory";
   var targetIndex = 0, selectedIndex = -1;
   var motionStart = 0, lastT = 0, rafId = null, targetTurned = false;
   var ballGeo;
   var ringEl, hudEl, secEl, modeEl, tipEl, barEl, numLayer, numberClear = [];
   var countdownSnd = null, correctSnd = null, wrongSnd = null, bgm = null, lastTickSec = -1;
-
-  /* ================= helpers ================= */
-  function clamp(v, a, b){ return v < a ? a : (v > b ? b : v); }
-  function rand(a, b){ return a + Math.random() * (b - a); }
-
-  function worldToScreen(x, y){
+  function clamp(v, a, b) {
+    return v < a ? a : v > b ? b : v;
+  }
+  function rand(a, b) {
+    return a + Math.random() * (b - a);
+  }
+  function worldToScreen(x, y) {
     var v = new THREE.Vector3(x, y, 0);
     v.project(camera);
     return { x: (v.x * 0.5 + 0.5) * stage.clientWidth, y: (-v.y * 0.5 + 0.5) * stage.clientHeight };
   }
-  function ballPixelR(){
-    // worldH maps to half the stage height by construction
-    var scale = (stage.clientHeight / 2) / worldH;
+  function ballPixelR() {
+    var scale = stage.clientHeight / 2 / worldH;
     return radius * scale;
   }
-
-  /* ================= build three scene ================= */
-  function buildScene(){
+  function buildScene() {
     stage = document.getElementById("stage");
     var w = stage.clientWidth || 300, h = stage.clientHeight || 300;
-
     scene = new THREE.Scene();
-
-    halfW = worldH * (w / h); halfH = worldH;
+    halfW = worldH * (w / h);
+    halfH = worldH;
     camera = new THREE.OrthographicCamera(-halfW, halfW, halfH, -halfH, 0.1, 100);
     camera.position.set(0, 0, 12);
     camera.lookAt(0, 0, 0);
-
     renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(w, h);
-    renderer.setClearColor(0x000000, 0);
+    renderer.setClearColor(0, 0);
     renderer.domElement.style.zIndex = "2";
     stage.insertBefore(renderer.domElement, stage.firstChild);
-
-    scene.add(new THREE.AmbientLight(0xffffff, 0.95));
-    var dl = new THREE.DirectionalLight(0xffffff, 0.75);
+    scene.add(new THREE.AmbientLight(16777215, 0.95));
+    var dl = new THREE.DirectionalLight(16777215, 0.75);
     dl.position.set(6, 10, 8);
     scene.add(dl);
-    var pl = new THREE.PointLight(0xffffff, 0.5, 60);
+    var pl = new THREE.PointLight(16777215, 0.5, 60);
     pl.position.set(0, 0, 9);
     scene.add(pl);
-
     ballGeo = new THREE.SphereGeometry(1, 28, 28);
   }
-
-  /* ================= create balls ================= */
-  function createBalls(){
-    for (var i = 0; i < TOTAL; i++){
-      var mat = new THREE.MeshPhongMaterial({ color: GREEN, specular: 0x444444, shininess: 42 });
+  function createBalls() {
+    for (var i = 0; i < TOTAL; i++) {
+      var mat = new THREE.MeshPhongMaterial({ color: GREEN, specular: 4473924, shininess: 42 });
       var mesh = new THREE.Mesh(ballGeo, mat);
       mesh.position.set(0, 0, 0);
       scene.add(mesh);
-      balls.push({ mesh: mesh, mat: mat, index: i, x: 0, y: 0, vx: 0, vy: 0, r: radius, isTarget: false });
+      balls.push({ mesh, mat, index: i, x: 0, y: 0, vx: 0, vy: 0, r: radius, isTarget: false });
     }
     randomizeTarget();
   }
-
-  function randomizeTarget(){
+  function randomizeTarget() {
     targetIndex = Math.floor(Math.random() * TOTAL);
-    for (var i = 0; i < TOTAL; i++) balls[i].isTarget = (i === targetIndex);
+    for (var i = 0; i < TOTAL; i++) balls[i].isTarget = i === targetIndex;
   }
-
-  /* static memory grid (4 cols x 3 rows) */
-  function layoutGrid(){
+  function layoutGrid() {
     var spanX = halfW * 0.72, spanY = halfH * 0.72;
-    for (var i = 0; i < TOTAL; i++){
+    for (var i = 0; i < TOTAL; i++) {
       var row = Math.floor(i / COLS), col = i % COLS;
       var x = -spanX + col * (2 * spanX / (COLS - 1));
       var y = spanY - row * (2 * spanY / (ROWS - 1));
       var b = balls[i];
-      b.x = x; b.y = y; b.vx = 0; b.vy = 0;
+      b.x = x;
+      b.y = y;
+      b.vx = 0;
+      b.vy = 0;
       b.mesh.position.set(x, y, 0);
     }
     paintMemory(true);
-    ringEl.style.display = "";   // highlight ring only during memory
+    ringEl.style.display = "";
     posRing();
   }
-
-  function paintAll(color){
+  function paintAll(color) {
     for (var i = 0; i < TOTAL; i++) balls[i].mat.color.set(color);
   }
-  function paintMemory(targetYellow){
-    for (var i = 0; i < TOTAL; i++){
-      balls[i].mat.color.set(balls[i].isTarget ? (targetYellow ? YELLOW : GREEN) : GREEN);
+  function paintMemory(targetYellow) {
+    for (var i = 0; i < TOTAL; i++) {
+      balls[i].mat.color.set(balls[i].isTarget ? targetYellow ? YELLOW : GREEN : GREEN);
     }
   }
-
-  /* ================= ring (memory highlight) ================= */
-  function posRing(){
+  function posRing() {
     if (typeof balls[targetIndex] === "undefined") return;
     var b = balls[targetIndex];
     var s = worldToScreen(b.x, b.y);
@@ -375,133 +359,158 @@
     ringEl.style.width = d + "px";
     ringEl.style.height = d + "px";
   }
-
-  /* ================= resize ================= */
-  function onResize(){
+  function onResize() {
     var w = stage.clientWidth, h = stage.clientHeight;
     if (!w || !h) return;
-    halfW = worldH * (w / h); halfH = worldH;
-    camera.left = -halfW; camera.right = halfW;
-    camera.top = halfH; camera.bottom = -halfH;
+    halfW = worldH * (w / h);
+    halfH = worldH;
+    camera.left = -halfW;
+    camera.right = halfW;
+    camera.top = halfH;
+    camera.bottom = -halfH;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     radius = clamp(Math.min(halfW, halfH) * 0.125, 0.28, 0.85);
-
-    for (var i = 0; i < TOTAL; i++){
+    for (var i = 0; i < TOTAL; i++) {
       balls[i].r = radius;
       balls[i].mesh.scale.setScalar(radius);
     }
-    if (phase === "memory"){ layoutGrid(); }
-    else {
+    if (phase === "memory") {
+      layoutGrid();
+    } else {
       confine();
       if (phase === "settle") buildNumberOverlays();
     }
   }
-
-  function confine(){
-    for (var i = 0; i < TOTAL; i++){
+  function confine() {
+    for (var i = 0; i < TOTAL; i++) {
       var b = balls[i];
       b.x = clamp(b.x, -halfW + b.r, halfW - b.r);
       b.y = clamp(b.y, -halfH + b.r, halfH - b.r);
       b.mesh.position.set(b.x, b.y, 0);
     }
   }
-
-  /* ================= physics (collision engine) ================= */
-  function stepPhysics(dt){
+  function stepPhysics(dt) {
     var n = TOTAL, i, j;
-    for (i = 0; i < n; i++){
+    for (i = 0; i < n; i++) {
       var b = balls[i];
       b.x += b.vx * dt;
       b.y += b.vy * dt;
-
-      // wall bounce
-      if (b.x - b.r < -halfW){ b.x = -halfW + b.r; b.vx = Math.abs(b.vx); }
-      if (b.x + b.r >  halfW){ b.x =  halfW - b.r; b.vx = -Math.abs(b.vx); }
-      if (b.y - b.r < -halfH){ b.y = -halfH + b.r; b.vy = Math.abs(b.vy); }
-      if (b.y + b.r >  halfH){ b.y =  halfH - b.r; b.vy = -Math.abs(b.vy); }
-
-      // tiny randomness to break loops & guarantee unpredictability
-      if (Math.random() < 0.004){ b.vx += rand(-0.5, 0.5); b.vy += rand(-0.5, 0.5); }
+      if (b.x - b.r < -halfW) {
+        b.x = -halfW + b.r;
+        b.vx = Math.abs(b.vx);
+      }
+      if (b.x + b.r > halfW) {
+        b.x = halfW - b.r;
+        b.vx = -Math.abs(b.vx);
+      }
+      if (b.y - b.r < -halfH) {
+        b.y = -halfH + b.r;
+        b.vy = Math.abs(b.vy);
+      }
+      if (b.y + b.r > halfH) {
+        b.y = halfH - b.r;
+        b.vy = -Math.abs(b.vy);
+      }
+      if (Math.random() < 4e-3) {
+        b.vx += rand(-0.5, 0.5);
+        b.vy += rand(-0.5, 0.5);
+      }
     }
-
-    // ball-ball elastic collisions (equal mass, 2D)
-    for (i = 0; i < n; i++){
-      for (j = i + 1; j < n; j++){
+    for (i = 0; i < n; i++) {
+      for (j = i + 1; j < n; j++) {
         var a = balls[i], c = balls[j];
         var dx = c.x - a.x, dy = c.y - a.y;
         var d = Math.sqrt(dx * dx + dy * dy);
         var minD = a.r + c.r;
-        if (d < minD){
-          if (d === 0){ dx = 0.01; dy = 0; d = 0.01; }
+        if (d < minD) {
+          if (d === 0) {
+            dx = 0.01;
+            dy = 0;
+            d = 0.01;
+          }
           var nx = dx / d, ny = dy / d;
           var overlap = minD - d;
-          a.x -= nx * overlap * 0.5; a.y -= ny * overlap * 0.5;
-          c.x += nx * overlap * 0.5; c.y += ny * overlap * 0.5;
+          a.x -= nx * overlap * 0.5;
+          a.y -= ny * overlap * 0.5;
+          c.x += nx * overlap * 0.5;
+          c.y += ny * overlap * 0.5;
           var rvx = a.vx - c.vx, rvy = a.vy - c.vy;
           var vn = rvx * nx + rvy * ny;
-          if (vn > 0){
-            a.vx -= vn * nx; a.vy -= vn * ny;
-            c.vx += vn * nx; c.vy += vn * ny;
+          if (vn > 0) {
+            a.vx -= vn * nx;
+            a.vy -= vn * ny;
+            c.vx += vn * nx;
+            c.vy += vn * ny;
           }
         }
       }
     }
-
-    // keep lively speed within a band
-    for (i = 0; i < n; i++){
+    for (i = 0; i < n; i++) {
       var b2 = balls[i];
       var sp = Math.sqrt(b2.vx * b2.vx + b2.vy * b2.vy);
       var lo = 2.8, hi = 8.5;
-      if (sp < lo){
-        if (sp === 0){ b2.vx = rand(-1,1); b2.vy = rand(-1,1); sp = Math.sqrt(b2.vx*b2.vx+b2.vy*b2.vy) || 1; }
-        var k = lo / sp; b2.vx *= k; b2.vy *= k;
-      } else if (sp > hi){ var k2 = hi / sp; b2.vx *= k2; b2.vy *= k2; }
+      if (sp < lo) {
+        if (sp === 0) {
+          b2.vx = rand(-1, 1);
+          b2.vy = rand(-1, 1);
+          sp = Math.sqrt(b2.vx * b2.vx + b2.vy * b2.vy) || 1;
+        }
+        var k = lo / sp;
+        b2.vx *= k;
+        b2.vy *= k;
+      } else if (sp > hi) {
+        var k2 = hi / sp;
+        b2.vx *= k2;
+        b2.vy *= k2;
+      }
       b2.mesh.position.set(b2.x, b2.y, 0);
     }
   }
-
-  /* ================= number overlay at settlement ================= */
-  function clearNumbers(){
-    for (var i = 0; i < numberClear.length; i++){ if (numberClear[i].parentNode) numberClear[i].parentNode.removeChild(numberClear[i]); }
+  function clearNumbers() {
+    for (var i = 0; i < numberClear.length; i++) {
+      if (numberClear[i].parentNode) numberClear[i].parentNode.removeChild(numberClear[i]);
+    }
     numberClear = [];
   }
-  function buildNumberOverlays(){
+  function buildNumberOverlays() {
     clearNumbers();
     var pxR = ballPixelR();
     var size = Math.max(pxR * 2, 42);
-    for (var i = 0; i < TOTAL; i++){
+    for (var i = 0; i < TOTAL; i++) {
       var b = balls[i];
       var s = worldToScreen(b.x, b.y);
       var el = document.createElement("button");
       el.className = "num-btn";
-      el.textContent = (i + 1);
+      el.textContent = i + 1;
       el.style.left = s.x + "px";
       el.style.top = s.y + "px";
       el.style.width = size + "px";
       el.style.height = size + "px";
-      (function(idx){ el.addEventListener("click", function(ev){ ev.stopPropagation(); chooseBall(idx); }); })(i);
+      (function(idx) {
+        el.addEventListener("click", function(ev) {
+          ev.stopPropagation();
+          chooseBall(idx);
+        });
+      })(i);
       numLayer.appendChild(el);
       numberClear.push(el);
     }
   }
-
-  /* ================= choose & feedback ================= */
-  function chooseBall(idx){
+  function chooseBall(idx) {
     if (phase !== "settle") return;
     phase = "result";
     selectedIndex = idx;
-
-    var correct = (idx === targetIndex);
+    var correct = idx === targetIndex;
     paintAll(GREEN);
-    if (correct){
-      balls[idx].mat.color.set(YELLOW);              // clicked = target -> yellow
+    if (correct) {
+      balls[idx].mat.color.set(YELLOW);
       markHitBtn(idx);
       setResult(true, targetIndex + 1);
       playCorrect();
     } else {
-      balls[targetIndex].mat.color.set(YELLOW);      // reveal the real target
+      balls[targetIndex].mat.color.set(YELLOW);
       markHitBtn(targetIndex);
       setResult(false, targetIndex + 1);
       playWrong();
@@ -510,117 +519,109 @@
     renderTopbar("result");
     showDock("result");
   }
-
-  function markHitBtn(idx){
-    // highlight the matching number button too (helps comparison)
-    for (var i = 0; i < numberClear.length; i++){
+  function markHitBtn(idx) {
+    for (var i = 0; i < numberClear.length; i++) {
       if (numberClear[i].textContent === String(idx + 1)) numberClear[i].classList.add("hit");
     }
-    // dim others slightly
-    for (var j = 0; j < numberClear.length; j++){
+    for (var j = 0; j < numberClear.length; j++) {
       if (numberClear[j].textContent !== String(idx + 1)) numberClear[j].style.opacity = "0.5";
     }
   }
-
-  function setResult(ok, num){
+  function setResult(ok, num) {
     var emoji = document.getElementById("resEmoji");
     var title = document.getElementById("resTitle");
     var desc = document.getElementById("resDesc");
-    if (ok){
-      emoji.textContent = "🎉";
-      title.textContent = "追踪成功！";
+    if (ok) {
+      emoji.textContent = "\u{1F389}";
+      title.textContent = "\u8FFD\u8E2A\u6210\u529F\uFF01";
       title.className = "result-big ok";
-      desc.innerHTML = "你选中的 <b style='color:#059669'>第 " + num + " 号</b> 正是黄色目标球！<br/>你的视觉追踪能力超强！";
+      desc.innerHTML = "\u4F60\u9009\u4E2D\u7684 <b style='color:#059669'>\u7B2C " + num + " \u53F7</b> \u6B63\u662F\u9EC4\u8272\u76EE\u6807\u7403\uFF01<br/>\u4F60\u7684\u89C6\u89C9\u8FFD\u8E2A\u80FD\u529B\u8D85\u5F3A\uFF01";
     } else {
-      emoji.textContent = "💡";
-      title.textContent = "追踪失败";
+      emoji.textContent = "\u{1F4A1}";
+      title.textContent = "\u8FFD\u8E2A\u5931\u8D25";
       title.className = "result-big bad";
-      desc.innerHTML = "正确目标是 <b style='color:#d97706'>第 " + num + " 号</b> 小球，<br/>它已被高亮为黄色，对比一下你的观察吧。";
+      desc.innerHTML = "\u6B63\u786E\u76EE\u6807\u662F <b style='color:#d97706'>\u7B2C " + num + " \u53F7</b> \u5C0F\u7403\uFF0C<br/>\u5B83\u5DF2\u88AB\u9AD8\u4EAE\u4E3A\u9EC4\u8272\uFF0C\u5BF9\u6BD4\u4E00\u4E0B\u4F60\u7684\u89C2\u5BDF\u5427\u3002";
     }
   }
-
-  /* ================= phases / dock / overlays ================= */
   var dockIds = ["memoryPanel", "motionPanel", "settlePanel", "resultPanel"];
-  function showDock(name){
+  function showDock(name) {
     var map = { memory: "memoryPanel", motion: "motionPanel", settle: "settlePanel", result: "resultPanel" };
-    for (var i = 0; i < dockIds.length; i++){
+    for (var i = 0; i < dockIds.length; i++) {
       var el = document.getElementById(dockIds[i]);
       el.classList.toggle("show", dockIds[i] === map[name]);
     }
   }
-  function renderTopbar(phase){
+  function renderTopbar(phase2) {
     var pct = 0;
     modeEl.classList.add("idle");
     barEl.classList.remove("warn");
-    if (phase === "memory"){
+    if (phase2 === "memory") {
       secEl.textContent = MOTION_DURATION;
-      modeEl.textContent = "准备开始";
-      tipEl.textContent = "点击“开始游戏”，盯着黄色小球记住位置";
+      modeEl.textContent = "\u51C6\u5907\u5F00\u59CB";
+      tipEl.textContent = "\u70B9\u51FB\u201C\u5F00\u59CB\u6E38\u620F\u201D\uFF0C\u76EF\u7740\u9EC4\u8272\u5C0F\u7403\u8BB0\u4F4F\u4F4D\u7F6E";
       pct = 100;
-    } else if (phase === "settle"){
+    } else if (phase2 === "settle") {
       secEl.textContent = 0;
-      modeEl.textContent = "追踪结束";
-      tipEl.textContent = "时间到！请选择你追踪的目标球";
-    } else if (phase === "result"){
+      modeEl.textContent = "\u8FFD\u8E2A\u7ED3\u675F";
+      tipEl.textContent = "\u65F6\u95F4\u5230\uFF01\u8BF7\u9009\u62E9\u4F60\u8FFD\u8E2A\u7684\u76EE\u6807\u7403";
+    } else if (phase2 === "result") {
       secEl.textContent = 0;
-      modeEl.textContent = "已结束";
-      tipEl.textContent = "查看结果，点“再来一局”继续挑战";
+      modeEl.textContent = "\u5DF2\u7ED3\u675F";
+      tipEl.textContent = "\u67E5\u770B\u7ED3\u679C\uFF0C\u70B9\u201C\u518D\u6765\u4E00\u5C40\u201D\u7EE7\u7EED\u6311\u6218";
     }
     barEl.style.width = pct + "%";
   }
-
-  /* ================= game flow ================= */
-  function startGame(){
+  function startGame() {
     if (phase !== "memory") return;
     phase = "motion";
     motionStart = performance.now();
     targetTurned = false;
     selectedIndex = -1;
-
     ringEl.style.display = "none";
     showDock("motion");
-    lastTickSec = -1;             // reset countdown tick tracker
-    startBgm();                   // unlock BGM on this user gesture
-
-    paintMemory(true);            // target stays yellow for the first 3s
-    for (var i = 0; i < TOTAL; i++){
+    lastTickSec = -1;
+    startBgm();
+    paintMemory(true);
+    for (var i = 0; i < TOTAL; i++) {
       var ang = rand(0, Math.PI * 2), sp = rand(3.8, 7.2);
       balls[i].vx = Math.cos(ang) * sp;
       balls[i].vy = Math.sin(ang) * sp;
     }
     updateHUD(0);
   }
-
-  function updateHUD(elapsed){
+  function updateHUD(elapsed) {
     var rem = Math.max(0, MOTION_DURATION - elapsed);
     var sec = Math.ceil(rem);
     secEl.textContent = sec;
-    var pct = (rem / MOTION_DURATION) * 100;
+    var pct = rem / MOTION_DURATION * 100;
     barEl.style.width = pct + "%";
     barEl.classList.toggle("warn", rem <= 10);
     modeEl.classList.remove("idle");
-    if (!targetTurned){
-      modeEl.textContent = "看准目标！";
-      tipEl.textContent = "记住黄色小球，3 秒后颜色将被隐藏…";
+    if (!targetTurned) {
+      modeEl.textContent = "\u770B\u51C6\u76EE\u6807\uFF01";
+      tipEl.textContent = "\u8BB0\u4F4F\u9EC4\u8272\u5C0F\u7403\uFF0C3 \u79D2\u540E\u989C\u8272\u5C06\u88AB\u9690\u85CF\u2026";
     } else {
-      modeEl.textContent = "紧盯轨迹！";
-      tipEl.textContent = "注意：现在所有小球外观一致，请盯住你追踪的那一个。";
+      modeEl.textContent = "\u7D27\u76EF\u8F68\u8FF9\uFF01";
+      tipEl.textContent = "\u6CE8\u610F\uFF1A\u73B0\u5728\u6240\u6709\u5C0F\u7403\u5916\u89C2\u4E00\u81F4\uFF0C\u8BF7\u76EF\u4F4F\u4F60\u8FFD\u8E2A\u7684\u90A3\u4E00\u4E2A\u3002";
     }
-    // per-second countdown tick sound
-    if (sec !== lastTickSec){ lastTickSec = sec; playTick(); }
+    if (sec !== lastTickSec) {
+      lastTickSec = sec;
+      playTick();
+    }
   }
-
-  function endMotion(){
+  function endMotion() {
     phase = "settle";
     renderTopbar("settle");
-    for (var i = 0; i < TOTAL; i++){ balls[i].vx = 0; balls[i].vy = 0; }
-    paintAll(GREEN);               // all identical for the choice
+    for (var i = 0; i < TOTAL; i++) {
+      balls[i].vx = 0;
+      balls[i].vy = 0;
+    }
+    paintAll(GREEN);
     numLayer.style.pointerEvents = "";
     buildNumberOverlays();
     showDock("settle");
   }
-
-  function resetGame(){
+  function resetGame() {
     clearNumbers();
     randomizeTarget();
     numLayer.style.pointerEvents = "";
@@ -631,67 +632,75 @@
     showDock("memory");
     layoutGrid();
   }
-
-  function playTick(){
+  function playTick() {
     if (!countdownSnd) return;
     try {
       countdownSnd.currentTime = 0;
       var p = countdownSnd.play();
-      if (p && p.catch) p.catch(function(){});
-    } catch (e) {}
+      if (p && p.catch) p.catch(function() {
+      });
+    } catch (e) {
+    }
   }
-
-  function playCorrect(){
+  function playCorrect() {
     if (!correctSnd) return;
     try {
       correctSnd.currentTime = 0;
       var p = correctSnd.play();
-      if (p && p.catch) p.catch(function(){});
-    } catch (e) {}
+      if (p && p.catch) p.catch(function() {
+      });
+    } catch (e) {
+    }
   }
-
-  function playWrong(){
+  function playWrong() {
     if (!wrongSnd) return;
     try {
       wrongSnd.currentTime = 0;
       var p = wrongSnd.play();
-      if (p && p.catch) p.catch(function(){});
-    } catch (e) {}
+      if (p && p.catch) p.catch(function() {
+      });
+    } catch (e) {
+    }
   }
-
   var bgmStarted = false;
-  function startBgm(){
+  function startBgm() {
     if (!bgm || bgmStarted) return;
     try {
       var p = bgm.play();
-      if (p && p.then){
-        p.then(function(){ bgmStarted = true; }).catch(function(){ bgmStarted = false; });
-      } else { bgmStarted = true; }
-    } catch (e){ bgmStarted = false; }
+      if (p && p.then) {
+        p.then(function() {
+          bgmStarted = true;
+        }).catch(function() {
+          bgmStarted = false;
+        });
+      } else {
+        bgmStarted = true;
+      }
+    } catch (e) {
+      bgmStarted = false;
+    }
   }
-
-  /* ================= main loop ================= */
-  function animate(now){
+  function animate(now) {
     rafId = requestAnimationFrame(animate);
-    if (phase === "motion"){
-      var dt = Math.min((now - lastT) / 1000, 0.033);
+    if (phase === "motion") {
+      var dt = Math.min((now - lastT) / 1e3, 0.033);
       lastT = now;
-      var elapsed = (now - motionStart) / 1000;
-      if (!targetTurned && elapsed >= TURN_AFTER){
+      var elapsed = (now - motionStart) / 1e3;
+      if (!targetTurned && elapsed >= TURN_AFTER) {
         targetTurned = true;
-        balls[targetIndex].mat.color.set(GREEN);   // becomes identical to the rest
+        balls[targetIndex].mat.color.set(GREEN);
       }
       updateHUD(elapsed);
       stepPhysics(dt);
-      if (elapsed >= MOTION_DURATION){ endMotion(); }
+      if (elapsed >= MOTION_DURATION) {
+        endMotion();
+      }
     } else {
       lastT = now;
     }
     renderer.render(scene, camera);
   }
-
-  /* ================= init ================= */
-  function init(){
+  function init() {
     ringEl = document.getElementById("targetRing");
     hudEl = document.getElementById("hud");
     secEl = document.getElementById("secText");
@@ -702,44 +711,38 @@
     countdownSnd = new Audio("https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/d23b3c7eed913db0b74e1ac26a6c34ce.mp3");
     countdownSnd.preload = "auto";
     countdownSnd.volume = 0.7;
-
     correctSnd = new Audio("https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/3dc2ce448a82b7a750298403c6c62325.mp3");
     correctSnd.preload = "auto";
     correctSnd.volume = 0.8;
-
     wrongSnd = new Audio("https://yuntisyscdn.bookln.cn/ai/upload/day7/prepub/internalUpload/ai-272350174/aa97411e5de3235c8c17223b7cae7f8c.mp3");
     wrongSnd.preload = "auto";
     wrongSnd.volume = 0.8;
-
     bgm = new Audio("https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/5c036e3bf9d81395eaaf9f5dedd0c0d9.mp3");
     bgm.loop = true;
     bgm.preload = "auto";
-    bgm.volume = 0.25;             // 背景音乐 25% 音量
+    bgm.volume = 0.25;
     startBgm();
-
-    // unattended browsers block autoplay until a user gesture; start BGM on the first tap anywhere.
     var taps = ["pointerdown", "touchstart", "click"];
-    for (var i = 0; i < taps.length; i++){
-      document.addEventListener(taps[i], function(){ startBgm(); }, { passive: true });
+    for (var i = 0; i < taps.length; i++) {
+      document.addEventListener(taps[i], function() {
+        startBgm();
+      }, { passive: true });
     }
-
     buildScene();
     createBalls();
     onResize();
     layoutGrid();
     showDock("memory");
     renderTopbar("memory");
-
     document.getElementById("startBtn").addEventListener("click", startGame);
     document.getElementById("againBtn").addEventListener("click", resetGame);
-
     window.addEventListener("resize", onResize);
-    window.addEventListener("orientationchange", function(){ setTimeout(onResize, 250); });
-
+    window.addEventListener("orientationchange", function() {
+      setTimeout(onResize, 250);
+    });
     lastT = performance.now();
     rafId = requestAnimationFrame(animate);
   }
-
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 })();

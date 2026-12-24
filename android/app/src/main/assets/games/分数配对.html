@@ -899,228 +899,194 @@
     </div>
   </div>
 
-  <script>
-    const FRACTION_GROUPS = [
-      { denominator: 3, pairs: [[1, 2]] },
-      { denominator: 4, pairs: [[1, 3]] },
-      { denominator: 5, pairs: [[1, 4], [2, 3]] },
-      { denominator: 6, pairs: [[1, 5]] },
-      { denominator: 7, pairs: [[1, 6], [2, 5], [3, 4]] },
-      { denominator: 8, pairs: [[1, 7], [3, 5]] },
-      { denominator: 9, pairs: [[1, 8], [2, 7], [4, 5]] },
-      { denominator: 10, pairs: [[1, 9], [3, 7]] },
-      { denominator: 11, pairs: [[2, 9], [5, 6]] },
-      { denominator: 12, pairs: [[1, 11], [5, 7]] }
-    ];
-
-    const ANIMAL_IMAGE_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/34cf3146980507d62adcac5f1464204e.png";
-
-    function animalImageMarkup() {
-      return `<img src="${ANIMAL_IMAGE_URL}" alt="成长中的动物" draggable="false">`;
-    }
-
-    const elements = {
-      gridBoard: document.getElementById("gridBoard"),
-      boardOverlay: document.getElementById("boardOverlay"),
-      mergeLayer: document.getElementById("mergeLayer"),
-      newRoundBtn: document.getElementById("newRoundBtn"),
-      matchCount: document.getElementById("matchCount"),
-      mistakeCount: document.getElementById("mistakeCount"),
-      statusLine: document.getElementById("statusLine"),
-      animalTarget: document.getElementById("animalTarget"),
-      animalCurrent: document.getElementById("animalCurrent"),
-      growthProgress: document.getElementById("growthProgress"),
-      modal: document.getElementById("resultModal"),
-      modalTitle: document.getElementById("modalTitle"),
-      modalPairs: document.getElementById("modalPairs"),
-      modalMistakes: document.getElementById("modalMistakes"),
-      modalActionBtn: document.getElementById("modalActionBtn")
-    };
-
-    const state = {
-      cards: [],
-      selectedIds: [],
-      matchedIds: new Set(),
-      freshEmptyIds: new Set(),
-      wrongIds: new Set(),
-      pairCount: 0,
-      mistakes: 0,
-      busy: false,
-      roundSerial: 0
-    };
-
-    function shuffle(items) {
-      const clone = [...items];
-      for (let i = clone.length - 1; i > 0; i -= 1) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [clone[i], clone[j]] = [clone[j], clone[i]];
-      }
-      return clone;
-    }
-
-    function gcd(a, b) {
-      let x = Math.abs(a);
-      let y = Math.abs(b);
-      while (y) {
-        const temp = x % y;
-        x = y;
-        y = temp;
-      }
-      return x || 1;
-    }
-
-    function simplifyFraction(num, den) {
-      const div = gcd(num, den);
-      return { num: num / div, den: den / div };
-    }
-
-    function addFractions(a, b) {
-      return simplifyFraction(a.num * b.den + b.num * a.den, a.den * b.den);
-    }
-
-    function subtractFromOne(frac) {
-      return simplifyFraction(frac.den - frac.num, frac.den);
-    }
-
-    function isOne(a, b) {
-      return a.num * b.den + b.num * a.den === a.den * b.den;
-    }
-
-    function fractionToText(frac) {
-      return `${frac.num}/${frac.den}`;
-    }
-
-    function cardFraction(card) {
-      return { num: card.num, den: card.den };
-    }
-
-    function isCompact(card) {
-      return card.num > 9 || card.den > 9;
-    }
-
-    function renderFraction(card) {
-      return `
+  <script>const FRACTION_GROUPS = [
+  { denominator: 3, pairs: [[1, 2]] },
+  { denominator: 4, pairs: [[1, 3]] },
+  { denominator: 5, pairs: [[1, 4], [2, 3]] },
+  { denominator: 6, pairs: [[1, 5]] },
+  { denominator: 7, pairs: [[1, 6], [2, 5], [3, 4]] },
+  { denominator: 8, pairs: [[1, 7], [3, 5]] },
+  { denominator: 9, pairs: [[1, 8], [2, 7], [4, 5]] },
+  { denominator: 10, pairs: [[1, 9], [3, 7]] },
+  { denominator: 11, pairs: [[2, 9], [5, 6]] },
+  { denominator: 12, pairs: [[1, 11], [5, 7]] }
+];
+const ANIMAL_IMAGE_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/34cf3146980507d62adcac5f1464204e.png";
+function animalImageMarkup() {
+  return `<img src="${ANIMAL_IMAGE_URL}" alt="\u6210\u957F\u4E2D\u7684\u52A8\u7269" draggable="false">`;
+}
+const elements = {
+  gridBoard: document.getElementById("gridBoard"),
+  boardOverlay: document.getElementById("boardOverlay"),
+  mergeLayer: document.getElementById("mergeLayer"),
+  newRoundBtn: document.getElementById("newRoundBtn"),
+  matchCount: document.getElementById("matchCount"),
+  mistakeCount: document.getElementById("mistakeCount"),
+  statusLine: document.getElementById("statusLine"),
+  animalTarget: document.getElementById("animalTarget"),
+  animalCurrent: document.getElementById("animalCurrent"),
+  growthProgress: document.getElementById("growthProgress"),
+  modal: document.getElementById("resultModal"),
+  modalTitle: document.getElementById("modalTitle"),
+  modalPairs: document.getElementById("modalPairs"),
+  modalMistakes: document.getElementById("modalMistakes"),
+  modalActionBtn: document.getElementById("modalActionBtn")
+};
+const state = {
+  cards: [],
+  selectedIds: [],
+  matchedIds: /* @__PURE__ */ new Set(),
+  freshEmptyIds: /* @__PURE__ */ new Set(),
+  wrongIds: /* @__PURE__ */ new Set(),
+  pairCount: 0,
+  mistakes: 0,
+  busy: false,
+  roundSerial: 0
+};
+function shuffle(items) {
+  const clone = [...items];
+  for (let i = clone.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [clone[i], clone[j]] = [clone[j], clone[i]];
+  }
+  return clone;
+}
+function gcd(a, b) {
+  let x = Math.abs(a);
+  let y = Math.abs(b);
+  while (y) {
+    const temp = x % y;
+    x = y;
+    y = temp;
+  }
+  return x || 1;
+}
+function simplifyFraction(num, den) {
+  const div = gcd(num, den);
+  return { num: num / div, den: den / div };
+}
+function addFractions(a, b) {
+  return simplifyFraction(a.num * b.den + b.num * a.den, a.den * b.den);
+}
+function subtractFromOne(frac) {
+  return simplifyFraction(frac.den - frac.num, frac.den);
+}
+function isOne(a, b) {
+  return a.num * b.den + b.num * a.den === a.den * b.den;
+}
+function fractionToText(frac) {
+  return `${frac.num}/${frac.den}`;
+}
+function cardFraction(card) {
+  return { num: card.num, den: card.den };
+}
+function isCompact(card) {
+  return card.num > 9 || card.den > 9;
+}
+function renderFraction(card) {
+  return `
         <span class="fraction ${isCompact(card) ? "compact" : ""}" aria-hidden="true">
           <span class="fraction-top">${card.num}</span>
           <span class="fraction-bar"></span>
           <span class="fraction-bottom">${card.den}</span>
         </span>
       `;
-    }
-
-    function renderInlineFraction(frac) {
-      const compactClass = frac.num > 9 || frac.den > 9 ? "compact" : "";
-      return `
+}
+function renderInlineFraction(frac) {
+  const compactClass = frac.num > 9 || frac.den > 9 ? "compact" : "";
+  return `
         <span class="status-inline-fraction ${compactClass}" aria-hidden="true">
           <span class="fraction-top">${frac.num}</span>
           <span class="fraction-bar"></span>
           <span class="fraction-bottom">${frac.den}</span>
         </span>
       `;
+}
+function renderStatusExpression(parts) {
+  return parts.map((part) => {
+    if (part.type === "fraction") {
+      return renderInlineFraction(part.value);
     }
-
-    function renderStatusExpression(parts) {
-      return parts.map((part) => {
-        if (part.type === "fraction") {
-          return renderInlineFraction(part.value);
-        }
-
-        return `<span class="status-text">${part.value}</span>`;
-      }).join("");
+    return `<span class="status-text">${part.value}</span>`;
+  }).join("");
+}
+function chooseGroups() {
+  return shuffle(FRACTION_GROUPS).slice(0, 8).map((group) => {
+    const pair = group.pairs[Math.floor(Math.random() * group.pairs.length)];
+    return { denominator: group.denominator, pair };
+  });
+}
+function buildRoundCards() {
+  const groups = chooseGroups();
+  const cards = [];
+  groups.forEach((group, groupIndex) => {
+    const [leftNum, rightNum] = group.pair;
+    const den = group.denominator;
+    const pairKey = `pair-${groupIndex}`;
+    cards.push(
+      {
+        id: `${pairKey}-a`,
+        num: leftNum,
+        den,
+        pairKey,
+        label: `${leftNum}/${den}`
+      },
+      {
+        id: `${pairKey}-b`,
+        num: rightNum,
+        den,
+        pairKey,
+        label: `${rightNum}/${den}`
+      }
+    );
+  });
+  return shuffle(cards);
+}
+function setStatus(text) {
+  elements.statusLine.classList.remove("rich");
+  elements.statusLine.textContent = text;
+}
+function setRichStatus(parts, srText) {
+  elements.statusLine.classList.add("rich");
+  elements.statusLine.innerHTML = `${renderStatusExpression(parts)}<span class="sr-only">${srText}</span>`;
+}
+function currentAnimalScale() {
+  return (0.56 + state.pairCount * 0.055).toFixed(3);
+}
+function updateAnimalDisplay() {
+  elements.animalCurrent.style.setProperty("--animal-scale", currentAnimalScale());
+  elements.growthProgress.textContent = state.pairCount === 8 ? "\u5DF2\u957F\u5230\u76EE\u6807\u5927\u5C0F" : `\u5DF2\u957F\u5927 ${state.pairCount} / 8 \u6B65`;
+}
+function triggerAnimalGrowBurst() {
+  elements.animalCurrent.classList.remove("grow-burst");
+  void elements.animalCurrent.offsetWidth;
+  elements.animalCurrent.classList.add("grow-burst");
+  window.setTimeout(() => {
+    elements.animalCurrent.classList.remove("grow-burst");
+  }, 540);
+}
+function renderAnimalDisplay() {
+  elements.animalTarget.innerHTML = animalImageMarkup();
+  elements.animalCurrent.innerHTML = animalImageMarkup();
+  updateAnimalDisplay();
+}
+function updateStatus() {
+  elements.matchCount.textContent = `${state.pairCount} / 8`;
+  elements.mistakeCount.textContent = `${state.mistakes} / 3`;
+  updateAnimalDisplay();
+}
+function renderBoard() {
+  elements.gridBoard.innerHTML = state.cards.map((card) => {
+    if (state.matchedIds.has(card.id)) {
+      const emptyClass = state.freshEmptyIds.has(card.id) ? "empty-slot fresh" : "empty-slot";
+      return `<div class="${emptyClass}" aria-hidden="true"></div>`;
     }
-
-    function chooseGroups() {
-      return shuffle(FRACTION_GROUPS).slice(0, 8).map((group) => {
-        const pair = group.pairs[Math.floor(Math.random() * group.pairs.length)];
-        return { denominator: group.denominator, pair };
-      });
-    }
-
-    function buildRoundCards() {
-      const groups = chooseGroups();
-      const cards = [];
-
-      groups.forEach((group, groupIndex) => {
-        const [leftNum, rightNum] = group.pair;
-        const den = group.denominator;
-        const pairKey = `pair-${groupIndex}`;
-        cards.push(
-          {
-            id: `${pairKey}-a`,
-            num: leftNum,
-            den,
-            pairKey,
-            label: `${leftNum}/${den}`
-          },
-          {
-            id: `${pairKey}-b`,
-            num: rightNum,
-            den,
-            pairKey,
-            label: `${rightNum}/${den}`
-          }
-        );
-      });
-
-      return shuffle(cards);
-    }
-
-    function setStatus(text) {
-      elements.statusLine.classList.remove("rich");
-      elements.statusLine.textContent = text;
-    }
-
-    function setRichStatus(parts, srText) {
-      elements.statusLine.classList.add("rich");
-      elements.statusLine.innerHTML = `${renderStatusExpression(parts)}<span class="sr-only">${srText}</span>`;
-    }
-
-    function currentAnimalScale() {
-      return (0.56 + state.pairCount * 0.055).toFixed(3);
-    }
-
-    function updateAnimalDisplay() {
-      elements.animalCurrent.style.setProperty("--animal-scale", currentAnimalScale());
-      elements.growthProgress.textContent = state.pairCount === 8
-        ? "已长到目标大小"
-        : `已长大 ${state.pairCount} / 8 步`;
-    }
-
-    function triggerAnimalGrowBurst() {
-      elements.animalCurrent.classList.remove("grow-burst");
-      void elements.animalCurrent.offsetWidth;
-      elements.animalCurrent.classList.add("grow-burst");
-      window.setTimeout(() => {
-        elements.animalCurrent.classList.remove("grow-burst");
-      }, 540);
-    }
-
-    function renderAnimalDisplay() {
-      elements.animalTarget.innerHTML = animalImageMarkup();
-      elements.animalCurrent.innerHTML = animalImageMarkup();
-      updateAnimalDisplay();
-    }
-
-    function updateStatus() {
-      elements.matchCount.textContent = `${state.pairCount} / 8`;
-      elements.mistakeCount.textContent = `${state.mistakes} / 3`;
-      updateAnimalDisplay();
-    }
-
-    function renderBoard() {
-      elements.gridBoard.innerHTML = state.cards.map((card) => {
-        if (state.matchedIds.has(card.id)) {
-          const emptyClass = state.freshEmptyIds.has(card.id) ? "empty-slot fresh" : "empty-slot";
-          return `<div class="${emptyClass}" aria-hidden="true"></div>`;
-        }
-
-        const classes = [
-          "fraction-card",
-          state.selectedIds.includes(card.id) ? "selected" : "",
-          state.wrongIds.has(card.id) ? "wrong" : ""
-        ].filter(Boolean).join(" ");
-
-        return `
+    const classes = [
+      "fraction-card",
+      state.selectedIds.includes(card.id) ? "selected" : "",
+      state.wrongIds.has(card.id) ? "wrong" : ""
+    ].filter(Boolean).join(" ");
+    return `
           <button
             class="${classes}"
             type="button"
@@ -1131,296 +1097,248 @@
             ${renderFraction(card)}
           </button>
         `;
-      }).join("");
+  }).join("");
+}
+function clearMergeLayer() {
+  elements.mergeLayer.innerHTML = "";
+}
+function showBoardOverlay() {
+  elements.boardOverlay.classList.add("show");
+}
+function hideBoardOverlay() {
+  elements.boardOverlay.classList.remove("show");
+}
+function hideModal() {
+  elements.modal.classList.remove("show");
+  elements.modal.setAttribute("aria-hidden", "true");
+}
+function showModal(mode) {
+  elements.modal.classList.add("show");
+  elements.modal.setAttribute("aria-hidden", "false");
+  elements.modalPairs.textContent = `${state.pairCount} / 8`;
+  elements.modalMistakes.textContent = `${state.mistakes} / 3`;
+  if (mode === "win") {
+    elements.modalTitle.textContent = "\u5168\u90E8\u914D\u5BF9\u6210\u529F";
+  } else {
+    elements.modalTitle.textContent = "\u8FD9\u4E00\u5C40\u5148\u5230\u8FD9\u91CC";
+  }
+}
+function openNewRound() {
+  state.roundSerial += 1;
+  state.cards = buildRoundCards();
+  state.selectedIds = [];
+  state.matchedIds = /* @__PURE__ */ new Set();
+  state.freshEmptyIds = /* @__PURE__ */ new Set();
+  state.wrongIds = /* @__PURE__ */ new Set();
+  state.pairCount = 0;
+  state.mistakes = 0;
+  state.busy = false;
+  hideModal();
+  hideBoardOverlay();
+  clearMergeLayer();
+  renderAnimalDisplay();
+  renderBoard();
+  updateStatus();
+  setStatus("\u70B9\u4E24\u5F20\u5206\u6570\uFF0C\u548C\u4E3A 1 \u5C31\u4F1A\u6D88\u9664\u3002");
+}
+function cardById(id) {
+  return state.cards.find((card) => card.id === id);
+}
+function captureCardCenter(cardId) {
+  const node = elements.gridBoard.querySelector(`[data-card-id="${cardId}"]`);
+  if (!node) return null;
+  const rect = node.getBoundingClientRect();
+  const layerRect = elements.mergeLayer.getBoundingClientRect();
+  return {
+    x: rect.left - layerRect.left + rect.width / 2,
+    y: rect.top - layerRect.top + rect.height / 2
+  };
+}
+function createMergeFraction(card, point) {
+  const node = document.createElement("div");
+  node.className = "merge-fraction";
+  node.style.left = `${point.x}px`;
+  node.style.top = `${point.y}px`;
+  node.innerHTML = renderFraction(card);
+  return node;
+}
+function playMergeAnimation(first, second, firstPoint, secondPoint, done) {
+  clearMergeLayer();
+  showBoardOverlay();
+  if (!firstPoint || !secondPoint) {
+    hideBoardOverlay();
+    done();
+    return;
+  }
+  const mergeY = Math.max(28, Math.min(firstPoint.y, secondPoint.y) - 34);
+  const target = {
+    x: (firstPoint.x + secondPoint.x) / 2,
+    y: mergeY
+  };
+  const firstGhost = createMergeFraction(first, firstPoint);
+  const secondGhost = createMergeFraction(second, secondPoint);
+  const oneNode = document.createElement("div");
+  oneNode.className = "merge-one";
+  oneNode.style.left = `${target.x}px`;
+  oneNode.style.top = `${target.y}px`;
+  oneNode.textContent = "1";
+  elements.mergeLayer.append(firstGhost, secondGhost, oneNode);
+  window.requestAnimationFrame(() => {
+    firstGhost.style.transform = `translate(-50%, -50%) translate(${target.x - firstPoint.x}px, ${target.y - firstPoint.y}px) scale(0.7)`;
+    secondGhost.style.transform = `translate(-50%, -50%) translate(${target.x - secondPoint.x}px, ${target.y - secondPoint.y}px) scale(0.7)`;
+    firstGhost.style.opacity = "0";
+    secondGhost.style.opacity = "0";
+  });
+  window.setTimeout(() => {
+    oneNode.classList.add("show");
+  }, 320);
+  window.setTimeout(() => {
+    oneNode.classList.add("fade");
+  }, 1320);
+  window.setTimeout(() => {
+    hideBoardOverlay();
+    clearMergeLayer();
+    done();
+  }, 1600);
+}
+function clearSelections() {
+  state.selectedIds = [];
+  state.wrongIds = /* @__PURE__ */ new Set();
+  renderBoard();
+  updateStatus();
+}
+function handleFirstSelection(card) {
+  state.selectedIds = [card.id];
+  state.wrongIds = /* @__PURE__ */ new Set();
+  renderBoard();
+  updateStatus();
+  setRichStatus([
+    { type: "text", value: "\u5DF2\u9009" },
+    { type: "fraction", value: cardFraction(card) },
+    { type: "text", value: "\uFF0C\u518D\u627E\u4E00\u5F20\u80FD\u8865\u6210 1 \u7684\u5206\u6570\u3002" }
+  ], `\u5DF2\u9009 ${card.label}\uFF0C\u518D\u627E\u4E00\u5F20\u80FD\u8865\u6210 1 \u7684\u5206\u6570\u3002`);
+}
+function handleSuccess(first, second) {
+  const firstPoint = captureCardCenter(first.id);
+  const secondPoint = captureCardCenter(second.id);
+  const roundSerial = state.roundSerial;
+  state.pairCount += 1;
+  state.matchedIds.add(first.id);
+  state.matchedIds.add(second.id);
+  state.freshEmptyIds = /* @__PURE__ */ new Set([first.id, second.id]);
+  state.selectedIds = [];
+  state.wrongIds = /* @__PURE__ */ new Set();
+  state.busy = true;
+  renderBoard();
+  state.freshEmptyIds = /* @__PURE__ */ new Set();
+  updateStatus();
+  triggerAnimalGrowBurst();
+  setRichStatus([
+    { type: "fraction", value: cardFraction(first) },
+    { type: "text", value: "+" },
+    { type: "fraction", value: cardFraction(second) },
+    { type: "text", value: "= 1" }
+  ], `${first.label} + ${second.label} = 1`);
+  playMergeAnimation(first, second, firstPoint, secondPoint, () => {
+    if (roundSerial !== state.roundSerial) return;
+    state.busy = false;
+    if (state.pairCount === 8) {
+      showModal("win");
+      return;
     }
-
-    function clearMergeLayer() {
-      elements.mergeLayer.innerHTML = "";
+    setStatus("\u914D\u5BF9\u6210\u529F\uFF0C\u7EE7\u7EED\u627E\u4E0B\u4E00\u7EC4\u3002");
+  });
+}
+function handleFailure(first, second) {
+  const sum = addFractions(cardFraction(first), cardFraction(second));
+  const roundSerial = state.roundSerial;
+  state.mistakes += 1;
+  state.selectedIds = [first.id, second.id];
+  state.wrongIds = /* @__PURE__ */ new Set([first.id, second.id]);
+  state.busy = true;
+  renderBoard();
+  updateStatus();
+  if (sum.num < sum.den) {
+    const missing = subtractFromOne(sum);
+    setRichStatus([
+      { type: "fraction", value: cardFraction(first) },
+      { type: "text", value: "+" },
+      { type: "fraction", value: cardFraction(second) },
+      { type: "text", value: "=" },
+      { type: "fraction", value: sum },
+      { type: "text", value: "\uFF0C\u8FD8\u5DEE" },
+      { type: "fraction", value: missing },
+      { type: "text", value: "\u3002" }
+    ], `${first.label} + ${second.label} = ${fractionToText(sum)}\uFF0C\u8FD8\u5DEE ${fractionToText(missing)}\u3002`);
+  } else {
+    const excess = simplifyFraction(sum.num - sum.den, sum.den);
+    setRichStatus([
+      { type: "fraction", value: cardFraction(first) },
+      { type: "text", value: "+" },
+      { type: "fraction", value: cardFraction(second) },
+      { type: "text", value: "=" },
+      { type: "fraction", value: sum },
+      { type: "text", value: "\uFF0C\u591A\u4E86" },
+      { type: "fraction", value: excess },
+      { type: "text", value: "\u3002" }
+    ], `${first.label} + ${second.label} = ${fractionToText(sum)}\uFF0C\u591A\u4E86 ${fractionToText(excess)}\u3002`);
+  }
+  window.setTimeout(() => {
+    if (roundSerial !== state.roundSerial) return;
+    clearSelections();
+    state.busy = false;
+    if (state.mistakes >= 3) {
+      showModal("lose");
+      return;
     }
-
-    function showBoardOverlay() {
-      elements.boardOverlay.classList.add("show");
-    }
-
-    function hideBoardOverlay() {
-      elements.boardOverlay.classList.remove("show");
-    }
-
-    function hideModal() {
-      elements.modal.classList.remove("show");
-      elements.modal.setAttribute("aria-hidden", "true");
-    }
-
-    function showModal(mode) {
-      elements.modal.classList.add("show");
-      elements.modal.setAttribute("aria-hidden", "false");
-      elements.modalPairs.textContent = `${state.pairCount} / 8`;
-      elements.modalMistakes.textContent = `${state.mistakes} / 3`;
-
-      if (mode === "win") {
-        elements.modalTitle.textContent = "全部配对成功";
-      } else {
-        elements.modalTitle.textContent = "这一局先到这里";
-      }
-    }
-
-    function openNewRound() {
-      state.roundSerial += 1;
-      state.cards = buildRoundCards();
+    setStatus(state.mistakes === 2 ? "\u8FD8\u5269\u6700\u540E 1 \u6B21\u673A\u4F1A\u3002" : "\u6CA1\u6709\u51D1\u6210 1\uFF0C\u518D\u8BD5\u4E00\u6B21\u3002");
+  }, 700);
+}
+function handleSecondSelection(card) {
+  const first = cardById(state.selectedIds[0]);
+  const second = card;
+  if (!first || !second) return;
+  state.selectedIds = [first.id, second.id];
+  state.wrongIds = /* @__PURE__ */ new Set();
+  renderBoard();
+  updateStatus();
+  if (isOne(cardFraction(first), cardFraction(second))) {
+    handleSuccess(first, second);
+  } else {
+    handleFailure(first, second);
+  }
+}
+function onCardClick(cardId) {
+  if (state.busy || state.matchedIds.has(cardId)) return;
+  const card = cardById(cardId);
+  if (!card) return;
+  if (state.selectedIds.length === 0) {
+    handleFirstSelection(card);
+    return;
+  }
+  if (state.selectedIds.length === 1) {
+    if (state.selectedIds[0] === cardId) {
       state.selectedIds = [];
-      state.matchedIds = new Set();
-      state.freshEmptyIds = new Set();
-      state.wrongIds = new Set();
-      state.pairCount = 0;
-      state.mistakes = 0;
-      state.busy = false;
-      hideModal();
-      hideBoardOverlay();
-      clearMergeLayer();
-      renderAnimalDisplay();
+      state.wrongIds = /* @__PURE__ */ new Set();
       renderBoard();
       updateStatus();
-      setStatus("点两张分数，和为 1 就会消除。");
+      setStatus("\u5DF2\u53D6\u6D88\u5F53\u524D\u9009\u62E9\u3002");
+      return;
     }
-
-    function cardById(id) {
-      return state.cards.find((card) => card.id === id);
-    }
-
-    function captureCardCenter(cardId) {
-      const node = elements.gridBoard.querySelector(`[data-card-id="${cardId}"]`);
-      if (!node) return null;
-
-      const rect = node.getBoundingClientRect();
-      const layerRect = elements.mergeLayer.getBoundingClientRect();
-      return {
-        x: rect.left - layerRect.left + rect.width / 2,
-        y: rect.top - layerRect.top + rect.height / 2
-      };
-    }
-
-    function createMergeFraction(card, point) {
-      const node = document.createElement("div");
-      node.className = "merge-fraction";
-      node.style.left = `${point.x}px`;
-      node.style.top = `${point.y}px`;
-      node.innerHTML = renderFraction(card);
-      return node;
-    }
-
-    function playMergeAnimation(first, second, firstPoint, secondPoint, done) {
-      clearMergeLayer();
-      showBoardOverlay();
-
-      if (!firstPoint || !secondPoint) {
-        hideBoardOverlay();
-        done();
-        return;
-      }
-
-      const mergeY = Math.max(28, Math.min(firstPoint.y, secondPoint.y) - 34);
-      const target = {
-        x: (firstPoint.x + secondPoint.x) / 2,
-        y: mergeY
-      };
-
-      const firstGhost = createMergeFraction(first, firstPoint);
-      const secondGhost = createMergeFraction(second, secondPoint);
-      const oneNode = document.createElement("div");
-      oneNode.className = "merge-one";
-      oneNode.style.left = `${target.x}px`;
-      oneNode.style.top = `${target.y}px`;
-      oneNode.textContent = "1";
-
-      elements.mergeLayer.append(firstGhost, secondGhost, oneNode);
-
-      window.requestAnimationFrame(() => {
-        firstGhost.style.transform = `translate(-50%, -50%) translate(${target.x - firstPoint.x}px, ${target.y - firstPoint.y}px) scale(0.7)`;
-        secondGhost.style.transform = `translate(-50%, -50%) translate(${target.x - secondPoint.x}px, ${target.y - secondPoint.y}px) scale(0.7)`;
-        firstGhost.style.opacity = "0";
-        secondGhost.style.opacity = "0";
-      });
-
-      window.setTimeout(() => {
-        oneNode.classList.add("show");
-      }, 320);
-
-      window.setTimeout(() => {
-        oneNode.classList.add("fade");
-      }, 1320);
-
-      window.setTimeout(() => {
-        hideBoardOverlay();
-        clearMergeLayer();
-        done();
-      }, 1600);
-    }
-
-    function clearSelections() {
-      state.selectedIds = [];
-      state.wrongIds = new Set();
-      renderBoard();
-      updateStatus();
-    }
-
-    function handleFirstSelection(card) {
-      state.selectedIds = [card.id];
-      state.wrongIds = new Set();
-      renderBoard();
-      updateStatus();
-      setRichStatus([
-        { type: "text", value: "已选" },
-        { type: "fraction", value: cardFraction(card) },
-        { type: "text", value: "，再找一张能补成 1 的分数。" }
-      ], `已选 ${card.label}，再找一张能补成 1 的分数。`);
-    }
-
-    function handleSuccess(first, second) {
-      const firstPoint = captureCardCenter(first.id);
-      const secondPoint = captureCardCenter(second.id);
-      const roundSerial = state.roundSerial;
-
-      state.pairCount += 1;
-      state.matchedIds.add(first.id);
-      state.matchedIds.add(second.id);
-      state.freshEmptyIds = new Set([first.id, second.id]);
-      state.selectedIds = [];
-      state.wrongIds = new Set();
-      state.busy = true;
-
-      renderBoard();
-      state.freshEmptyIds = new Set();
-      updateStatus();
-      triggerAnimalGrowBurst();
-      setRichStatus([
-        { type: "fraction", value: cardFraction(first) },
-        { type: "text", value: "+" },
-        { type: "fraction", value: cardFraction(second) },
-        { type: "text", value: "= 1" }
-      ], `${first.label} + ${second.label} = 1`);
-
-      playMergeAnimation(first, second, firstPoint, secondPoint, () => {
-        if (roundSerial !== state.roundSerial) return;
-
-        state.busy = false;
-
-        if (state.pairCount === 8) {
-          showModal("win");
-          return;
-        }
-
-        setStatus("配对成功，继续找下一组。");
-      });
-    }
-
-    function handleFailure(first, second) {
-      const sum = addFractions(cardFraction(first), cardFraction(second));
-      const roundSerial = state.roundSerial;
-
-      state.mistakes += 1;
-      state.selectedIds = [first.id, second.id];
-      state.wrongIds = new Set([first.id, second.id]);
-      state.busy = true;
-
-      renderBoard();
-      updateStatus();
-
-      if (sum.num < sum.den) {
-        const missing = subtractFromOne(sum);
-        setRichStatus([
-          { type: "fraction", value: cardFraction(first) },
-          { type: "text", value: "+" },
-          { type: "fraction", value: cardFraction(second) },
-          { type: "text", value: "=" },
-          { type: "fraction", value: sum },
-          { type: "text", value: "，还差" },
-          { type: "fraction", value: missing },
-          { type: "text", value: "。" }
-        ], `${first.label} + ${second.label} = ${fractionToText(sum)}，还差 ${fractionToText(missing)}。`);
-      } else {
-        const excess = simplifyFraction(sum.num - sum.den, sum.den);
-        setRichStatus([
-          { type: "fraction", value: cardFraction(first) },
-          { type: "text", value: "+" },
-          { type: "fraction", value: cardFraction(second) },
-          { type: "text", value: "=" },
-          { type: "fraction", value: sum },
-          { type: "text", value: "，多了" },
-          { type: "fraction", value: excess },
-          { type: "text", value: "。" }
-        ], `${first.label} + ${second.label} = ${fractionToText(sum)}，多了 ${fractionToText(excess)}。`);
-      }
-
-      window.setTimeout(() => {
-        if (roundSerial !== state.roundSerial) return;
-
-        clearSelections();
-        state.busy = false;
-
-        if (state.mistakes >= 3) {
-          showModal("lose");
-          return;
-        }
-
-        setStatus(state.mistakes === 2 ? "还剩最后 1 次机会。" : "没有凑成 1，再试一次。");
-      }, 700);
-    }
-
-    function handleSecondSelection(card) {
-      const first = cardById(state.selectedIds[0]);
-      const second = card;
-      if (!first || !second) return;
-
-      state.selectedIds = [first.id, second.id];
-      state.wrongIds = new Set();
-      renderBoard();
-      updateStatus();
-
-      if (isOne(cardFraction(first), cardFraction(second))) {
-        handleSuccess(first, second);
-      } else {
-        handleFailure(first, second);
-      }
-    }
-
-    function onCardClick(cardId) {
-      if (state.busy || state.matchedIds.has(cardId)) return;
-
-      const card = cardById(cardId);
-      if (!card) return;
-
-      if (state.selectedIds.length === 0) {
-        handleFirstSelection(card);
-        return;
-      }
-
-      if (state.selectedIds.length === 1) {
-        if (state.selectedIds[0] === cardId) {
-          state.selectedIds = [];
-          state.wrongIds = new Set();
-          renderBoard();
-          updateStatus();
-          setStatus("已取消当前选择。");
-          return;
-        }
-
-        handleSecondSelection(card);
-      }
-    }
-
-    elements.gridBoard.addEventListener("click", (event) => {
-      const button = event.target.closest("[data-card-id]");
-      if (!button) return;
-      onCardClick(button.dataset.cardId);
-    });
-
-    elements.newRoundBtn.addEventListener("click", openNewRound);
-    elements.modalActionBtn.addEventListener("click", openNewRound);
-    elements.modal.addEventListener("click", (event) => {
-      if (event.target === elements.modal) openNewRound();
-    });
-
-    openNewRound();
-  </script>
+    handleSecondSelection(card);
+  }
+}
+elements.gridBoard.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-card-id]");
+  if (!button) return;
+  onCardClick(button.dataset.cardId);
+});
+elements.newRoundBtn.addEventListener("click", openNewRound);
+elements.modalActionBtn.addEventListener("click", openNewRound);
+elements.modal.addEventListener("click", (event) => {
+  if (event.target === elements.modal) openNewRound();
+});
+openNewRound();
+</script>
 <script src="../tv-remote.js"></script></body>
 </html>

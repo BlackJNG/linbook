@@ -1240,289 +1240,255 @@
     </div>
   </div>
 
-  <script>
-    const BACTERIA_URLS = [
-      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/9a33cf1884f7a0625ab3c432ec145492.png",
-      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/71148b815aa2b680d62bb37de35b639c.png",
-      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/e024daa4dc7a823bee9c4336ce3baabb.png",
-      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/7a6010c0b77f16bd927273ad205059fb.png",
-      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/1f95ca3c22b47f09cc4df95bde430b36.png",
-      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/47d6849a9ee573f710d851a0b19cbbca.png",
-      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/b4a9d2d5017a276870e331f0b798d7ff.png",
-      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/961dc21ffc34fc69a8b9585157781ab2.png",
-      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/b109754523b95d031a2274e26b94653e.png",
-      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/2b6f4afb9cc2677cf9e43a0572747cff.png",
-      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/0cb4362c36ce4b53959c724f29ae767e.png",
-      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/ce0a4d9e0d48df8d316f36989605c6dc.png",
-      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/16124657dfad843f88cd5645042e275c.png",
-      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/245e699be2f4812d3f65f4e0d2ab09d5.png",
-      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/53e56e71dda072d16910318a70cd1a19.png",
-      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/b27300feb4d8d901f2f2a0c1de62870a.png",
-      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/f5a893139879a5d689f466156c0c3144.png",
-      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/203fda3bf25ab951bf7e7eed18b4338a.png",
-      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/5952f2c68a78b57843c92e2d648da7f6.png",
-      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/b1c6822d04361c16b5f7610da8857707.png",
-      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/dfcb1380a2952af3cafd18d71bc84a9b.png",
-      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/6ebe79b5141b309d89ce5d57a2040846.png",
-      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/682acb069df29a33398752df4432cf64.png",
-      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/d203e692bf3754520ce1b59793fa8f31.png",
-      "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/43c448f76eec342085780e23889160be.png"
-    ];
-
-    const MODE_CONFIG = {
-      image: {
-        key: "image",
-        title: "数字和图",
-        short: "数字和图",
-        copy: "会显示分数和饼图，帮助观察每个分数表示的大小。",
-        allowSizes: [3, 4],
-        allowedDenominators: [2, 3, 4, 5, 6, 8, 10, 12]
-      },
-      number: {
-        key: "number",
-        title: "只有数字",
-        short: "只有数字",
-        copy: "只显示分数，更适合做 5x5 大网格挑战。",
-        allowSizes: [3, 4, 5],
-        allowedDenominators: [2, 3, 4, 5, 6, 8, 9, 10, 12, 14, 15, 16, 18],
-        displayDenominators: [2, 3, 4, 5, 6, 8, 9, 10, 12, 14, 15, 16, 18, 20, 21, 24, 27, 28, 30]
-      }
+  <script>const BACTERIA_URLS = [
+  "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/9a33cf1884f7a0625ab3c432ec145492.png",
+  "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/71148b815aa2b680d62bb37de35b639c.png",
+  "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/e024daa4dc7a823bee9c4336ce3baabb.png",
+  "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/7a6010c0b77f16bd927273ad205059fb.png",
+  "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/1f95ca3c22b47f09cc4df95bde430b36.png",
+  "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/47d6849a9ee573f710d851a0b19cbbca.png",
+  "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/b4a9d2d5017a276870e331f0b798d7ff.png",
+  "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/961dc21ffc34fc69a8b9585157781ab2.png",
+  "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/b109754523b95d031a2274e26b94653e.png",
+  "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/2b6f4afb9cc2677cf9e43a0572747cff.png",
+  "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/0cb4362c36ce4b53959c724f29ae767e.png",
+  "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/ce0a4d9e0d48df8d316f36989605c6dc.png",
+  "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/16124657dfad843f88cd5645042e275c.png",
+  "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/245e699be2f4812d3f65f4e0d2ab09d5.png",
+  "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/53e56e71dda072d16910318a70cd1a19.png",
+  "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/b27300feb4d8d901f2f2a0c1de62870a.png",
+  "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/f5a893139879a5d689f466156c0c3144.png",
+  "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/203fda3bf25ab951bf7e7eed18b4338a.png",
+  "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/5952f2c68a78b57843c92e2d648da7f6.png",
+  "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/b1c6822d04361c16b5f7610da8857707.png",
+  "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/dfcb1380a2952af3cafd18d71bc84a9b.png",
+  "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/6ebe79b5141b309d89ce5d57a2040846.png",
+  "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/682acb069df29a33398752df4432cf64.png",
+  "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/d203e692bf3754520ce1b59793fa8f31.png",
+  "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/43c448f76eec342085780e23889160be.png"
+];
+const MODE_CONFIG = {
+  image: {
+    key: "image",
+    title: "\u6570\u5B57\u548C\u56FE",
+    short: "\u6570\u5B57\u548C\u56FE",
+    copy: "\u4F1A\u663E\u793A\u5206\u6570\u548C\u997C\u56FE\uFF0C\u5E2E\u52A9\u89C2\u5BDF\u6BCF\u4E2A\u5206\u6570\u8868\u793A\u7684\u5927\u5C0F\u3002",
+    allowSizes: [3, 4],
+    allowedDenominators: [2, 3, 4, 5, 6, 8, 10, 12]
+  },
+  number: {
+    key: "number",
+    title: "\u53EA\u6709\u6570\u5B57",
+    short: "\u53EA\u6709\u6570\u5B57",
+    copy: "\u53EA\u663E\u793A\u5206\u6570\uFF0C\u66F4\u9002\u5408\u505A 5x5 \u5927\u7F51\u683C\u6311\u6218\u3002",
+    allowSizes: [3, 4, 5],
+    allowedDenominators: [2, 3, 4, 5, 6, 8, 9, 10, 12, 14, 15, 16, 18],
+    displayDenominators: [2, 3, 4, 5, 6, 8, 9, 10, 12, 14, 15, 16, 18, 20, 21, 24, 27, 28, 30]
+  }
+};
+const state = {
+  screen: "home",
+  chooserStep: "mode",
+  selection: {
+    mode: "image",
+    size: 3
+  },
+  config: {
+    mode: "image",
+    size: 3
+  },
+  round: null,
+  mistakes: 0,
+  busy: false,
+  wrongId: null,
+  revealCorrectId: null,
+  modalMode: null
+};
+const elements = {
+  heroA: document.getElementById("heroBacteriaA"),
+  heroB: document.getElementById("heroBacteriaB"),
+  heroC: document.getElementById("heroBacteriaC"),
+  screenHome: document.getElementById("screenHome"),
+  screenGame: document.getElementById("screenGame"),
+  chooserCard: document.getElementById("chooserCard"),
+  chooserTitle: document.getElementById("chooserTitle"),
+  selectionSlider: document.querySelector(".selection-slider"),
+  selectionTrack: document.getElementById("selectionTrack"),
+  modeGrid: document.getElementById("modeGrid"),
+  sizeGrid: document.getElementById("sizeGrid"),
+  chooserActionBtn: document.getElementById("chooserActionBtn"),
+  backStepBtn: document.getElementById("backStepBtn"),
+  homeFromGameBtn: document.getElementById("homeFromGameBtn"),
+  gridBoard: document.getElementById("gridBoard"),
+  questionTarget: document.getElementById("questionTarget"),
+  resultModal: document.getElementById("resultModal"),
+  modalTitle: document.getElementById("modalTitle"),
+  modalText: document.getElementById("modalText"),
+  continueBtn: document.getElementById("continueBtn"),
+  returnHomeBtn: document.getElementById("returnHomeBtn")
+};
+function shuffle(items) {
+  const list = [...items];
+  for (let i = list.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return list;
+}
+function randomFrom(items) {
+  return items[Math.floor(Math.random() * items.length)];
+}
+function gcd(a, b) {
+  let x = Math.abs(a);
+  let y = Math.abs(b);
+  while (y) {
+    const temp = x % y;
+    x = y;
+    y = temp;
+  }
+  return x || 1;
+}
+function simplifyFraction(num, den) {
+  const divisor = gcd(num, den);
+  return { num: num / divisor, den: den / divisor };
+}
+function fractionKey(frac) {
+  return `${frac.num}/${frac.den}`;
+}
+function fractionText(frac) {
+  return `${frac.num}/${frac.den}`;
+}
+function sizeLabel(size) {
+  return `${size} \xD7 ${size}`;
+}
+function totalCellCount() {
+  return state.config.size * state.config.size;
+}
+function buildReducedCandidates(allowedDenominators) {
+  const map = /* @__PURE__ */ new Map();
+  allowedDenominators.forEach((den) => {
+    for (let num = 1; num < den; num += 1) {
+      if (gcd(num, den) !== 1) continue;
+      const frac = { num, den };
+      map.set(fractionKey(frac), frac);
+    }
+  });
+  return [...map.values()];
+}
+function difficultyScore(frac) {
+  const density = Math.abs(frac.den / 2 - frac.num);
+  return frac.den * 12 + density * 5 + frac.num;
+}
+function candidateSubset(mode, size) {
+  const config = MODE_CONFIG[mode];
+  const candidates = buildReducedCandidates(config.allowedDenominators).sort((a, b) => {
+    return difficultyScore(a) - difficultyScore(b);
+  });
+  let primary = candidates;
+  if (size === 3) {
+    const denLimit = mode === "image" ? 6 : 8;
+    primary = candidates.filter((frac) => frac.den <= denLimit);
+  } else if (size === 4) {
+    const denLimit = mode === "image" ? 10 : 14;
+    primary = candidates.filter((frac) => frac.den <= denLimit);
+  }
+  if (primary.length < size * size) {
+    primary = candidates;
+  }
+  const primaryKeys = new Set(primary.map(fractionKey));
+  const secondary = candidates.filter((frac) => !primaryKeys.has(fractionKey(frac)));
+  return [...shuffle(primary), ...shuffle(secondary)];
+}
+function displayFormsForReduced(reduced, allowedDenominators) {
+  return allowedDenominators.filter((den) => den % reduced.den === 0).map((den) => {
+    const multiplier = den / reduced.den;
+    return {
+      num: reduced.num * multiplier,
+      den,
+      multiplier
     };
-
-    const state = {
-      screen: "home",
-      chooserStep: "mode",
-      selection: {
-        mode: "image",
-        size: 3
-      },
-      config: {
-        mode: "image",
-        size: 3
-      },
-      round: null,
-      mistakes: 0,
-      busy: false,
-      wrongId: null,
-      revealCorrectId: null,
-      modalMode: null
+  }).filter((frac) => frac.num > 0 && frac.num < frac.den);
+}
+function pickDisplayPair(reduced, displayDenominators) {
+  const forms = shuffle(displayFormsForReduced(reduced, displayDenominators));
+  if (forms.length === 0) {
+    return {
+      card: reduced,
+      target: reduced
     };
-
-    const elements = {
-      heroA: document.getElementById("heroBacteriaA"),
-      heroB: document.getElementById("heroBacteriaB"),
-      heroC: document.getElementById("heroBacteriaC"),
-      screenHome: document.getElementById("screenHome"),
-      screenGame: document.getElementById("screenGame"),
-      chooserCard: document.getElementById("chooserCard"),
-      chooserTitle: document.getElementById("chooserTitle"),
-      selectionSlider: document.querySelector(".selection-slider"),
-      selectionTrack: document.getElementById("selectionTrack"),
-      modeGrid: document.getElementById("modeGrid"),
-      sizeGrid: document.getElementById("sizeGrid"),
-      chooserActionBtn: document.getElementById("chooserActionBtn"),
-      backStepBtn: document.getElementById("backStepBtn"),
-      homeFromGameBtn: document.getElementById("homeFromGameBtn"),
-      gridBoard: document.getElementById("gridBoard"),
-      questionTarget: document.getElementById("questionTarget"),
-      resultModal: document.getElementById("resultModal"),
-      modalTitle: document.getElementById("modalTitle"),
-      modalText: document.getElementById("modalText"),
-      continueBtn: document.getElementById("continueBtn"),
-      returnHomeBtn: document.getElementById("returnHomeBtn")
+  }
+  const fancyForms = forms.filter((item) => item.multiplier > 1);
+  const card = fancyForms[0] || forms[0];
+  const target = forms.find((item) => item.num !== card.num || item.den !== card.den) || card;
+  return { card, target };
+}
+function buildRound(mode, size) {
+  const count = size * size;
+  const config = MODE_CONFIG[mode];
+  const displayDenominators = config.displayDenominators || config.allowedDenominators;
+  const chosenReduced = candidateSubset(mode, size).slice(0, count);
+  const cells = chosenReduced.map((reduced, index) => {
+    const pair = pickDisplayPair(reduced, displayDenominators);
+    return {
+      id: `cell-${index + 1}`,
+      reduced,
+      card: pair.card,
+      target: pair.target,
+      claimed: false,
+      justClaimed: false,
+      bacteriaUrl: "",
+      questionOrderSeed: Math.random()
     };
-
-    function shuffle(items) {
-      const list = [...items];
-      for (let i = list.length - 1; i > 0; i -= 1) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [list[i], list[j]] = [list[j], list[i]];
-      }
-      return list;
-    }
-
-    function randomFrom(items) {
-      return items[Math.floor(Math.random() * items.length)];
-    }
-
-    function gcd(a, b) {
-      let x = Math.abs(a);
-      let y = Math.abs(b);
-      while (y) {
-        const temp = x % y;
-        x = y;
-        y = temp;
-      }
-      return x || 1;
-    }
-
-    function simplifyFraction(num, den) {
-      const divisor = gcd(num, den);
-      return { num: num / divisor, den: den / divisor };
-    }
-
-    function fractionKey(frac) {
-      return `${frac.num}/${frac.den}`;
-    }
-
-    function fractionText(frac) {
-      return `${frac.num}/${frac.den}`;
-    }
-
-    function sizeLabel(size) {
-      return `${size} × ${size}`;
-    }
-
-    function totalCellCount() {
-      return state.config.size * state.config.size;
-    }
-
-    function buildReducedCandidates(allowedDenominators) {
-      const map = new Map();
-      allowedDenominators.forEach((den) => {
-        for (let num = 1; num < den; num += 1) {
-          if (gcd(num, den) !== 1) continue;
-          const frac = { num, den };
-          map.set(fractionKey(frac), frac);
-        }
-      });
-      return [...map.values()];
-    }
-
-    function difficultyScore(frac) {
-      const density = Math.abs((frac.den / 2) - frac.num);
-      return frac.den * 12 + density * 5 + frac.num;
-    }
-
-    function candidateSubset(mode, size) {
-      const config = MODE_CONFIG[mode];
-      const candidates = buildReducedCandidates(config.allowedDenominators).sort((a, b) => {
-        return difficultyScore(a) - difficultyScore(b);
-      });
-
-      let primary = candidates;
-      if (size === 3) {
-        const denLimit = mode === "image" ? 6 : 8;
-        primary = candidates.filter((frac) => frac.den <= denLimit);
-      } else if (size === 4) {
-        const denLimit = mode === "image" ? 10 : 14;
-        primary = candidates.filter((frac) => frac.den <= denLimit);
-      }
-
-      if (primary.length < size * size) {
-        primary = candidates;
-      }
-
-      const primaryKeys = new Set(primary.map(fractionKey));
-      const secondary = candidates.filter((frac) => !primaryKeys.has(fractionKey(frac)));
-      return [...shuffle(primary), ...shuffle(secondary)];
-    }
-
-    function displayFormsForReduced(reduced, allowedDenominators) {
-      return allowedDenominators
-        .filter((den) => den % reduced.den === 0)
-        .map((den) => {
-          const multiplier = den / reduced.den;
-          return {
-            num: reduced.num * multiplier,
-            den,
-            multiplier
-          };
-        })
-        .filter((frac) => frac.num > 0 && frac.num < frac.den);
-    }
-
-    function pickDisplayPair(reduced, displayDenominators) {
-      const forms = shuffle(displayFormsForReduced(reduced, displayDenominators));
-      if (forms.length === 0) {
-        return {
-          card: reduced,
-          target: reduced
-        };
-      }
-
-      const fancyForms = forms.filter((item) => item.multiplier > 1);
-      const card = fancyForms[0] || forms[0];
-      const target = forms.find((item) => item.num !== card.num || item.den !== card.den) || card;
-      return { card, target };
-    }
-
-    function buildRound(mode, size) {
-      const count = size * size;
-      const config = MODE_CONFIG[mode];
-      const displayDenominators = config.displayDenominators || config.allowedDenominators;
-      const chosenReduced = candidateSubset(mode, size).slice(0, count);
-      const cells = chosenReduced.map((reduced, index) => {
-        const pair = pickDisplayPair(reduced, displayDenominators);
-        return {
-          id: `cell-${index + 1}`,
-          reduced,
-          card: pair.card,
-          target: pair.target,
-          claimed: false,
-          justClaimed: false,
-          bacteriaUrl: "",
-          questionOrderSeed: Math.random()
-        };
-      });
-
-      const shuffledCells = shuffle(cells);
-      return {
-        cells: shuffledCells,
-        queue: shuffle(shuffledCells.map((cell) => cell.id)),
-        currentId: null,
-        bacteriaDeck: shuffle(BACTERIA_URLS).slice(0, count)
-      };
-    }
-
-    function getCellById(id) {
-      if (!state.round) return null;
-      return state.round.cells.find((cell) => cell.id === id) || null;
-    }
-
-    function claimedCount() {
-      if (!state.round) return 0;
-      return state.round.cells.filter((cell) => cell.claimed).length;
-    }
-
-    function updateScreens() {
-      elements.screenHome.classList.toggle("active", state.screen === "home");
-      elements.screenGame.classList.toggle("active", state.screen === "game");
-    }
-
-    function updateChooserUI() {
-      const isSizeStep = state.chooserStep === "size";
-      elements.chooserCard.classList.toggle("is-size-step", isSizeStep);
-      elements.chooserTitle.textContent = isSizeStep ? "选择网格数量" : "选择模式";
-      elements.chooserActionBtn.textContent = isSizeStep ? "开始游戏" : "下一步";
-      elements.backStepBtn.hidden = !isSizeStep;
-      syncSelectionSliderHeight();
-    }
-
-    function syncSelectionSliderHeight() {
-      if (!elements.selectionTrack || !elements.selectionSlider) return;
-      const panes = elements.selectionTrack.querySelectorAll(".selection-pane");
-      const index = state.chooserStep === "size" ? 1 : 0;
-      const activePane = panes[index];
-      if (!activePane) return;
-      elements.selectionSlider.style.height = `${activePane.offsetHeight}px`;
-    }
-
-    function setScreen(screen) {
-      state.screen = screen;
-      updateScreens();
-    }
-
-    function updateHomeHero() {
-      elements.heroA.src = BACTERIA_URLS[0];
-      elements.heroB.src = BACTERIA_URLS[5];
-      elements.heroC.src = BACTERIA_URLS[11];
-    }
-
-    function renderModeOptions() {
-      elements.modeGrid.innerHTML = Object.values(MODE_CONFIG).map((mode) => {
-        const active = state.selection.mode === mode.key;
-        return `
+  });
+  const shuffledCells = shuffle(cells);
+  return {
+    cells: shuffledCells,
+    queue: shuffle(shuffledCells.map((cell) => cell.id)),
+    currentId: null,
+    bacteriaDeck: shuffle(BACTERIA_URLS).slice(0, count)
+  };
+}
+function getCellById(id) {
+  if (!state.round) return null;
+  return state.round.cells.find((cell) => cell.id === id) || null;
+}
+function claimedCount() {
+  if (!state.round) return 0;
+  return state.round.cells.filter((cell) => cell.claimed).length;
+}
+function updateScreens() {
+  elements.screenHome.classList.toggle("active", state.screen === "home");
+  elements.screenGame.classList.toggle("active", state.screen === "game");
+}
+function updateChooserUI() {
+  const isSizeStep = state.chooserStep === "size";
+  elements.chooserCard.classList.toggle("is-size-step", isSizeStep);
+  elements.chooserTitle.textContent = isSizeStep ? "\u9009\u62E9\u7F51\u683C\u6570\u91CF" : "\u9009\u62E9\u6A21\u5F0F";
+  elements.chooserActionBtn.textContent = isSizeStep ? "\u5F00\u59CB\u6E38\u620F" : "\u4E0B\u4E00\u6B65";
+  elements.backStepBtn.hidden = !isSizeStep;
+  syncSelectionSliderHeight();
+}
+function syncSelectionSliderHeight() {
+  if (!elements.selectionTrack || !elements.selectionSlider) return;
+  const panes = elements.selectionTrack.querySelectorAll(".selection-pane");
+  const index = state.chooserStep === "size" ? 1 : 0;
+  const activePane = panes[index];
+  if (!activePane) return;
+  elements.selectionSlider.style.height = `${activePane.offsetHeight}px`;
+}
+function setScreen(screen) {
+  state.screen = screen;
+  updateScreens();
+}
+function updateHomeHero() {
+  elements.heroA.src = BACTERIA_URLS[0];
+  elements.heroB.src = BACTERIA_URLS[5];
+  elements.heroC.src = BACTERIA_URLS[11];
+}
+function renderModeOptions() {
+  elements.modeGrid.innerHTML = Object.values(MODE_CONFIG).map((mode) => {
+    const active = state.selection.mode === mode.key;
+    return `
           <button
             type="button"
             class="choice-card mode-card ${active ? "active" : ""}"
@@ -1534,41 +1500,37 @@
             <strong>${mode.title}</strong>
           </button>
         `;
-      }).join("");
-    }
-
-    function renderModePreview(modeKey) {
-      if (modeKey === "image") {
-        return `
+  }).join("");
+}
+function renderModePreview(modeKey) {
+  if (modeKey === "image") {
+    return `
           <span class="choice-preview">
             ${fractionMarkup({ num: 1, den: 2 }, "preview-fraction")}
             <span class="preview-pie">${pieMarkup({ num: 1, den: 2 }, "preview-pie-svg")}</span>
           </span>
         `;
-      }
-
-      return `
+  }
+  return `
         <span class="choice-preview only-number">
           ${fractionMarkup({ num: 3, den: 4 }, "preview-fraction")}
         </span>
       `;
-    }
-
-    function renderSizeOptions() {
-      const modeConfig = MODE_CONFIG[state.selection.mode];
-      if (!modeConfig.allowSizes.includes(state.selection.size)) {
-        state.selection.size = modeConfig.allowSizes[0];
-      }
-
-      elements.sizeGrid.style.setProperty("--size-grid-columns", String(modeConfig.allowSizes.length));
-      elements.sizeGrid.innerHTML = modeConfig.allowSizes.map((size) => {
-        const active = state.selection.size === size;
-        const labels = {
-          3: "轻松开场",
-          4: "标准挑战",
-          5: "高阶闯关"
-        };
-        return `
+}
+function renderSizeOptions() {
+  const modeConfig = MODE_CONFIG[state.selection.mode];
+  if (!modeConfig.allowSizes.includes(state.selection.size)) {
+    state.selection.size = modeConfig.allowSizes[0];
+  }
+  elements.sizeGrid.style.setProperty("--size-grid-columns", String(modeConfig.allowSizes.length));
+  elements.sizeGrid.innerHTML = modeConfig.allowSizes.map((size) => {
+    const active = state.selection.size === size;
+    const labels = {
+      3: "\u8F7B\u677E\u5F00\u573A",
+      4: "\u6807\u51C6\u6311\u6218",
+      5: "\u9AD8\u9636\u95EF\u5173"
+    };
+    return `
           <button
             type="button"
             class="choice-card size-card ${active ? "active" : ""}"
@@ -1580,112 +1542,95 @@
             <span>${labels[size]}</span>
           </button>
         `;
-      }).join("");
-    }
-
-    function polarToCartesian(cx, cy, radius, angle) {
-      return {
-        x: cx + radius * Math.cos(angle),
-        y: cy + radius * Math.sin(angle)
-      };
-    }
-
-    function sectorPath(cx, cy, radius, startAngle, endAngle) {
-      const start = polarToCartesian(cx, cy, radius, startAngle);
-      const end = polarToCartesian(cx, cy, radius, endAngle);
-      const largeArcFlag = endAngle - startAngle > Math.PI ? 1 : 0;
-      return [
-        `M ${cx} ${cy}`,
-        `L ${start.x} ${start.y}`,
-        `A ${radius} ${radius} 0 ${largeArcFlag} 1 ${end.x} ${end.y}`,
-        "Z"
-      ].join(" ");
-    }
-
-    function pieMarkup(frac, className = "") {
-      const sizeClass = className ? ` ${className}` : "";
-      const highlight = "#ff9c2f";
-      const secondary = "#fff8d8";
-      const border = "rgba(69, 41, 13, 0.25)";
-      const parts = [];
-      const step = (Math.PI * 2) / frac.den;
-      const startAngle = -Math.PI / 2;
-
-      for (let index = 0; index < frac.den; index += 1) {
-        const path = sectorPath(50, 50, 38, startAngle + step * index, startAngle + step * (index + 1));
-        parts.push(
-          `<path d="${path}" fill="${index < frac.num ? highlight : secondary}" stroke="${border}" stroke-width="1.6"></path>`
-        );
-      }
-
-      parts.push('<circle cx="50" cy="50" r="38" fill="none" stroke="rgba(67, 40, 12, 0.38)" stroke-width="2.2"></circle>');
-
-      return `
+  }).join("");
+}
+function polarToCartesian(cx, cy, radius, angle) {
+  return {
+    x: cx + radius * Math.cos(angle),
+    y: cy + radius * Math.sin(angle)
+  };
+}
+function sectorPath(cx, cy, radius, startAngle, endAngle) {
+  const start = polarToCartesian(cx, cy, radius, startAngle);
+  const end = polarToCartesian(cx, cy, radius, endAngle);
+  const largeArcFlag = endAngle - startAngle > Math.PI ? 1 : 0;
+  return [
+    `M ${cx} ${cy}`,
+    `L ${start.x} ${start.y}`,
+    `A ${radius} ${radius} 0 ${largeArcFlag} 1 ${end.x} ${end.y}`,
+    "Z"
+  ].join(" ");
+}
+function pieMarkup(frac, className = "") {
+  const sizeClass = className ? ` ${className}` : "";
+  const highlight = "#ff9c2f";
+  const secondary = "#fff8d8";
+  const border = "rgba(69, 41, 13, 0.25)";
+  const parts = [];
+  const step = Math.PI * 2 / frac.den;
+  const startAngle = -Math.PI / 2;
+  for (let index = 0; index < frac.den; index += 1) {
+    const path = sectorPath(50, 50, 38, startAngle + step * index, startAngle + step * (index + 1));
+    parts.push(
+      `<path d="${path}" fill="${index < frac.num ? highlight : secondary}" stroke="${border}" stroke-width="1.6"></path>`
+    );
+  }
+  parts.push('<circle cx="50" cy="50" r="38" fill="none" stroke="rgba(67, 40, 12, 0.38)" stroke-width="2.2"></circle>');
+  return `
         <svg class="pie-svg${sizeClass}" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
           ${parts.join("")}
         </svg>
       `;
-    }
-
-    function fractionMarkup(frac, className) {
-      return `
+}
+function fractionMarkup(frac, className) {
+  return `
         <span class="${className}">
           <span class="fraction-top">${frac.num}</span>
           <span class="fraction-bar"></span>
           <span class="fraction-bottom">${frac.den}</span>
         </span>
       `;
-    }
-
-    function inlineFractionMarkup(frac) {
-      return fractionMarkup(frac, "inline-fraction");
-    }
-
-    function renderCardInner(cell) {
-      const pieces = [
-        fractionMarkup(cell.card, "board-fraction")
-      ];
-
-      if (state.config.mode === "image") {
-        pieces.push(`<span class="pie-wrap">${pieMarkup(cell.card)}</span>`);
-      }
-
-      return `<span class="cell-visual">${pieces.join("")}</span>`;
-    }
-
-    function renderClaimedCell(cell) {
-      return `
-        <div class="grid-cell claimed ${cell.justClaimed ? "just-claimed" : ""}" aria-label="已完成">
+}
+function inlineFractionMarkup(frac) {
+  return fractionMarkup(frac, "inline-fraction");
+}
+function renderCardInner(cell) {
+  const pieces = [
+    fractionMarkup(cell.card, "board-fraction")
+  ];
+  if (state.config.mode === "image") {
+    pieces.push(`<span class="pie-wrap">${pieMarkup(cell.card)}</span>`);
+  }
+  return `<span class="cell-visual">${pieces.join("")}</span>`;
+}
+function renderClaimedCell(cell) {
+  return `
+        <div class="grid-cell claimed ${cell.justClaimed ? "just-claimed" : ""}" aria-label="\u5DF2\u5B8C\u6210">
           <div class="claim-body">
-            <img src="${cell.bacteriaUrl}" alt="小细菌占位图">
+            <img src="${cell.bacteriaUrl}" alt="\u5C0F\u7EC6\u83CC\u5360\u4F4D\u56FE">
           </div>
         </div>
       `;
+}
+function renderBoard() {
+  if (!state.round) {
+    elements.gridBoard.innerHTML = "";
+    return;
+  }
+  elements.gridBoard.style.setProperty("--grid-columns", String(state.config.size));
+  elements.gridBoard.className = `grid-board size-${state.config.size} ${state.config.mode === "image" ? "image-board" : "number-board"}`;
+  elements.gridBoard.setAttribute("aria-label", `${sizeLabel(state.config.size)} \u5206\u6570\u7F51\u683C`);
+  elements.gridBoard.innerHTML = state.round.cells.map((cell) => {
+    if (cell.claimed) {
+      return renderClaimedCell(cell);
     }
-
-    function renderBoard() {
-      if (!state.round) {
-        elements.gridBoard.innerHTML = "";
-        return;
-      }
-
-      elements.gridBoard.style.setProperty("--grid-columns", String(state.config.size));
-      elements.gridBoard.className = `grid-board size-${state.config.size} ${state.config.mode === "image" ? "image-board" : "number-board"}`;
-      elements.gridBoard.setAttribute("aria-label", `${sizeLabel(state.config.size)} 分数网格`);
-
-      elements.gridBoard.innerHTML = state.round.cells.map((cell) => {
-        if (cell.claimed) {
-          return renderClaimedCell(cell);
-        }
-
-        const classes = [
-          "grid-cell",
-          "option",
-          state.wrongId === cell.id ? "wrong" : "",
-          state.revealCorrectId === cell.id ? "correct-glow" : ""
-        ].filter(Boolean).join(" ");
-
-        return `
+    const classes = [
+      "grid-cell",
+      "option",
+      state.wrongId === cell.id ? "wrong" : "",
+      state.revealCorrectId === cell.id ? "correct-glow" : ""
+    ].filter(Boolean).join(" ");
+    return `
           <button
             type="button"
             class="${classes}"
@@ -1695,229 +1640,193 @@
             ${renderCardInner(cell)}
           </button>
         `;
-      }).join("");
-    }
-
-    function renderQuestion() {
-      if (!state.round || !state.round.currentId) {
-        elements.questionTarget.innerHTML = "";
-        return;
-      }
-
-      const current = getCellById(state.round.currentId);
-      if (!current) return;
-
-      const imageMode = state.config.mode === "image";
-      elements.questionTarget.className = `target-visual ${imageMode ? "image-mode" : "number-mode"}`;
-      elements.questionTarget.innerHTML = `
+  }).join("");
+}
+function renderQuestion() {
+  if (!state.round || !state.round.currentId) {
+    elements.questionTarget.innerHTML = "";
+    return;
+  }
+  const current = getCellById(state.round.currentId);
+  if (!current) return;
+  const imageMode = state.config.mode === "image";
+  elements.questionTarget.className = `target-visual ${imageMode ? "image-mode" : "number-mode"}`;
+  elements.questionTarget.innerHTML = `
         ${fractionMarkup(current.target, "question-fraction")}
         ${imageMode ? `<div class="target-pie">${pieMarkup(current.target)}</div>` : ""}
       `;
-    }
-
-    function openModal(mode) {
-      state.modalMode = mode;
-      elements.resultModal.classList.add("show");
-      elements.resultModal.setAttribute("aria-hidden", "false");
-
-      if (mode === "win") {
-        elements.modalTitle.textContent = "挑战成功";
-        elements.modalText.textContent = "所有格子都被小细菌占领啦，继续来一局新的挑战吧。";
-      } else {
-        elements.modalTitle.textContent = "挑战失败";
-        elements.modalText.textContent = "已经累计 5 次失误了，重新开始一局再试试。";
-      }
-    }
-
-    function closeModal() {
-      state.modalMode = null;
-      elements.resultModal.classList.remove("show");
-      elements.resultModal.setAttribute("aria-hidden", "true");
-    }
-
-    function startRound() {
-      state.mistakes = 0;
-      state.wrongId = null;
-      state.revealCorrectId = null;
-      state.busy = false;
-      state.round = buildRound(state.config.mode, state.config.size);
-      closeModal();
-      setScreen("game");
-      advanceQuestion(false);
-      renderAll();
-    }
-
-    function moveToSizeStep() {
-      state.chooserStep = "size";
-      renderSizeOptions();
-      updateChooserUI();
-    }
-
-    function moveToModeStep() {
-      state.chooserStep = "mode";
-      updateChooserUI();
-    }
-
-    function goHome() {
-      state.busy = false;
-      state.wrongId = null;
-      state.revealCorrectId = null;
-      state.round = null;
-      state.chooserStep = "mode";
-      closeModal();
-      setScreen("home");
-      updateChooserUI();
-      renderModeOptions();
-      renderSizeOptions();
-    }
-
-    function advanceQuestion(requeueCurrent) {
-      if (!state.round) return;
-      const currentId = state.round.currentId;
-      if (requeueCurrent && currentId) {
-        state.round.queue.push(currentId);
-      }
-
-      state.round.currentId = state.round.queue.shift() || null;
-
-      if (!state.round.currentId) {
-        renderAll();
-        openModal("win");
-        return;
-      }
-
-      renderQuestion();
-    }
-
-    function markClaimAnimation(cell) {
-      cell.justClaimed = true;
-      window.setTimeout(() => {
-        cell.justClaimed = false;
-        renderBoard();
-      }, 560);
-    }
-
-    function handleCorrect(cell) {
-      state.busy = true;
-      state.wrongId = null;
-      state.revealCorrectId = null;
-      cell.claimed = true;
-      cell.bacteriaUrl = state.round.bacteriaDeck.shift() || randomFrom(BACTERIA_URLS);
-      markClaimAnimation(cell);
-
-      renderBoard();
-
-      window.setTimeout(() => {
-        if (!state.round) return;
-        state.busy = false;
-        advanceQuestion(false);
-        renderAll();
-      }, 960);
-    }
-
-    function handleWrong(clickedCell, correctCell) {
-      state.busy = true;
-      state.mistakes += 1;
-      state.wrongId = clickedCell.id;
-      state.revealCorrectId = correctCell.id;
-      renderBoard();
-
-      window.setTimeout(() => {
-        if (!state.round) return;
-        state.wrongId = null;
-        state.revealCorrectId = null;
-
-        if (state.mistakes >= 5) {
-          state.busy = false;
-          renderBoard();
-          openModal("lose");
-          return;
-        }
-
-        state.busy = false;
-        advanceQuestion(true);
-        renderAll();
-      }, 1500);
-    }
-
-    function onCellClick(cellId) {
-      if (state.busy || !state.round || !state.round.currentId) return;
-      const clickedCell = getCellById(cellId);
-      const correctCell = getCellById(state.round.currentId);
-      if (!clickedCell || !correctCell || clickedCell.claimed) return;
-
-      if (clickedCell.id === correctCell.id) {
-        handleCorrect(clickedCell);
-      } else {
-        handleWrong(clickedCell, correctCell);
-      }
-    }
-
-    function renderAll() {
-      updateChooserUI();
-      renderModeOptions();
-      renderSizeOptions();
-      renderBoard();
-      renderQuestion();
-      syncSelectionSliderHeight();
-    }
-
-    elements.modeGrid.addEventListener("click", (event) => {
-      const button = event.target.closest("[data-mode]");
-      if (!button) return;
-      state.selection.mode = button.dataset.mode;
-      renderModeOptions();
-      renderSizeOptions();
-    });
-
-    elements.sizeGrid.addEventListener("click", (event) => {
-      const button = event.target.closest("[data-size]");
-      if (!button) return;
-      state.selection.size = Number(button.dataset.size);
-      renderSizeOptions();
-    });
-
-    elements.gridBoard.addEventListener("click", (event) => {
-      const button = event.target.closest("[data-cell-id]");
-      if (!button) return;
-      onCellClick(button.dataset.cellId);
-    });
-
-    elements.chooserActionBtn.addEventListener("click", () => {
-      if (state.chooserStep === "mode") {
-        moveToSizeStep();
-        return;
-      }
-
-      state.config = {
-        mode: state.selection.mode,
-        size: state.selection.size
-      };
-      startRound();
-    });
-
-    elements.backStepBtn.addEventListener("click", () => {
-      moveToModeStep();
-    });
-
-    elements.homeFromGameBtn.addEventListener("click", () => {
-      goHome();
-    });
-
-    elements.continueBtn.addEventListener("click", () => {
-      startRound();
-    });
-
-    elements.returnHomeBtn.addEventListener("click", () => {
-      goHome();
-    });
-
-    window.addEventListener("resize", () => {
-      syncSelectionSliderHeight();
-    });
-
-    updateHomeHero();
+}
+function openModal(mode) {
+  state.modalMode = mode;
+  elements.resultModal.classList.add("show");
+  elements.resultModal.setAttribute("aria-hidden", "false");
+  if (mode === "win") {
+    elements.modalTitle.textContent = "\u6311\u6218\u6210\u529F";
+    elements.modalText.textContent = "\u6240\u6709\u683C\u5B50\u90FD\u88AB\u5C0F\u7EC6\u83CC\u5360\u9886\u5566\uFF0C\u7EE7\u7EED\u6765\u4E00\u5C40\u65B0\u7684\u6311\u6218\u5427\u3002";
+  } else {
+    elements.modalTitle.textContent = "\u6311\u6218\u5931\u8D25";
+    elements.modalText.textContent = "\u5DF2\u7ECF\u7D2F\u8BA1 5 \u6B21\u5931\u8BEF\u4E86\uFF0C\u91CD\u65B0\u5F00\u59CB\u4E00\u5C40\u518D\u8BD5\u8BD5\u3002";
+  }
+}
+function closeModal() {
+  state.modalMode = null;
+  elements.resultModal.classList.remove("show");
+  elements.resultModal.setAttribute("aria-hidden", "true");
+}
+function startRound() {
+  state.mistakes = 0;
+  state.wrongId = null;
+  state.revealCorrectId = null;
+  state.busy = false;
+  state.round = buildRound(state.config.mode, state.config.size);
+  closeModal();
+  setScreen("game");
+  advanceQuestion(false);
+  renderAll();
+}
+function moveToSizeStep() {
+  state.chooserStep = "size";
+  renderSizeOptions();
+  updateChooserUI();
+}
+function moveToModeStep() {
+  state.chooserStep = "mode";
+  updateChooserUI();
+}
+function goHome() {
+  state.busy = false;
+  state.wrongId = null;
+  state.revealCorrectId = null;
+  state.round = null;
+  state.chooserStep = "mode";
+  closeModal();
+  setScreen("home");
+  updateChooserUI();
+  renderModeOptions();
+  renderSizeOptions();
+}
+function advanceQuestion(requeueCurrent) {
+  if (!state.round) return;
+  const currentId = state.round.currentId;
+  if (requeueCurrent && currentId) {
+    state.round.queue.push(currentId);
+  }
+  state.round.currentId = state.round.queue.shift() || null;
+  if (!state.round.currentId) {
     renderAll();
-  </script>
+    openModal("win");
+    return;
+  }
+  renderQuestion();
+}
+function markClaimAnimation(cell) {
+  cell.justClaimed = true;
+  window.setTimeout(() => {
+    cell.justClaimed = false;
+    renderBoard();
+  }, 560);
+}
+function handleCorrect(cell) {
+  state.busy = true;
+  state.wrongId = null;
+  state.revealCorrectId = null;
+  cell.claimed = true;
+  cell.bacteriaUrl = state.round.bacteriaDeck.shift() || randomFrom(BACTERIA_URLS);
+  markClaimAnimation(cell);
+  renderBoard();
+  window.setTimeout(() => {
+    if (!state.round) return;
+    state.busy = false;
+    advanceQuestion(false);
+    renderAll();
+  }, 960);
+}
+function handleWrong(clickedCell, correctCell) {
+  state.busy = true;
+  state.mistakes += 1;
+  state.wrongId = clickedCell.id;
+  state.revealCorrectId = correctCell.id;
+  renderBoard();
+  window.setTimeout(() => {
+    if (!state.round) return;
+    state.wrongId = null;
+    state.revealCorrectId = null;
+    if (state.mistakes >= 5) {
+      state.busy = false;
+      renderBoard();
+      openModal("lose");
+      return;
+    }
+    state.busy = false;
+    advanceQuestion(true);
+    renderAll();
+  }, 1500);
+}
+function onCellClick(cellId) {
+  if (state.busy || !state.round || !state.round.currentId) return;
+  const clickedCell = getCellById(cellId);
+  const correctCell = getCellById(state.round.currentId);
+  if (!clickedCell || !correctCell || clickedCell.claimed) return;
+  if (clickedCell.id === correctCell.id) {
+    handleCorrect(clickedCell);
+  } else {
+    handleWrong(clickedCell, correctCell);
+  }
+}
+function renderAll() {
+  updateChooserUI();
+  renderModeOptions();
+  renderSizeOptions();
+  renderBoard();
+  renderQuestion();
+  syncSelectionSliderHeight();
+}
+elements.modeGrid.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-mode]");
+  if (!button) return;
+  state.selection.mode = button.dataset.mode;
+  renderModeOptions();
+  renderSizeOptions();
+});
+elements.sizeGrid.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-size]");
+  if (!button) return;
+  state.selection.size = Number(button.dataset.size);
+  renderSizeOptions();
+});
+elements.gridBoard.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-cell-id]");
+  if (!button) return;
+  onCellClick(button.dataset.cellId);
+});
+elements.chooserActionBtn.addEventListener("click", () => {
+  if (state.chooserStep === "mode") {
+    moveToSizeStep();
+    return;
+  }
+  state.config = {
+    mode: state.selection.mode,
+    size: state.selection.size
+  };
+  startRound();
+});
+elements.backStepBtn.addEventListener("click", () => {
+  moveToModeStep();
+});
+elements.homeFromGameBtn.addEventListener("click", () => {
+  goHome();
+});
+elements.continueBtn.addEventListener("click", () => {
+  startRound();
+});
+elements.returnHomeBtn.addEventListener("click", () => {
+  goHome();
+});
+window.addEventListener("resize", () => {
+  syncSelectionSliderHeight();
+});
+updateHomeHero();
+renderAll();
+</script>
 <script src="../tv-remote.js"></script></body>
 </html>

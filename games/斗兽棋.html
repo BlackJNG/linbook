@@ -1775,1296 +1775,1109 @@
     </section>
   </div>
 
-  <script>
-    const COLS = 7;
-    const ROWS = 9;
-    const MAX_IDLE_HALF_MOVES = 100;
-    const AI_SIDE = "blue";
-    const HUMAN_SIDE = "red";
-    const AI_DELAY_MS = 700;
-
-    const SIDE_META = {
-      blue: { name: "蓝方", short: "蓝" },
-      red: { name: "红方", short: "红" }
-    };
-
-    const PIECE_META = {
-      rat: { label: "鼠", rank: 1 },
-      cat: { label: "猫", rank: 2 },
-      dog: { label: "狗", rank: 3 },
-      wolf: { label: "狼", rank: 4 },
-      leopard: { label: "豹", rank: 5 },
-      tiger: { label: "虎", rank: 6 },
-      lion: { label: "狮", rank: 7 },
-      elephant: { label: "象", rank: 8 }
-    };
-
-    const DIRECTIONS = [
-      { dr: -1, dc: 0 },
-      { dr: 1, dc: 0 },
-      { dr: 0, dc: -1 },
-      { dr: 0, dc: 1 }
-    ];
-
-    const WATER = new Set([
-      "3,1", "3,2", "4,1", "4,2", "5,1", "5,2",
-      "3,4", "3,5", "4,4", "4,5", "5,4", "5,5"
-    ]);
-
-    const DENS = {
-      blue: { row: 0, col: 3 },
-      red: { row: 8, col: 3 }
-    };
-
-    const TRAPS = {
-      blue: [
-        { row: 0, col: 2 },
-        { row: 0, col: 4 },
-        { row: 1, col: 3 }
-      ],
-      red: [
-        { row: 8, col: 2 },
-        { row: 8, col: 4 },
-        { row: 7, col: 3 }
-      ]
-    };
-
-    const INITIAL_PIECES = [
-      { id: "blue-lion", side: "blue", type: "lion", row: 0, col: 0, alive: true },
-      { id: "blue-tiger", side: "blue", type: "tiger", row: 0, col: 6, alive: true },
-      { id: "blue-dog", side: "blue", type: "dog", row: 1, col: 1, alive: true },
-      { id: "blue-cat", side: "blue", type: "cat", row: 1, col: 5, alive: true },
-      { id: "blue-rat", side: "blue", type: "rat", row: 2, col: 0, alive: true },
-      { id: "blue-leopard", side: "blue", type: "leopard", row: 2, col: 2, alive: true },
-      { id: "blue-wolf", side: "blue", type: "wolf", row: 2, col: 4, alive: true },
-      { id: "blue-elephant", side: "blue", type: "elephant", row: 2, col: 6, alive: true },
-      { id: "red-elephant", side: "red", type: "elephant", row: 6, col: 0, alive: true },
-      { id: "red-wolf", side: "red", type: "wolf", row: 6, col: 2, alive: true },
-      { id: "red-leopard", side: "red", type: "leopard", row: 6, col: 4, alive: true },
-      { id: "red-rat", side: "red", type: "rat", row: 6, col: 6, alive: true },
-      { id: "red-cat", side: "red", type: "cat", row: 7, col: 1, alive: true },
-      { id: "red-dog", side: "red", type: "dog", row: 7, col: 5, alive: true },
-      { id: "red-tiger", side: "red", type: "tiger", row: 8, col: 0, alive: true },
-      { id: "red-lion", side: "red", type: "lion", row: 8, col: 6, alive: true }
-    ];
-
-    const colLetters = ["A", "B", "C", "D", "E", "F", "G"];
-
-    const boardEl = document.getElementById("board");
-    const turnTextEl = document.getElementById("turnText");
-    const lastMoveTextEl = document.getElementById("lastMoveText");
-    const blueCapturedEl = document.getElementById("blueCaptured");
-    const redCapturedEl = document.getElementById("redCaptured");
-    const blueStatEl = document.getElementById("blueStat");
-    const redStatEl = document.getElementById("redStat");
-    const blueCardEl = document.getElementById("blueCard");
-    const redCardEl = document.getElementById("redCard");
-    const toastEl = document.getElementById("toast");
-    const rulesModalOverlayEl = document.getElementById("rulesModalOverlay");
-    const rulesModalCloseEl = document.getElementById("rulesModalClose");
-    const resultModalOverlayEl = document.getElementById("resultModalOverlay");
-    const resultBadgeEl = document.getElementById("resultBadge");
-    const resultModalTitleEl = document.getElementById("resultModalTitle");
-    const resultModalCopyEl = document.getElementById("resultModalCopy");
-    const resultRestartBtnEl = document.getElementById("resultRestartBtn");
-    const startOverlayEl = document.getElementById("startOverlay");
-    const startGameBtnEl = document.getElementById("startGameBtn");
-    const VICTORY_SOUND_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/6d71f347ebe6bf97e11f961527166402.mp3";
-    const LOSS_SOUND_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/e0d8293343dda11554b5af0dcf6305e6.mp3";
-    const TIGER_CAPTURE_SOUND_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/eabf8d27830ccc57de450a96e2737e0b.mp3";
-    const WOLF_CAPTURE_SOUND_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/2000143fe6e721aa70546d242dd4ffaa.mp3";
-    const ELEPHANT_CAPTURE_SOUND_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/d434a196d04c30067d9ef8d855b3a327.mp3";
-    const LION_CAPTURE_SOUND_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/f10266465a174aa2a0281f6ad0b3d13c.mp3";
-    const LEOPARD_CAPTURE_SOUND_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/af4ab15c9dcc74ffd70b8a570211e58e.mp3";
-    const CAT_CAPTURE_SOUND_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/4ef3f3b7134c60de7a788fd880db0753.mp3";
-    const DOG_CAPTURE_SOUND_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/02e9642d7dd2f44a688bb4c32206adb7.mp3";
-    const RAT_CAPTURE_SOUND_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/f546819608373b623f2dfe9e54eb3bef.mp3";
-    const MOVE_SOUND_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/ac3098ea609d4156da1db5228bd9a645.mp3";
-    const MOVE_SOUND_DELAY_MS = 220;
-
-    let toastTimer = null;
-    let aiTimer = null;
-    let moveResolveTimer = null;
-    let lockedScrollY = 0;
-    let victoryAudio = null;
-    let lossAudio = null;
-    let tigerCaptureAudio = null;
-    let wolfCaptureAudio = null;
-    let elephantCaptureAudio = null;
-    let lionCaptureAudio = null;
-    let leopardCaptureAudio = null;
-    let catCaptureAudio = null;
-    let dogCaptureAudio = null;
-    let ratCaptureAudio = null;
-    let moveAudio = null;
-    let state = createInitialState({ started: false });
-
-    function getVictoryAudio() {
-      if (!victoryAudio) {
-        victoryAudio = new Audio(VICTORY_SOUND_URL);
-        victoryAudio.preload = "auto";
-        victoryAudio.playsInline = true;
-      }
-      return victoryAudio;
-    }
-
-    function getLossAudio() {
-      if (!lossAudio) {
-        lossAudio = new Audio(LOSS_SOUND_URL);
-        lossAudio.preload = "auto";
-        lossAudio.playsInline = true;
-      }
-      return lossAudio;
-    }
-
-    function getTigerCaptureAudio() {
-      if (!tigerCaptureAudio) {
-        tigerCaptureAudio = new Audio(TIGER_CAPTURE_SOUND_URL);
-        tigerCaptureAudio.preload = "auto";
-        tigerCaptureAudio.playsInline = true;
-      }
-      return tigerCaptureAudio;
-    }
-
-    function getWolfCaptureAudio() {
-      if (!wolfCaptureAudio) {
-        wolfCaptureAudio = new Audio(WOLF_CAPTURE_SOUND_URL);
-        wolfCaptureAudio.preload = "auto";
-        wolfCaptureAudio.playsInline = true;
-      }
-      return wolfCaptureAudio;
-    }
-
-    function getElephantCaptureAudio() {
-      if (!elephantCaptureAudio) {
-        elephantCaptureAudio = new Audio(ELEPHANT_CAPTURE_SOUND_URL);
-        elephantCaptureAudio.preload = "auto";
-        elephantCaptureAudio.playsInline = true;
-      }
-      return elephantCaptureAudio;
-    }
-
-    function getLionCaptureAudio() {
-      if (!lionCaptureAudio) {
-        lionCaptureAudio = new Audio(LION_CAPTURE_SOUND_URL);
-        lionCaptureAudio.preload = "auto";
-        lionCaptureAudio.playsInline = true;
-      }
-      return lionCaptureAudio;
-    }
-
-    function getLeopardCaptureAudio() {
-      if (!leopardCaptureAudio) {
-        leopardCaptureAudio = new Audio(LEOPARD_CAPTURE_SOUND_URL);
-        leopardCaptureAudio.preload = "auto";
-        leopardCaptureAudio.playsInline = true;
-      }
-      return leopardCaptureAudio;
-    }
-
-    function getCatCaptureAudio() {
-      if (!catCaptureAudio) {
-        catCaptureAudio = new Audio(CAT_CAPTURE_SOUND_URL);
-        catCaptureAudio.preload = "auto";
-        catCaptureAudio.playsInline = true;
-      }
-      return catCaptureAudio;
-    }
-
-    function getDogCaptureAudio() {
-      if (!dogCaptureAudio) {
-        dogCaptureAudio = new Audio(DOG_CAPTURE_SOUND_URL);
-        dogCaptureAudio.preload = "auto";
-        dogCaptureAudio.playsInline = true;
-      }
-      return dogCaptureAudio;
-    }
-
-    function getRatCaptureAudio() {
-      if (!ratCaptureAudio) {
-        ratCaptureAudio = new Audio(RAT_CAPTURE_SOUND_URL);
-        ratCaptureAudio.preload = "auto";
-        ratCaptureAudio.playsInline = true;
-      }
-      return ratCaptureAudio;
-    }
-
-    function getMoveAudio() {
-      if (!moveAudio) {
-        moveAudio = new Audio(MOVE_SOUND_URL);
-        moveAudio.preload = "auto";
-        moveAudio.playsInline = true;
-      }
-      return moveAudio;
-    }
-
-    function resetAudio(audio) {
-      if (!audio) {
-        return;
-      }
-
-      audio.pause();
-      try {
-        audio.currentTime = 0;
-      } catch (error) {
-      }
-    }
-
-    function stopAllSounds() {
-      resetAudio(victoryAudio);
-      resetAudio(lossAudio);
-      resetAudio(tigerCaptureAudio);
-      resetAudio(wolfCaptureAudio);
-      resetAudio(elephantCaptureAudio);
-      resetAudio(lionCaptureAudio);
-      resetAudio(leopardCaptureAudio);
-      resetAudio(catCaptureAudio);
-      resetAudio(dogCaptureAudio);
-      resetAudio(ratCaptureAudio);
-      resetAudio(moveAudio);
-    }
-
-    function playVictorySound() {
-      const audio = getVictoryAudio();
-      stopAllSounds();
-      const playPromise = audio.play();
-      if (playPromise && typeof playPromise.catch === "function") {
-        playPromise.catch(() => {});
-      }
-    }
-
-    function playLossSound() {
-      const audio = getLossAudio();
-      stopAllSounds();
-      const playPromise = audio.play();
-      if (playPromise && typeof playPromise.catch === "function") {
-        playPromise.catch(() => {});
-      }
-    }
-
-    function playTigerCaptureSound() {
-      const audio = getTigerCaptureAudio();
-      stopAllSounds();
-      const playPromise = audio.play();
-      if (playPromise && typeof playPromise.catch === "function") {
-        playPromise.catch(() => {});
-      }
-    }
-
-    function playWolfCaptureSound() {
-      const audio = getWolfCaptureAudio();
-      stopAllSounds();
-      const playPromise = audio.play();
-      if (playPromise && typeof playPromise.catch === "function") {
-        playPromise.catch(() => {});
-      }
-    }
-
-    function playElephantCaptureSound() {
-      const audio = getElephantCaptureAudio();
-      stopAllSounds();
-      const playPromise = audio.play();
-      if (playPromise && typeof playPromise.catch === "function") {
-        playPromise.catch(() => {});
-      }
-    }
-
-    function playLionCaptureSound() {
-      const audio = getLionCaptureAudio();
-      stopAllSounds();
-      const playPromise = audio.play();
-      if (playPromise && typeof playPromise.catch === "function") {
-        playPromise.catch(() => {});
-      }
-    }
-
-    function playLeopardCaptureSound() {
-      const audio = getLeopardCaptureAudio();
-      stopAllSounds();
-      const playPromise = audio.play();
-      if (playPromise && typeof playPromise.catch === "function") {
-        playPromise.catch(() => {});
-      }
-    }
-
-    function playCatCaptureSound() {
-      const audio = getCatCaptureAudio();
-      stopAllSounds();
-      const playPromise = audio.play();
-      if (playPromise && typeof playPromise.catch === "function") {
-        playPromise.catch(() => {});
-      }
-    }
-
-    function playDogCaptureSound() {
-      const audio = getDogCaptureAudio();
-      stopAllSounds();
-      const playPromise = audio.play();
-      if (playPromise && typeof playPromise.catch === "function") {
-        playPromise.catch(() => {});
-      }
-    }
-
-    function playRatCaptureSound() {
-      const audio = getRatCaptureAudio();
-      stopAllSounds();
-      const playPromise = audio.play();
-      if (playPromise && typeof playPromise.catch === "function") {
-        playPromise.catch(() => {});
-      }
-    }
-
-    function playMoveSound() {
-      const audio = getMoveAudio();
-      stopAllSounds();
-      const playPromise = audio.play();
-      if (playPromise && typeof playPromise.catch === "function") {
-        playPromise.catch(() => {});
-      }
-    }
-
-    function getRandomStartingSide() {
-      return Math.random() < 0.5 ? AI_SIDE : HUMAN_SIDE;
-    }
-
-    function clonePiece(piece) {
-      return {
-        id: piece.id,
-        side: piece.side,
-        type: piece.type,
-        row: piece.row,
-        col: piece.col,
-        alive: piece.alive
-      };
-    }
-
-    function createInitialState(options) {
-      options = options || {};
-      const started = typeof options.started === "boolean" ? options.started : true;
-      const startingSide = getRandomStartingSide();
-      return {
-        pieces: INITIAL_PIECES.map(function(piece) {
-          return clonePiece(piece);
-        }),
-        currentSide: startingSide,
-        started,
-        selectedId: null,
-        validMoves: [],
-        winner: null,
-        draw: false,
-        aiThinking: false,
-        isResolvingMove: false,
-        halfMoves: 0,
-        noCaptureHalfMoves: 0,
-        message: started
-          ? (startingSide === HUMAN_SIDE ? "这局你先手，点红棋走子。" : "这局我先手，你执红方。")
-          : "点击开始游戏。",
-        lastMove: null
-      };
-    }
-
-    function keyOf(row, col) {
-      return row + "," + col;
-    }
-
-    function inBounds(row, col) {
-      return row >= 0 && row < ROWS && col >= 0 && col < COLS;
-    }
-
-    function isWater(row, col) {
-      return WATER.has(keyOf(row, col));
-    }
-
-    function isSameCell(a, b) {
-      return a.row === b.row && a.col === b.col;
-    }
-
-    function trapOwnerAt(row, col) {
-      if (TRAPS.blue.some((trap) => trap.row === row && trap.col === col)) {
-        return "blue";
-      }
-      if (TRAPS.red.some((trap) => trap.row === row && trap.col === col)) {
-        return "red";
-      }
+  <script>const COLS = 7;
+const ROWS = 9;
+const MAX_IDLE_HALF_MOVES = 100;
+const AI_SIDE = "blue";
+const HUMAN_SIDE = "red";
+const AI_DELAY_MS = 700;
+const SIDE_META = {
+  blue: { name: "\u84DD\u65B9", short: "\u84DD" },
+  red: { name: "\u7EA2\u65B9", short: "\u7EA2" }
+};
+const PIECE_META = {
+  rat: { label: "\u9F20", rank: 1 },
+  cat: { label: "\u732B", rank: 2 },
+  dog: { label: "\u72D7", rank: 3 },
+  wolf: { label: "\u72FC", rank: 4 },
+  leopard: { label: "\u8C79", rank: 5 },
+  tiger: { label: "\u864E", rank: 6 },
+  lion: { label: "\u72EE", rank: 7 },
+  elephant: { label: "\u8C61", rank: 8 }
+};
+const DIRECTIONS = [
+  { dr: -1, dc: 0 },
+  { dr: 1, dc: 0 },
+  { dr: 0, dc: -1 },
+  { dr: 0, dc: 1 }
+];
+const WATER = /* @__PURE__ */ new Set([
+  "3,1",
+  "3,2",
+  "4,1",
+  "4,2",
+  "5,1",
+  "5,2",
+  "3,4",
+  "3,5",
+  "4,4",
+  "4,5",
+  "5,4",
+  "5,5"
+]);
+const DENS = {
+  blue: { row: 0, col: 3 },
+  red: { row: 8, col: 3 }
+};
+const TRAPS = {
+  blue: [
+    { row: 0, col: 2 },
+    { row: 0, col: 4 },
+    { row: 1, col: 3 }
+  ],
+  red: [
+    { row: 8, col: 2 },
+    { row: 8, col: 4 },
+    { row: 7, col: 3 }
+  ]
+};
+const INITIAL_PIECES = [
+  { id: "blue-lion", side: "blue", type: "lion", row: 0, col: 0, alive: true },
+  { id: "blue-tiger", side: "blue", type: "tiger", row: 0, col: 6, alive: true },
+  { id: "blue-dog", side: "blue", type: "dog", row: 1, col: 1, alive: true },
+  { id: "blue-cat", side: "blue", type: "cat", row: 1, col: 5, alive: true },
+  { id: "blue-rat", side: "blue", type: "rat", row: 2, col: 0, alive: true },
+  { id: "blue-leopard", side: "blue", type: "leopard", row: 2, col: 2, alive: true },
+  { id: "blue-wolf", side: "blue", type: "wolf", row: 2, col: 4, alive: true },
+  { id: "blue-elephant", side: "blue", type: "elephant", row: 2, col: 6, alive: true },
+  { id: "red-elephant", side: "red", type: "elephant", row: 6, col: 0, alive: true },
+  { id: "red-wolf", side: "red", type: "wolf", row: 6, col: 2, alive: true },
+  { id: "red-leopard", side: "red", type: "leopard", row: 6, col: 4, alive: true },
+  { id: "red-rat", side: "red", type: "rat", row: 6, col: 6, alive: true },
+  { id: "red-cat", side: "red", type: "cat", row: 7, col: 1, alive: true },
+  { id: "red-dog", side: "red", type: "dog", row: 7, col: 5, alive: true },
+  { id: "red-tiger", side: "red", type: "tiger", row: 8, col: 0, alive: true },
+  { id: "red-lion", side: "red", type: "lion", row: 8, col: 6, alive: true }
+];
+const colLetters = ["A", "B", "C", "D", "E", "F", "G"];
+const boardEl = document.getElementById("board");
+const turnTextEl = document.getElementById("turnText");
+const lastMoveTextEl = document.getElementById("lastMoveText");
+const blueCapturedEl = document.getElementById("blueCaptured");
+const redCapturedEl = document.getElementById("redCaptured");
+const blueStatEl = document.getElementById("blueStat");
+const redStatEl = document.getElementById("redStat");
+const blueCardEl = document.getElementById("blueCard");
+const redCardEl = document.getElementById("redCard");
+const toastEl = document.getElementById("toast");
+const rulesModalOverlayEl = document.getElementById("rulesModalOverlay");
+const rulesModalCloseEl = document.getElementById("rulesModalClose");
+const resultModalOverlayEl = document.getElementById("resultModalOverlay");
+const resultBadgeEl = document.getElementById("resultBadge");
+const resultModalTitleEl = document.getElementById("resultModalTitle");
+const resultModalCopyEl = document.getElementById("resultModalCopy");
+const resultRestartBtnEl = document.getElementById("resultRestartBtn");
+const startOverlayEl = document.getElementById("startOverlay");
+const startGameBtnEl = document.getElementById("startGameBtn");
+const VICTORY_SOUND_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/6d71f347ebe6bf97e11f961527166402.mp3";
+const LOSS_SOUND_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/e0d8293343dda11554b5af0dcf6305e6.mp3";
+const TIGER_CAPTURE_SOUND_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/eabf8d27830ccc57de450a96e2737e0b.mp3";
+const WOLF_CAPTURE_SOUND_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/2000143fe6e721aa70546d242dd4ffaa.mp3";
+const ELEPHANT_CAPTURE_SOUND_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/d434a196d04c30067d9ef8d855b3a327.mp3";
+const LION_CAPTURE_SOUND_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/f10266465a174aa2a0281f6ad0b3d13c.mp3";
+const LEOPARD_CAPTURE_SOUND_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/af4ab15c9dcc74ffd70b8a570211e58e.mp3";
+const CAT_CAPTURE_SOUND_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/4ef3f3b7134c60de7a788fd880db0753.mp3";
+const DOG_CAPTURE_SOUND_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/02e9642d7dd2f44a688bb4c32206adb7.mp3";
+const RAT_CAPTURE_SOUND_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/f546819608373b623f2dfe9e54eb3bef.mp3";
+const MOVE_SOUND_URL = "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/ac3098ea609d4156da1db5228bd9a645.mp3";
+const MOVE_SOUND_DELAY_MS = 220;
+let toastTimer = null;
+let aiTimer = null;
+let moveResolveTimer = null;
+let lockedScrollY = 0;
+let victoryAudio = null;
+let lossAudio = null;
+let tigerCaptureAudio = null;
+let wolfCaptureAudio = null;
+let elephantCaptureAudio = null;
+let lionCaptureAudio = null;
+let leopardCaptureAudio = null;
+let catCaptureAudio = null;
+let dogCaptureAudio = null;
+let ratCaptureAudio = null;
+let moveAudio = null;
+let state = createInitialState({ started: false });
+function getVictoryAudio() {
+  if (!victoryAudio) {
+    victoryAudio = new Audio(VICTORY_SOUND_URL);
+    victoryAudio.preload = "auto";
+    victoryAudio.playsInline = true;
+  }
+  return victoryAudio;
+}
+function getLossAudio() {
+  if (!lossAudio) {
+    lossAudio = new Audio(LOSS_SOUND_URL);
+    lossAudio.preload = "auto";
+    lossAudio.playsInline = true;
+  }
+  return lossAudio;
+}
+function getTigerCaptureAudio() {
+  if (!tigerCaptureAudio) {
+    tigerCaptureAudio = new Audio(TIGER_CAPTURE_SOUND_URL);
+    tigerCaptureAudio.preload = "auto";
+    tigerCaptureAudio.playsInline = true;
+  }
+  return tigerCaptureAudio;
+}
+function getWolfCaptureAudio() {
+  if (!wolfCaptureAudio) {
+    wolfCaptureAudio = new Audio(WOLF_CAPTURE_SOUND_URL);
+    wolfCaptureAudio.preload = "auto";
+    wolfCaptureAudio.playsInline = true;
+  }
+  return wolfCaptureAudio;
+}
+function getElephantCaptureAudio() {
+  if (!elephantCaptureAudio) {
+    elephantCaptureAudio = new Audio(ELEPHANT_CAPTURE_SOUND_URL);
+    elephantCaptureAudio.preload = "auto";
+    elephantCaptureAudio.playsInline = true;
+  }
+  return elephantCaptureAudio;
+}
+function getLionCaptureAudio() {
+  if (!lionCaptureAudio) {
+    lionCaptureAudio = new Audio(LION_CAPTURE_SOUND_URL);
+    lionCaptureAudio.preload = "auto";
+    lionCaptureAudio.playsInline = true;
+  }
+  return lionCaptureAudio;
+}
+function getLeopardCaptureAudio() {
+  if (!leopardCaptureAudio) {
+    leopardCaptureAudio = new Audio(LEOPARD_CAPTURE_SOUND_URL);
+    leopardCaptureAudio.preload = "auto";
+    leopardCaptureAudio.playsInline = true;
+  }
+  return leopardCaptureAudio;
+}
+function getCatCaptureAudio() {
+  if (!catCaptureAudio) {
+    catCaptureAudio = new Audio(CAT_CAPTURE_SOUND_URL);
+    catCaptureAudio.preload = "auto";
+    catCaptureAudio.playsInline = true;
+  }
+  return catCaptureAudio;
+}
+function getDogCaptureAudio() {
+  if (!dogCaptureAudio) {
+    dogCaptureAudio = new Audio(DOG_CAPTURE_SOUND_URL);
+    dogCaptureAudio.preload = "auto";
+    dogCaptureAudio.playsInline = true;
+  }
+  return dogCaptureAudio;
+}
+function getRatCaptureAudio() {
+  if (!ratCaptureAudio) {
+    ratCaptureAudio = new Audio(RAT_CAPTURE_SOUND_URL);
+    ratCaptureAudio.preload = "auto";
+    ratCaptureAudio.playsInline = true;
+  }
+  return ratCaptureAudio;
+}
+function getMoveAudio() {
+  if (!moveAudio) {
+    moveAudio = new Audio(MOVE_SOUND_URL);
+    moveAudio.preload = "auto";
+    moveAudio.playsInline = true;
+  }
+  return moveAudio;
+}
+function resetAudio(audio) {
+  if (!audio) {
+    return;
+  }
+  audio.pause();
+  try {
+    audio.currentTime = 0;
+  } catch (error) {
+  }
+}
+function stopAllSounds() {
+  resetAudio(victoryAudio);
+  resetAudio(lossAudio);
+  resetAudio(tigerCaptureAudio);
+  resetAudio(wolfCaptureAudio);
+  resetAudio(elephantCaptureAudio);
+  resetAudio(lionCaptureAudio);
+  resetAudio(leopardCaptureAudio);
+  resetAudio(catCaptureAudio);
+  resetAudio(dogCaptureAudio);
+  resetAudio(ratCaptureAudio);
+  resetAudio(moveAudio);
+}
+function playVictorySound() {
+  const audio = getVictoryAudio();
+  stopAllSounds();
+  const playPromise = audio.play();
+  if (playPromise && typeof playPromise.catch === "function") {
+    playPromise.catch(() => {
+    });
+  }
+}
+function playLossSound() {
+  const audio = getLossAudio();
+  stopAllSounds();
+  const playPromise = audio.play();
+  if (playPromise && typeof playPromise.catch === "function") {
+    playPromise.catch(() => {
+    });
+  }
+}
+function playTigerCaptureSound() {
+  const audio = getTigerCaptureAudio();
+  stopAllSounds();
+  const playPromise = audio.play();
+  if (playPromise && typeof playPromise.catch === "function") {
+    playPromise.catch(() => {
+    });
+  }
+}
+function playWolfCaptureSound() {
+  const audio = getWolfCaptureAudio();
+  stopAllSounds();
+  const playPromise = audio.play();
+  if (playPromise && typeof playPromise.catch === "function") {
+    playPromise.catch(() => {
+    });
+  }
+}
+function playElephantCaptureSound() {
+  const audio = getElephantCaptureAudio();
+  stopAllSounds();
+  const playPromise = audio.play();
+  if (playPromise && typeof playPromise.catch === "function") {
+    playPromise.catch(() => {
+    });
+  }
+}
+function playLionCaptureSound() {
+  const audio = getLionCaptureAudio();
+  stopAllSounds();
+  const playPromise = audio.play();
+  if (playPromise && typeof playPromise.catch === "function") {
+    playPromise.catch(() => {
+    });
+  }
+}
+function playLeopardCaptureSound() {
+  const audio = getLeopardCaptureAudio();
+  stopAllSounds();
+  const playPromise = audio.play();
+  if (playPromise && typeof playPromise.catch === "function") {
+    playPromise.catch(() => {
+    });
+  }
+}
+function playCatCaptureSound() {
+  const audio = getCatCaptureAudio();
+  stopAllSounds();
+  const playPromise = audio.play();
+  if (playPromise && typeof playPromise.catch === "function") {
+    playPromise.catch(() => {
+    });
+  }
+}
+function playDogCaptureSound() {
+  const audio = getDogCaptureAudio();
+  stopAllSounds();
+  const playPromise = audio.play();
+  if (playPromise && typeof playPromise.catch === "function") {
+    playPromise.catch(() => {
+    });
+  }
+}
+function playRatCaptureSound() {
+  const audio = getRatCaptureAudio();
+  stopAllSounds();
+  const playPromise = audio.play();
+  if (playPromise && typeof playPromise.catch === "function") {
+    playPromise.catch(() => {
+    });
+  }
+}
+function playMoveSound() {
+  const audio = getMoveAudio();
+  stopAllSounds();
+  const playPromise = audio.play();
+  if (playPromise && typeof playPromise.catch === "function") {
+    playPromise.catch(() => {
+    });
+  }
+}
+function getRandomStartingSide() {
+  return Math.random() < 0.5 ? AI_SIDE : HUMAN_SIDE;
+}
+function clonePiece(piece) {
+  return {
+    id: piece.id,
+    side: piece.side,
+    type: piece.type,
+    row: piece.row,
+    col: piece.col,
+    alive: piece.alive
+  };
+}
+function createInitialState(options) {
+  options = options || {};
+  const started = typeof options.started === "boolean" ? options.started : true;
+  const startingSide = getRandomStartingSide();
+  return {
+    pieces: INITIAL_PIECES.map(function(piece) {
+      return clonePiece(piece);
+    }),
+    currentSide: startingSide,
+    started,
+    selectedId: null,
+    validMoves: [],
+    winner: null,
+    draw: false,
+    aiThinking: false,
+    isResolvingMove: false,
+    halfMoves: 0,
+    noCaptureHalfMoves: 0,
+    message: started ? startingSide === HUMAN_SIDE ? "\u8FD9\u5C40\u4F60\u5148\u624B\uFF0C\u70B9\u7EA2\u68CB\u8D70\u5B50\u3002" : "\u8FD9\u5C40\u6211\u5148\u624B\uFF0C\u4F60\u6267\u7EA2\u65B9\u3002" : "\u70B9\u51FB\u5F00\u59CB\u6E38\u620F\u3002",
+    lastMove: null
+  };
+}
+function keyOf(row, col) {
+  return row + "," + col;
+}
+function inBounds(row, col) {
+  return row >= 0 && row < ROWS && col >= 0 && col < COLS;
+}
+function isWater(row, col) {
+  return WATER.has(keyOf(row, col));
+}
+function isSameCell(a, b) {
+  return a.row === b.row && a.col === b.col;
+}
+function trapOwnerAt(row, col) {
+  if (TRAPS.blue.some((trap) => trap.row === row && trap.col === col)) {
+    return "blue";
+  }
+  if (TRAPS.red.some((trap) => trap.row === row && trap.col === col)) {
+    return "red";
+  }
+  return null;
+}
+function denOwnerAt(row, col) {
+  if (isSameCell(DENS.blue, { row, col })) {
+    return "blue";
+  }
+  if (isSameCell(DENS.red, { row, col })) {
+    return "red";
+  }
+  return null;
+}
+function terrainAt(row, col) {
+  const denOwner = denOwnerAt(row, col);
+  if (denOwner) {
+    return "den-" + denOwner;
+  }
+  const trapOwner = trapOwnerAt(row, col);
+  if (trapOwner) {
+    return "trap-" + trapOwner;
+  }
+  if (isWater(row, col)) {
+    return "water";
+  }
+  return "land";
+}
+function labelAt(row, col) {
+  const denOwner = denOwnerAt(row, col);
+  if (denOwner) {
+    return "\u517D\u7A74";
+  }
+  const trapOwner = trapOwnerAt(row, col);
+  if (trapOwner) {
+    return "\u9677\u9631";
+  }
+  if (isWater(row, col)) {
+    return "\u6C34";
+  }
+  return "";
+}
+function getPieceById(id) {
+  return state.pieces.find((piece) => piece.id === id) || null;
+}
+function getPieceAt(row, col) {
+  return state.pieces.find((piece) => piece.alive && piece.row === row && piece.col === col) || null;
+}
+function otherSide(side) {
+  return side === "blue" ? "red" : "blue";
+}
+function isOwnDen(piece, row, col) {
+  const denOwner = denOwnerAt(row, col);
+  return denOwner === piece.side;
+}
+function isEnemyDen(piece, row, col) {
+  const denOwner = denOwnerAt(row, col);
+  return denOwner && denOwner !== piece.side;
+}
+function effectiveRank(piece) {
+  const trapOwner = trapOwnerAt(piece.row, piece.col);
+  if (trapOwner && trapOwner !== piece.side) {
+    return 0;
+  }
+  return PIECE_META[piece.type].rank;
+}
+function canCapture(attacker, defender, destinationRow, destinationCol) {
+  if (!attacker || !defender || attacker.side === defender.side) {
+    return false;
+  }
+  const attackerInWater = isWater(attacker.row, attacker.col);
+  const defenderInWater = isWater(destinationRow, destinationCol);
+  if (attackerInWater !== defenderInWater) {
+    return false;
+  }
+  if (attackerInWater && defenderInWater) {
+    return attacker.type === "rat" && defender.type === "rat";
+  }
+  const defenderRank = trapOwnerAt(destinationRow, destinationCol) === attacker.side ? 0 : effectiveRank(defender);
+  const attackerRank = effectiveRank(attacker);
+  if (defenderRank === 0) {
+    return true;
+  }
+  if (attacker.type === "elephant" && defender.type === "rat") {
+    return false;
+  }
+  if (attacker.type === "rat" && defender.type === "elephant") {
+    return true;
+  }
+  return attackerRank >= defenderRank;
+}
+function getJumpMove(piece, dr, dc) {
+  let row = piece.row + dr;
+  let col = piece.col + dc;
+  if (!inBounds(row, col) || !isWater(row, col)) {
+    return null;
+  }
+  while (inBounds(row, col) && isWater(row, col)) {
+    const blocker = getPieceAt(row, col);
+    if (blocker && blocker.type === "rat") {
       return null;
     }
-
-    function denOwnerAt(row, col) {
-      if (isSameCell(DENS.blue, { row, col })) {
-        return "blue";
-      }
-      if (isSameCell(DENS.red, { row, col })) {
-        return "red";
-      }
-      return null;
+    row += dr;
+    col += dc;
+  }
+  if (!inBounds(row, col) || isOwnDen(piece, row, col)) {
+    return null;
+  }
+  const occupant = getPieceAt(row, col);
+  if (!occupant) {
+    return {
+      pieceId: piece.id,
+      row,
+      col,
+      jump: true,
+      from: { row: piece.row, col: piece.col }
+    };
+  }
+  if (occupant.side !== piece.side && canCapture(piece, occupant, row, col)) {
+    return {
+      pieceId: piece.id,
+      row,
+      col,
+      jump: true,
+      captureId: occupant.id,
+      from: { row: piece.row, col: piece.col }
+    };
+  }
+  return null;
+}
+function getLegalMovesForPiece(piece) {
+  if (!piece || !piece.alive) {
+    return [];
+  }
+  const moves = [];
+  for (let directionIndex = 0; directionIndex < DIRECTIONS.length; directionIndex += 1) {
+    const direction = DIRECTIONS[directionIndex];
+    const dr = direction.dr;
+    const dc = direction.dc;
+    const row = piece.row + dr;
+    const col = piece.col + dc;
+    if (!inBounds(row, col)) {
+      continue;
     }
-
-    function terrainAt(row, col) {
-      const denOwner = denOwnerAt(row, col);
-      if (denOwner) {
-        return "den-" + denOwner;
+    if ((piece.type === "lion" || piece.type === "tiger") && isWater(row, col)) {
+      const jumpMove = getJumpMove(piece, dr, dc);
+      if (jumpMove) {
+        moves.push(jumpMove);
       }
-      const trapOwner = trapOwnerAt(row, col);
-      if (trapOwner) {
-        return "trap-" + trapOwner;
-      }
-      if (isWater(row, col)) {
-        return "water";
-      }
-      return "land";
+      continue;
     }
-
-    function labelAt(row, col) {
-      const denOwner = denOwnerAt(row, col);
-      if (denOwner) {
-        return "兽穴";
-      }
-      const trapOwner = trapOwnerAt(row, col);
-      if (trapOwner) {
-        return "陷阱";
-      }
-      if (isWater(row, col)) {
-        return "水";
-      }
-      return "";
+    if (isWater(row, col) && piece.type !== "rat") {
+      continue;
     }
-
-    function getPieceById(id) {
-      return state.pieces.find((piece) => piece.id === id) || null;
+    if (isOwnDen(piece, row, col)) {
+      continue;
     }
-
-    function getPieceAt(row, col) {
-      return state.pieces.find((piece) => piece.alive && piece.row === row && piece.col === col) || null;
+    const occupant = getPieceAt(row, col);
+    if (!occupant) {
+      moves.push({
+        pieceId: piece.id,
+        row,
+        col,
+        jump: false,
+        from: { row: piece.row, col: piece.col }
+      });
+      continue;
     }
-
-    function otherSide(side) {
-      return side === "blue" ? "red" : "blue";
-    }
-
-    function isOwnDen(piece, row, col) {
-      const denOwner = denOwnerAt(row, col);
-      return denOwner === piece.side;
-    }
-
-    function isEnemyDen(piece, row, col) {
-      const denOwner = denOwnerAt(row, col);
-      return denOwner && denOwner !== piece.side;
-    }
-
-    function effectiveRank(piece) {
-      const trapOwner = trapOwnerAt(piece.row, piece.col);
-      if (trapOwner && trapOwner !== piece.side) {
-        return 0;
-      }
-      return PIECE_META[piece.type].rank;
-    }
-
-    function canCapture(attacker, defender, destinationRow, destinationCol) {
-      if (!attacker || !defender || attacker.side === defender.side) {
-        return false;
-      }
-
-      const attackerInWater = isWater(attacker.row, attacker.col);
-      const defenderInWater = isWater(destinationRow, destinationCol);
-
-      if (attackerInWater !== defenderInWater) {
-        return false;
-      }
-
-      if (attackerInWater && defenderInWater) {
-        return attacker.type === "rat" && defender.type === "rat";
-      }
-
-      const defenderRank = trapOwnerAt(destinationRow, destinationCol) === attacker.side ? 0 : effectiveRank(defender);
-      const attackerRank = effectiveRank(attacker);
-
-      if (defenderRank === 0) {
-        return true;
-      }
-
-      if (attacker.type === "elephant" && defender.type === "rat") {
-        return false;
-      }
-
-      if (attacker.type === "rat" && defender.type === "elephant") {
-        return true;
-      }
-
-      return attackerRank >= defenderRank;
-    }
-
-    function getJumpMove(piece, dr, dc) {
-      let row = piece.row + dr;
-      let col = piece.col + dc;
-
-      if (!inBounds(row, col) || !isWater(row, col)) {
-        return null;
-      }
-
-      while (inBounds(row, col) && isWater(row, col)) {
-        const blocker = getPieceAt(row, col);
-        if (blocker && blocker.type === "rat") {
-          return null;
-        }
-        row += dr;
-        col += dc;
-      }
-
-      if (!inBounds(row, col) || isOwnDen(piece, row, col)) {
-        return null;
-      }
-
-      const occupant = getPieceAt(row, col);
-      if (!occupant) {
-        return {
-          pieceId: piece.id,
-          row,
-          col,
-          jump: true,
-          from: { row: piece.row, col: piece.col }
-        };
-      }
-
-      if (occupant.side !== piece.side && canCapture(piece, occupant, row, col)) {
-        return {
-          pieceId: piece.id,
-          row,
-          col,
-          jump: true,
-          captureId: occupant.id,
-          from: { row: piece.row, col: piece.col }
-        };
-      }
-
-      return null;
-    }
-
-    function getLegalMovesForPiece(piece) {
-      if (!piece || !piece.alive) {
-        return [];
-      }
-
-      const moves = [];
-
-      for (let directionIndex = 0; directionIndex < DIRECTIONS.length; directionIndex += 1) {
-        const direction = DIRECTIONS[directionIndex];
-        const dr = direction.dr;
-        const dc = direction.dc;
-        const row = piece.row + dr;
-        const col = piece.col + dc;
-
-        if (!inBounds(row, col)) {
-          continue;
-        }
-
-        if ((piece.type === "lion" || piece.type === "tiger") && isWater(row, col)) {
-          const jumpMove = getJumpMove(piece, dr, dc);
-          if (jumpMove) {
-            moves.push(jumpMove);
-          }
-          continue;
-        }
-
-        if (isWater(row, col) && piece.type !== "rat") {
-          continue;
-        }
-
-        if (isOwnDen(piece, row, col)) {
-          continue;
-        }
-
-        const occupant = getPieceAt(row, col);
-
-        if (!occupant) {
-          moves.push({
-            pieceId: piece.id,
-            row,
-            col,
-            jump: false,
-            from: { row: piece.row, col: piece.col }
-          });
-          continue;
-        }
-
-        if (occupant.side !== piece.side && canCapture(piece, occupant, row, col)) {
-          moves.push({
-            pieceId: piece.id,
-            row,
-            col,
-            jump: false,
-            captureId: occupant.id,
-            from: { row: piece.row, col: piece.col }
-          });
-        }
-      }
-
-      return moves;
-    }
-
-    function getAllLegalMoves(side) {
-      const moves = [];
-      for (let pieceIndex = 0; pieceIndex < state.pieces.length; pieceIndex += 1) {
-        const piece = state.pieces[pieceIndex];
-        if (piece.alive && piece.side === side) {
-          const pieceMoves = getLegalMovesForPiece(piece);
-          for (let moveIndex = 0; moveIndex < pieceMoves.length; moveIndex += 1) {
-            moves.push(pieceMoves[moveIndex]);
-          }
-        }
-      }
-      return moves;
-    }
-
-    function getLivingPieces(side) {
-      return state.pieces.filter((piece) => piece.alive && piece.side === side);
-    }
-
-    function coordText(row, col) {
-      return colLetters[col] + (row + 1);
-    }
-
-    function manhattanDistance(fromRow, fromCol, toRow, toCol) {
-      return Math.abs(fromRow - toRow) + Math.abs(fromCol - toCol);
-    }
-
-    function clonePieces() {
-      return state.pieces.map(function(piece) {
-        return clonePiece(piece);
+    if (occupant.side !== piece.side && canCapture(piece, occupant, row, col)) {
+      moves.push({
+        pieceId: piece.id,
+        row,
+        col,
+        jump: false,
+        captureId: occupant.id,
+        from: { row: piece.row, col: piece.col }
       });
     }
-
-    function withPieces(pieces, callback) {
-      const originalPieces = state.pieces;
-      state.pieces = pieces;
-      try {
-        return callback();
-      } finally {
-        state.pieces = originalPieces;
+  }
+  return moves;
+}
+function getAllLegalMoves(side) {
+  const moves = [];
+  for (let pieceIndex = 0; pieceIndex < state.pieces.length; pieceIndex += 1) {
+    const piece = state.pieces[pieceIndex];
+    if (piece.alive && piece.side === side) {
+      const pieceMoves = getLegalMovesForPiece(piece);
+      for (let moveIndex = 0; moveIndex < pieceMoves.length; moveIndex += 1) {
+        moves.push(pieceMoves[moveIndex]);
       }
     }
-
-    function simulateMove(pieceId, move) {
-      const pieces = clonePieces();
-      const piece = pieces.find((item) => item.id === pieceId);
-      const capturedPiece = move.captureId ? pieces.find((item) => item.id === move.captureId) : null;
-
-      if (capturedPiece) {
-        capturedPiece.alive = false;
-        capturedPiece.row = -1;
-        capturedPiece.col = -1;
-      }
-
-      piece.row = move.row;
-      piece.col = move.col;
-
-      return { pieces, piece, capturedPiece };
-    }
-
-    function hideToast() {
-      clearTimeout(toastTimer);
-      toastEl.classList.remove("rich");
-      toastEl.classList.remove("show");
-    }
-
-    function showToast(content, options) {
-      options = options || {};
-      const duration = typeof options.duration === "number" ? options.duration : 1700;
-      const rich = Boolean(options.rich);
-
-      clearTimeout(toastTimer);
-      if (rich) {
-        toastEl.classList.add("rich");
-      } else {
-        toastEl.classList.remove("rich");
-      }
-      if (rich) {
-        toastEl.innerHTML = content;
-      } else {
-        toastEl.textContent = content;
-      }
-
-      toastEl.classList.add("show");
-      if (duration > 0) {
-        toastTimer = setTimeout(function() {
-          hideToast();
-        }, duration);
-      }
-    }
-
-    function openRulesModal() {
-      lockedScrollY = window.scrollY || window.pageYOffset || 0;
-      document.body.classList.add("modal-open");
-      document.body.style.top = "-" + lockedScrollY + "px";
-      rulesModalOverlayEl.classList.add("show");
-      rulesModalOverlayEl.setAttribute("aria-hidden", "false");
-    }
-
-    function closeRulesModal() {
-      rulesModalOverlayEl.classList.remove("show");
-      rulesModalOverlayEl.setAttribute("aria-hidden", "true");
-      document.body.classList.remove("modal-open");
-      document.body.style.top = "";
-      window.scrollTo(0, lockedScrollY);
-    }
-
-    function openResultModal(kind) {
-      let title = "恭喜你获胜啦！";
-      let copy = "这一局你下得很漂亮，我们再来一局吧。";
-      let badge = "🏆";
-      let badgeClass = "";
-
-      if (kind === "loss") {
-        title = "哎呀 失败了";
-        copy = "这局被我抓住机会了，再来一局继续挑战。";
-        badge = "💥";
-        badgeClass = "loss";
-      } else if (kind === "draw") {
-        title = "这局打平啦";
-        copy = "双方都很稳，再来一局分出胜负。";
-        badge = "🤝";
-        badgeClass = "draw";
-      }
-
-      resultModalTitleEl.textContent = title;
-      resultModalCopyEl.textContent = copy;
-      resultBadgeEl.textContent = badge;
-      resultBadgeEl.className = "result-badge" + (badgeClass ? " " + badgeClass : "");
-      resultModalOverlayEl.classList.add("show");
-      resultModalOverlayEl.setAttribute("aria-hidden", "false");
-      if (kind === "win") {
-        playVictorySound();
-      } else if (kind === "loss") {
-        playLossSound();
-      } else {
-        stopAllSounds();
-      }
-    }
-
-    function closeResultModal() {
-      resultModalOverlayEl.classList.remove("show");
-      resultModalOverlayEl.setAttribute("aria-hidden", "true");
-    }
-
-    function startCurrentGame() {
-      if (state.started) {
-        return;
-      }
-
-      clearTimeout(moveResolveTimer);
-      stopAllSounds();
-      state.started = true;
-      state.isResolvingMove = false;
-      state.message = state.currentSide === HUMAN_SIDE ? "这局你先手，点红棋走子。" : "这局我先手，你执红方。";
-      render();
-      scheduleAiMoveIfNeeded();
-    }
-
-    function restartGame(options) {
-      options = options || {};
-      const showToastOnRestart = typeof options.showToast === "boolean" ? options.showToast : true;
-      clearTimeout(aiTimer);
-      clearTimeout(moveResolveTimer);
-      stopAllSounds();
-      closeResultModal();
-      state = createInitialState({ started: true });
-      render();
-      if (showToastOnRestart) {
-        showToast("已重新开局，" + (state.currentSide === HUMAN_SIDE ? "这局你先手" : "这局我先手"));
-      }
-      scheduleAiMoveIfNeeded();
-    }
-
-    function selectPiece(piece) {
-      if (piece.side !== HUMAN_SIDE || state.currentSide !== HUMAN_SIDE || state.aiThinking) {
-        return;
-      }
-      const moves = getLegalMovesForPiece(piece);
-      if (moves.length === 0) {
-        state.selectedId = null;
-        state.validMoves = [];
-        state.message = PIECE_META[piece.type].label + " 现在不能走。";
-        render();
-        showToast("这枚棋子现在动不了");
-        return;
-      }
-      state.selectedId = piece.id;
-      state.validMoves = moves;
-      state.message = "已选中" + PIECE_META[piece.type].label + "，可走 " + moves.length + " 处。";
-      render();
-    }
-
-    function clearSelection(withRender) {
-      if (typeof withRender === "undefined") {
-        withRender = true;
-      }
-      state.selectedId = null;
-      state.validMoves = [];
-      if (withRender) {
-        render();
-      }
-    }
-
-    function finalizeTurn(piece, move, capturedPiece) {
-      state.isResolvingMove = false;
-      const moverName = SIDE_META[piece.side].name + PIECE_META[piece.type].label;
-      const targetSide = otherSide(piece.side);
-      const actionWord = move.jump ? (capturedPiece ? "跳吃" : "跳至") : (capturedPiece ? "吃掉" : "走到");
-      state.lastMove =
-        moverName +
-        " 从 " +
-        coordText(move.from.row, move.from.col) +
-        " " +
-        actionWord +
-        " " +
-        coordText(move.row, move.col) +
-        (capturedPiece ? "，拿下 " + SIDE_META[capturedPiece.side].name + PIECE_META[capturedPiece.type].label : "") +
-        "。";
-
-      if (isEnemyDen(piece, piece.row, piece.col)) {
-        state.winner = piece.side;
-        state.message = SIDE_META[piece.side].name + " 进入兽穴，获胜。";
-        render();
-        openResultModal(piece.side === HUMAN_SIDE ? "win" : "loss");
-        return;
-      }
-
-      if (getLivingPieces(targetSide).length === 0) {
-        state.winner = piece.side;
-        state.message = SIDE_META[piece.side].name + " 吃光对方，获胜。";
-        render();
-        openResultModal(piece.side === HUMAN_SIDE ? "win" : "loss");
-        return;
-      }
-
-      if (state.noCaptureHalfMoves >= MAX_IDLE_HALF_MOVES) {
-        state.draw = true;
-        state.message = "连续 " + MAX_IDLE_HALF_MOVES + " 步未吃子，判和。";
-        render();
-        openResultModal("draw");
-        return;
-      }
-
-      state.currentSide = targetSide;
-      const nextMoves = getAllLegalMoves(targetSide);
-      if (nextMoves.length === 0) {
-        state.winner = piece.side;
-        state.message = SIDE_META[targetSide].name + " 无路可走，" + SIDE_META[piece.side].name + " 获胜。";
-        render();
-        openResultModal(piece.side === HUMAN_SIDE ? "win" : "loss");
-        return;
-      }
-
-      if (capturedPiece && piece.type === "tiger") {
-        playTigerCaptureSound();
-      } else if (capturedPiece && piece.type === "wolf") {
-        playWolfCaptureSound();
-      } else if (capturedPiece && piece.type === "elephant") {
-        playElephantCaptureSound();
-      } else if (capturedPiece && piece.type === "lion") {
-        playLionCaptureSound();
-      } else if (capturedPiece && piece.type === "leopard") {
-        playLeopardCaptureSound();
-      } else if (capturedPiece && piece.type === "cat") {
-        playCatCaptureSound();
-      } else if (capturedPiece && piece.type === "dog") {
-        playDogCaptureSound();
-      } else if (capturedPiece && piece.type === "rat") {
-        playRatCaptureSound();
-      }
-
-      if (targetSide === HUMAN_SIDE) {
-        state.message = capturedPiece
-          ? "轮到你了，注意防守。"
-          : "轮到你了。";
-      } else {
-        state.message = capturedPiece
-          ? "我来走一步。"
-          : "我想想。";
-      }
-      render();
-      scheduleAiMoveIfNeeded();
-    }
-
-    function performMove(move, pieceId) {
-      if (typeof pieceId === "undefined") {
-        pieceId = state.selectedId;
-      }
-      const piece = getPieceById(pieceId);
-      if (!piece || state.winner || state.draw || state.isResolvingMove) {
-        return;
-      }
-
-      clearTimeout(moveResolveTimer);
-      let capturedPiece = null;
-      if (move.captureId) {
-        capturedPiece = getPieceById(move.captureId);
-        if (capturedPiece) {
-          capturedPiece.alive = false;
-          capturedPiece.row = -1;
-          capturedPiece.col = -1;
-        }
-      }
-
-      piece.row = move.row;
-      piece.col = move.col;
-      state.halfMoves += 1;
-      state.noCaptureHalfMoves = capturedPiece ? 0 : state.noCaptureHalfMoves + 1;
-      state.aiThinking = false;
-      state.selectedId = null;
-      state.validMoves = [];
-
-      if (capturedPiece) {
-        finalizeTurn(piece, move, capturedPiece);
-        return;
-      }
-
-      state.isResolvingMove = true;
-      render();
-      playMoveSound();
-      moveResolveTimer = window.setTimeout(function() {
-        finalizeTurn(piece, move, null);
-      }, MOVE_SOUND_DELAY_MS);
-    }
-
-    function scoreAiMove(move) {
-      const piece = getPieceById(move.pieceId);
-      const enemyDen = DENS[HUMAN_SIDE];
-      const currentRank = PIECE_META[piece.type].rank;
-      const distanceBefore = manhattanDistance(piece.row, piece.col, enemyDen.row, enemyDen.col);
-      const distanceAfter = manhattanDistance(move.row, move.col, enemyDen.row, enemyDen.col);
-      let score = (distanceBefore - distanceAfter) * 14;
-
-      if (isEnemyDen(piece, move.row, move.col)) {
-        return 100000;
-      }
-
-      if (move.captureId) {
-        const capturedPiece = getPieceById(move.captureId);
-        score += 80 + PIECE_META[capturedPiece.type].rank * 20 - currentRank * 2;
-      }
-
-      if (move.jump) {
-        score += 10;
-      }
-
-      if (piece.type === "rat" && isWater(move.row, move.col)) {
-        score += 5;
-      }
-
-      if (trapOwnerAt(piece.row, piece.col) === HUMAN_SIDE && trapOwnerAt(move.row, move.col) !== HUMAN_SIDE) {
-        score += 28;
-      }
-
-      if (trapOwnerAt(move.row, move.col) === HUMAN_SIDE) {
-        score += distanceAfter <= 1 ? 12 : -22;
-      }
-
-      if (distanceAfter === 1) {
-        score += 34;
-      }
-
-      if (move.row >= 6) {
-        score += 8;
-      }
-
-      const { pieces, piece: simulatedPiece } = simulateMove(move.pieceId, move);
-      const opponentMoves = withPieces(pieces, () => getAllLegalMoves(HUMAN_SIDE));
-
-      if (opponentMoves.some((reply) => reply.row === DENS[AI_SIDE].row && reply.col === DENS[AI_SIDE].col)) {
-        score -= 90000;
-      }
-
-      if (opponentMoves.some((reply) => reply.captureId === simulatedPiece.id)) {
-        score -= 45 + currentRank * 16;
-      }
-
-      const ownFollowUps = withPieces(pieces, () => getAllLegalMoves(AI_SIDE));
-      if (ownFollowUps.some((reply) => reply.row === enemyDen.row && reply.col === enemyDen.col)) {
-        score += 220;
-      }
-
-      score += Math.min(20, ownFollowUps.filter((reply) => reply.captureId).length * 4);
-      score += Math.random() * 2;
-
-      return score;
-    }
-
-    function chooseAiMove() {
-      const moves = getAllLegalMoves(AI_SIDE);
-      if (moves.length === 0) {
-        return null;
-      }
-
-      const scoredMoves = moves
-        .map((move) => ({ move, score: scoreAiMove(move) }))
-        .sort((left, right) => right.score - left.score);
-
-      const bestScore = scoredMoves[0].score;
-      const shortlist = scoredMoves.filter((item) => item.score >= bestScore - 6);
-      return shortlist[Math.floor(Math.random() * shortlist.length)].move;
-    }
-
-    function scheduleAiMoveIfNeeded() {
-      clearTimeout(aiTimer);
-
-      if (!state.started || state.winner || state.draw || state.currentSide !== AI_SIDE || state.aiThinking || state.isResolvingMove) {
-        return;
-      }
-
-      state.aiThinking = true;
-      state.selectedId = null;
-      state.validMoves = [];
-      state.message = state.halfMoves === 0 ? "你执红方，我执蓝方。我先走一步。" : "我在思考这一手……";
-      render();
-
-      aiTimer = window.setTimeout(() => {
-        const bestMove = chooseAiMove();
-        if (!bestMove) {
-          state.aiThinking = false;
-          state.winner = HUMAN_SIDE;
-          state.message = "蓝方无路可走，你赢了。";
-          render();
-          openResultModal("win");
-          return;
-        }
-
-        performMove(bestMove, bestMove.pieceId);
-      }, AI_DELAY_MS);
-    }
-
-    function handleCellClick(row, col) {
-      if (!state.started) {
-        showToast("请先点击开始游戏");
-        return;
-      }
-
-      if (state.winner || state.draw) {
-        showToast("本局已结束，点击再来一局开始新对局");
-        return;
-      }
-
-      if (state.isResolvingMove) {
-        showToast("棋子正在移动中");
-        return;
-      }
-
-      if (state.aiThinking || state.currentSide === AI_SIDE) {
-        showToast("轮到我走，我想想");
-        return;
-      }
-
-      const selectedMove = state.validMoves.find((move) => move.row === row && move.col === col);
-      if (selectedMove) {
-        performMove(selectedMove);
-        return;
-      }
-
-      const occupant = getPieceAt(row, col);
-      if (!occupant) {
-        if (state.selectedId) {
-          state.message = "已取消选择。";
-          clearSelection();
-        }
-        return;
-      }
-
-      if (occupant.side !== state.currentSide) {
-        showToast("现在该你操作红方棋子");
-        return;
-      }
-
-      selectPiece(occupant);
-    }
-
-    function syncBoardSize() {
-      if (!boardEl) {
-        return;
-      }
-      const width = boardEl.clientWidth;
-      if (!width) {
-        return;
-      }
-      boardEl.style.height = (width * 9) / 7 + "px";
-    }
-
-    function renderCaptured(side, targetEl) {
-      const lost = INITIAL_PIECES
-        .filter((piece) => piece.side === side)
-        .filter((piece) => {
-          const current = getPieceById(piece.id);
-          return current && !current.alive;
-        });
-
-      if (lost.length === 0) {
-        targetEl.innerHTML = '<span class="empty-captured">未失子</span>';
-        return;
-      }
-
-      targetEl.innerHTML = lost
-        .map((piece) => {
-          const meta = PIECE_META[piece.type];
-          return '<span class="captured-chip ' + side + '" title="' + SIDE_META[side].name + meta.label + '">' + meta.label + "</span>";
-        })
-        .join("");
-    }
-
-    function renderBoard() {
-      const cells = [];
-      const cellWidth = 100 / COLS;
-      const cellHeight = 100 / ROWS;
-
-      for (let row = 0; row < ROWS; row += 1) {
-        for (let col = 0; col < COLS; col += 1) {
-          const terrain = terrainAt(row, col);
-          const cellLabel = labelAt(row, col);
-          const piece = getPieceAt(row, col);
-          let move = null;
-          for (let moveIndex = 0; moveIndex < state.validMoves.length; moveIndex += 1) {
-            const currentMove = state.validMoves[moveIndex];
-            if (currentMove.row === row && currentMove.col === col) {
-              move = currentMove;
-              break;
-            }
-          }
-          const classes = ["cell", terrain];
-
-          if (state.selectedId && piece && piece.id === state.selectedId) {
-            classes.push("selected");
-          }
-
-          if (move && move.captureId) {
-            classes.push("capture-target");
-          } else if (move) {
-            classes.push("move-target");
-          }
-
-          const pieceMarkup = piece
-            ? '<div class="piece ' + piece.side + '">' +
-                '<span class="piece-rank">' + PIECE_META[piece.type].rank + "</span>" +
-                '<span class="piece-char">' + PIECE_META[piece.type].label + "</span>" +
-              "</div>"
-            : "";
-
-          const moveBadge = move ? '<span class="move-badge">' + (move.jump ? "跳" : move.captureId ? "吃" : "走") + "</span>" : "";
-          const labelMarkup = cellLabel ? '<span class="cell-label">' + cellLabel + "</span>" : "";
-          const ariaLabel = [coordText(row, col), cellLabel, piece ? SIDE_META[piece.side].name + PIECE_META[piece.type].label : "空格"]
-            .filter(Boolean)
-            .join("，");
-          const isLocked = !state.started || state.aiThinking || state.isResolvingMove || state.currentSide === AI_SIDE || state.winner || state.draw;
-          const inlineStyle =
-            "left:" + (col * cellWidth) + "%;" +
-            "top:" + (row * cellHeight) + "%;" +
-            "width:" + cellWidth + "%;" +
-            "height:" + cellHeight + "%;";
-
-          cells.push(
-            '<button type="button" class="' + classes.join(" ") + '" style="' + inlineStyle + '" data-row="' + row + '" data-col="' + col + '" aria-label="' + ariaLabel + '"' + (isLocked ? " disabled" : "") + '>' +
-              labelMarkup +
-              moveBadge +
-              pieceMarkup +
-            "</button>"
-          );
-        }
-      }
-
-      boardEl.innerHTML = cells.join("");
-
-      const cellEls = boardEl.querySelectorAll(".cell");
-      for (let cellIndex = 0; cellIndex < cellEls.length; cellIndex += 1) {
-        const cell = cellEls[cellIndex];
-        cell.addEventListener("click", function() {
-          const row = Number(cell.getAttribute("data-row"));
-          const col = Number(cell.getAttribute("data-col"));
-          handleCellClick(row, col);
-        });
-      }
-    }
-
-    function render() {
-      const activeSide = !state.started || state.winner || state.draw ? null : state.currentSide;
-      const livingBlue = getLivingPieces("blue").length;
-      const livingRed = getLivingPieces("red").length;
-      lastMoveTextEl.textContent = !state.started
-        ? "点击开始游戏后开启新一局。"
-        : (state.lastMove || "开局建议先占据河岸与陷阱口，避免高等级棋子贸然压前。");
-
-      blueStatEl.textContent = "剩余 " + livingBlue + " 子";
-      redStatEl.textContent = "剩余 " + livingRed + " 子";
-
-      let turnText = "";
-      let statusClass = "end-turn";
-      if (!state.started) {
-        turnText = "待开始";
-      } else if (state.draw) {
-        turnText = "本局判和";
-      } else if (state.winner) {
-        turnText = SIDE_META[state.winner].name + " 获胜";
-      } else if (state.isResolvingMove) {
-        turnText = "落子中";
-        statusClass = state.currentSide === HUMAN_SIDE ? "user-turn" : "ai-turn";
-      } else if (state.currentSide === HUMAN_SIDE) {
-        turnText = "轮到你了";
-        statusClass = "user-turn";
-      } else {
-        turnText = state.aiThinking ? "我在思考" : "蓝方回合";
-        statusClass = "ai-turn";
-      }
-
-      turnTextEl.textContent = turnText;
-      const turnChipEl = turnTextEl.parentElement;
-      turnChipEl.classList.remove("user-turn", "ai-turn", "end-turn");
-      turnChipEl.classList.add(statusClass);
-
-      if (activeSide === "blue") {
-        blueCardEl.classList.add("active");
-      } else {
-        blueCardEl.classList.remove("active");
-      }
-      if (activeSide === "red") {
-        redCardEl.classList.add("active");
-      } else {
-        redCardEl.classList.remove("active");
-      }
-      if (!state.started) {
-        startOverlayEl.classList.add("show");
-      } else {
-        startOverlayEl.classList.remove("show");
-      }
-      startOverlayEl.setAttribute("aria-hidden", state.started ? "true" : "false");
-
-      renderCaptured("blue", blueCapturedEl);
-      renderCaptured("red", redCapturedEl);
-      renderBoard();
-      syncBoardSize();
-    }
-
-    document.getElementById("rulesBtn").addEventListener("click", function() {
-      openRulesModal();
-    });
-
-    toastEl.addEventListener("click", hideToast);
-    rulesModalCloseEl.addEventListener("click", closeRulesModal);
-    resultRestartBtnEl.addEventListener("click", function() {
-      restartGame({ showToast: false });
-    });
-    startGameBtnEl.addEventListener("click", function() {
-      startCurrentGame();
-    });
-    rulesModalOverlayEl.addEventListener("click", function(event) {
-      if (event.target === rulesModalOverlayEl) {
-        closeRulesModal();
-      }
-    });
-    document.addEventListener("keydown", function(event) {
-      if (event.key === "Escape" && rulesModalOverlayEl.classList.contains("show")) {
-        closeRulesModal();
-      }
-    });
-    window.addEventListener("resize", syncBoardSize);
-    window.addEventListener("orientationchange", syncBoardSize);
-
+  }
+  return moves;
+}
+function getLivingPieces(side) {
+  return state.pieces.filter((piece) => piece.alive && piece.side === side);
+}
+function coordText(row, col) {
+  return colLetters[col] + (row + 1);
+}
+function manhattanDistance(fromRow, fromCol, toRow, toCol) {
+  return Math.abs(fromRow - toRow) + Math.abs(fromCol - toCol);
+}
+function clonePieces() {
+  return state.pieces.map(function(piece) {
+    return clonePiece(piece);
+  });
+}
+function withPieces(pieces, callback) {
+  const originalPieces = state.pieces;
+  state.pieces = pieces;
+  try {
+    return callback();
+  } finally {
+    state.pieces = originalPieces;
+  }
+}
+function simulateMove(pieceId, move) {
+  const pieces = clonePieces();
+  const piece = pieces.find((item) => item.id === pieceId);
+  const capturedPiece = move.captureId ? pieces.find((item) => item.id === move.captureId) : null;
+  if (capturedPiece) {
+    capturedPiece.alive = false;
+    capturedPiece.row = -1;
+    capturedPiece.col = -1;
+  }
+  piece.row = move.row;
+  piece.col = move.col;
+  return { pieces, piece, capturedPiece };
+}
+function hideToast() {
+  clearTimeout(toastTimer);
+  toastEl.classList.remove("rich");
+  toastEl.classList.remove("show");
+}
+function showToast(content, options) {
+  options = options || {};
+  const duration = typeof options.duration === "number" ? options.duration : 1700;
+  const rich = Boolean(options.rich);
+  clearTimeout(toastTimer);
+  if (rich) {
+    toastEl.classList.add("rich");
+  } else {
+    toastEl.classList.remove("rich");
+  }
+  if (rich) {
+    toastEl.innerHTML = content;
+  } else {
+    toastEl.textContent = content;
+  }
+  toastEl.classList.add("show");
+  if (duration > 0) {
+    toastTimer = setTimeout(function() {
+      hideToast();
+    }, duration);
+  }
+}
+function openRulesModal() {
+  lockedScrollY = window.scrollY || window.pageYOffset || 0;
+  document.body.classList.add("modal-open");
+  document.body.style.top = "-" + lockedScrollY + "px";
+  rulesModalOverlayEl.classList.add("show");
+  rulesModalOverlayEl.setAttribute("aria-hidden", "false");
+}
+function closeRulesModal() {
+  rulesModalOverlayEl.classList.remove("show");
+  rulesModalOverlayEl.setAttribute("aria-hidden", "true");
+  document.body.classList.remove("modal-open");
+  document.body.style.top = "";
+  window.scrollTo(0, lockedScrollY);
+}
+function openResultModal(kind) {
+  let title = "\u606D\u559C\u4F60\u83B7\u80DC\u5566\uFF01";
+  let copy = "\u8FD9\u4E00\u5C40\u4F60\u4E0B\u5F97\u5F88\u6F02\u4EAE\uFF0C\u6211\u4EEC\u518D\u6765\u4E00\u5C40\u5427\u3002";
+  let badge = "\u{1F3C6}";
+  let badgeClass = "";
+  if (kind === "loss") {
+    title = "\u54CE\u5440 \u5931\u8D25\u4E86";
+    copy = "\u8FD9\u5C40\u88AB\u6211\u6293\u4F4F\u673A\u4F1A\u4E86\uFF0C\u518D\u6765\u4E00\u5C40\u7EE7\u7EED\u6311\u6218\u3002";
+    badge = "\u{1F4A5}";
+    badgeClass = "loss";
+  } else if (kind === "draw") {
+    title = "\u8FD9\u5C40\u6253\u5E73\u5566";
+    copy = "\u53CC\u65B9\u90FD\u5F88\u7A33\uFF0C\u518D\u6765\u4E00\u5C40\u5206\u51FA\u80DC\u8D1F\u3002";
+    badge = "\u{1F91D}";
+    badgeClass = "draw";
+  }
+  resultModalTitleEl.textContent = title;
+  resultModalCopyEl.textContent = copy;
+  resultBadgeEl.textContent = badge;
+  resultBadgeEl.className = "result-badge" + (badgeClass ? " " + badgeClass : "");
+  resultModalOverlayEl.classList.add("show");
+  resultModalOverlayEl.setAttribute("aria-hidden", "false");
+  if (kind === "win") {
+    playVictorySound();
+  } else if (kind === "loss") {
+    playLossSound();
+  } else {
+    stopAllSounds();
+  }
+}
+function closeResultModal() {
+  resultModalOverlayEl.classList.remove("show");
+  resultModalOverlayEl.setAttribute("aria-hidden", "true");
+}
+function startCurrentGame() {
+  if (state.started) {
+    return;
+  }
+  clearTimeout(moveResolveTimer);
+  stopAllSounds();
+  state.started = true;
+  state.isResolvingMove = false;
+  state.message = state.currentSide === HUMAN_SIDE ? "\u8FD9\u5C40\u4F60\u5148\u624B\uFF0C\u70B9\u7EA2\u68CB\u8D70\u5B50\u3002" : "\u8FD9\u5C40\u6211\u5148\u624B\uFF0C\u4F60\u6267\u7EA2\u65B9\u3002";
+  render();
+  scheduleAiMoveIfNeeded();
+}
+function restartGame(options) {
+  options = options || {};
+  const showToastOnRestart = typeof options.showToast === "boolean" ? options.showToast : true;
+  clearTimeout(aiTimer);
+  clearTimeout(moveResolveTimer);
+  stopAllSounds();
+  closeResultModal();
+  state = createInitialState({ started: true });
+  render();
+  if (showToastOnRestart) {
+    showToast("\u5DF2\u91CD\u65B0\u5F00\u5C40\uFF0C" + (state.currentSide === HUMAN_SIDE ? "\u8FD9\u5C40\u4F60\u5148\u624B" : "\u8FD9\u5C40\u6211\u5148\u624B"));
+  }
+  scheduleAiMoveIfNeeded();
+}
+function selectPiece(piece) {
+  if (piece.side !== HUMAN_SIDE || state.currentSide !== HUMAN_SIDE || state.aiThinking) {
+    return;
+  }
+  const moves = getLegalMovesForPiece(piece);
+  if (moves.length === 0) {
+    state.selectedId = null;
+    state.validMoves = [];
+    state.message = PIECE_META[piece.type].label + " \u73B0\u5728\u4E0D\u80FD\u8D70\u3002";
     render();
-    scheduleAiMoveIfNeeded();
-  </script>
+    showToast("\u8FD9\u679A\u68CB\u5B50\u73B0\u5728\u52A8\u4E0D\u4E86");
+    return;
+  }
+  state.selectedId = piece.id;
+  state.validMoves = moves;
+  state.message = "\u5DF2\u9009\u4E2D" + PIECE_META[piece.type].label + "\uFF0C\u53EF\u8D70 " + moves.length + " \u5904\u3002";
+  render();
+}
+function clearSelection(withRender) {
+  if (typeof withRender === "undefined") {
+    withRender = true;
+  }
+  state.selectedId = null;
+  state.validMoves = [];
+  if (withRender) {
+    render();
+  }
+}
+function finalizeTurn(piece, move, capturedPiece) {
+  state.isResolvingMove = false;
+  const moverName = SIDE_META[piece.side].name + PIECE_META[piece.type].label;
+  const targetSide = otherSide(piece.side);
+  const actionWord = move.jump ? capturedPiece ? "\u8DF3\u5403" : "\u8DF3\u81F3" : capturedPiece ? "\u5403\u6389" : "\u8D70\u5230";
+  state.lastMove = moverName + " \u4ECE " + coordText(move.from.row, move.from.col) + " " + actionWord + " " + coordText(move.row, move.col) + (capturedPiece ? "\uFF0C\u62FF\u4E0B " + SIDE_META[capturedPiece.side].name + PIECE_META[capturedPiece.type].label : "") + "\u3002";
+  if (isEnemyDen(piece, piece.row, piece.col)) {
+    state.winner = piece.side;
+    state.message = SIDE_META[piece.side].name + " \u8FDB\u5165\u517D\u7A74\uFF0C\u83B7\u80DC\u3002";
+    render();
+    openResultModal(piece.side === HUMAN_SIDE ? "win" : "loss");
+    return;
+  }
+  if (getLivingPieces(targetSide).length === 0) {
+    state.winner = piece.side;
+    state.message = SIDE_META[piece.side].name + " \u5403\u5149\u5BF9\u65B9\uFF0C\u83B7\u80DC\u3002";
+    render();
+    openResultModal(piece.side === HUMAN_SIDE ? "win" : "loss");
+    return;
+  }
+  if (state.noCaptureHalfMoves >= MAX_IDLE_HALF_MOVES) {
+    state.draw = true;
+    state.message = "\u8FDE\u7EED " + MAX_IDLE_HALF_MOVES + " \u6B65\u672A\u5403\u5B50\uFF0C\u5224\u548C\u3002";
+    render();
+    openResultModal("draw");
+    return;
+  }
+  state.currentSide = targetSide;
+  const nextMoves = getAllLegalMoves(targetSide);
+  if (nextMoves.length === 0) {
+    state.winner = piece.side;
+    state.message = SIDE_META[targetSide].name + " \u65E0\u8DEF\u53EF\u8D70\uFF0C" + SIDE_META[piece.side].name + " \u83B7\u80DC\u3002";
+    render();
+    openResultModal(piece.side === HUMAN_SIDE ? "win" : "loss");
+    return;
+  }
+  if (capturedPiece && piece.type === "tiger") {
+    playTigerCaptureSound();
+  } else if (capturedPiece && piece.type === "wolf") {
+    playWolfCaptureSound();
+  } else if (capturedPiece && piece.type === "elephant") {
+    playElephantCaptureSound();
+  } else if (capturedPiece && piece.type === "lion") {
+    playLionCaptureSound();
+  } else if (capturedPiece && piece.type === "leopard") {
+    playLeopardCaptureSound();
+  } else if (capturedPiece && piece.type === "cat") {
+    playCatCaptureSound();
+  } else if (capturedPiece && piece.type === "dog") {
+    playDogCaptureSound();
+  } else if (capturedPiece && piece.type === "rat") {
+    playRatCaptureSound();
+  }
+  if (targetSide === HUMAN_SIDE) {
+    state.message = capturedPiece ? "\u8F6E\u5230\u4F60\u4E86\uFF0C\u6CE8\u610F\u9632\u5B88\u3002" : "\u8F6E\u5230\u4F60\u4E86\u3002";
+  } else {
+    state.message = capturedPiece ? "\u6211\u6765\u8D70\u4E00\u6B65\u3002" : "\u6211\u60F3\u60F3\u3002";
+  }
+  render();
+  scheduleAiMoveIfNeeded();
+}
+function performMove(move, pieceId) {
+  if (typeof pieceId === "undefined") {
+    pieceId = state.selectedId;
+  }
+  const piece = getPieceById(pieceId);
+  if (!piece || state.winner || state.draw || state.isResolvingMove) {
+    return;
+  }
+  clearTimeout(moveResolveTimer);
+  let capturedPiece = null;
+  if (move.captureId) {
+    capturedPiece = getPieceById(move.captureId);
+    if (capturedPiece) {
+      capturedPiece.alive = false;
+      capturedPiece.row = -1;
+      capturedPiece.col = -1;
+    }
+  }
+  piece.row = move.row;
+  piece.col = move.col;
+  state.halfMoves += 1;
+  state.noCaptureHalfMoves = capturedPiece ? 0 : state.noCaptureHalfMoves + 1;
+  state.aiThinking = false;
+  state.selectedId = null;
+  state.validMoves = [];
+  if (capturedPiece) {
+    finalizeTurn(piece, move, capturedPiece);
+    return;
+  }
+  state.isResolvingMove = true;
+  render();
+  playMoveSound();
+  moveResolveTimer = window.setTimeout(function() {
+    finalizeTurn(piece, move, null);
+  }, MOVE_SOUND_DELAY_MS);
+}
+function scoreAiMove(move) {
+  const piece = getPieceById(move.pieceId);
+  const enemyDen = DENS[HUMAN_SIDE];
+  const currentRank = PIECE_META[piece.type].rank;
+  const distanceBefore = manhattanDistance(piece.row, piece.col, enemyDen.row, enemyDen.col);
+  const distanceAfter = manhattanDistance(move.row, move.col, enemyDen.row, enemyDen.col);
+  let score = (distanceBefore - distanceAfter) * 14;
+  if (isEnemyDen(piece, move.row, move.col)) {
+    return 1e5;
+  }
+  if (move.captureId) {
+    const capturedPiece = getPieceById(move.captureId);
+    score += 80 + PIECE_META[capturedPiece.type].rank * 20 - currentRank * 2;
+  }
+  if (move.jump) {
+    score += 10;
+  }
+  if (piece.type === "rat" && isWater(move.row, move.col)) {
+    score += 5;
+  }
+  if (trapOwnerAt(piece.row, piece.col) === HUMAN_SIDE && trapOwnerAt(move.row, move.col) !== HUMAN_SIDE) {
+    score += 28;
+  }
+  if (trapOwnerAt(move.row, move.col) === HUMAN_SIDE) {
+    score += distanceAfter <= 1 ? 12 : -22;
+  }
+  if (distanceAfter === 1) {
+    score += 34;
+  }
+  if (move.row >= 6) {
+    score += 8;
+  }
+  const { pieces, piece: simulatedPiece } = simulateMove(move.pieceId, move);
+  const opponentMoves = withPieces(pieces, () => getAllLegalMoves(HUMAN_SIDE));
+  if (opponentMoves.some((reply) => reply.row === DENS[AI_SIDE].row && reply.col === DENS[AI_SIDE].col)) {
+    score -= 9e4;
+  }
+  if (opponentMoves.some((reply) => reply.captureId === simulatedPiece.id)) {
+    score -= 45 + currentRank * 16;
+  }
+  const ownFollowUps = withPieces(pieces, () => getAllLegalMoves(AI_SIDE));
+  if (ownFollowUps.some((reply) => reply.row === enemyDen.row && reply.col === enemyDen.col)) {
+    score += 220;
+  }
+  score += Math.min(20, ownFollowUps.filter((reply) => reply.captureId).length * 4);
+  score += Math.random() * 2;
+  return score;
+}
+function chooseAiMove() {
+  const moves = getAllLegalMoves(AI_SIDE);
+  if (moves.length === 0) {
+    return null;
+  }
+  const scoredMoves = moves.map((move) => ({ move, score: scoreAiMove(move) })).sort((left, right) => right.score - left.score);
+  const bestScore = scoredMoves[0].score;
+  const shortlist = scoredMoves.filter((item) => item.score >= bestScore - 6);
+  return shortlist[Math.floor(Math.random() * shortlist.length)].move;
+}
+function scheduleAiMoveIfNeeded() {
+  clearTimeout(aiTimer);
+  if (!state.started || state.winner || state.draw || state.currentSide !== AI_SIDE || state.aiThinking || state.isResolvingMove) {
+    return;
+  }
+  state.aiThinking = true;
+  state.selectedId = null;
+  state.validMoves = [];
+  state.message = state.halfMoves === 0 ? "\u4F60\u6267\u7EA2\u65B9\uFF0C\u6211\u6267\u84DD\u65B9\u3002\u6211\u5148\u8D70\u4E00\u6B65\u3002" : "\u6211\u5728\u601D\u8003\u8FD9\u4E00\u624B\u2026\u2026";
+  render();
+  aiTimer = window.setTimeout(() => {
+    const bestMove = chooseAiMove();
+    if (!bestMove) {
+      state.aiThinking = false;
+      state.winner = HUMAN_SIDE;
+      state.message = "\u84DD\u65B9\u65E0\u8DEF\u53EF\u8D70\uFF0C\u4F60\u8D62\u4E86\u3002";
+      render();
+      openResultModal("win");
+      return;
+    }
+    performMove(bestMove, bestMove.pieceId);
+  }, AI_DELAY_MS);
+}
+function handleCellClick(row, col) {
+  if (!state.started) {
+    showToast("\u8BF7\u5148\u70B9\u51FB\u5F00\u59CB\u6E38\u620F");
+    return;
+  }
+  if (state.winner || state.draw) {
+    showToast("\u672C\u5C40\u5DF2\u7ED3\u675F\uFF0C\u70B9\u51FB\u518D\u6765\u4E00\u5C40\u5F00\u59CB\u65B0\u5BF9\u5C40");
+    return;
+  }
+  if (state.isResolvingMove) {
+    showToast("\u68CB\u5B50\u6B63\u5728\u79FB\u52A8\u4E2D");
+    return;
+  }
+  if (state.aiThinking || state.currentSide === AI_SIDE) {
+    showToast("\u8F6E\u5230\u6211\u8D70\uFF0C\u6211\u60F3\u60F3");
+    return;
+  }
+  const selectedMove = state.validMoves.find((move) => move.row === row && move.col === col);
+  if (selectedMove) {
+    performMove(selectedMove);
+    return;
+  }
+  const occupant = getPieceAt(row, col);
+  if (!occupant) {
+    if (state.selectedId) {
+      state.message = "\u5DF2\u53D6\u6D88\u9009\u62E9\u3002";
+      clearSelection();
+    }
+    return;
+  }
+  if (occupant.side !== state.currentSide) {
+    showToast("\u73B0\u5728\u8BE5\u4F60\u64CD\u4F5C\u7EA2\u65B9\u68CB\u5B50");
+    return;
+  }
+  selectPiece(occupant);
+}
+function syncBoardSize() {
+  if (!boardEl) {
+    return;
+  }
+  const width = boardEl.clientWidth;
+  if (!width) {
+    return;
+  }
+  boardEl.style.height = width * 9 / 7 + "px";
+}
+function renderCaptured(side, targetEl) {
+  const lost = INITIAL_PIECES.filter((piece) => piece.side === side).filter((piece) => {
+    const current = getPieceById(piece.id);
+    return current && !current.alive;
+  });
+  if (lost.length === 0) {
+    targetEl.innerHTML = '<span class="empty-captured">\u672A\u5931\u5B50</span>';
+    return;
+  }
+  targetEl.innerHTML = lost.map((piece) => {
+    const meta = PIECE_META[piece.type];
+    return '<span class="captured-chip ' + side + '" title="' + SIDE_META[side].name + meta.label + '">' + meta.label + "</span>";
+  }).join("");
+}
+function renderBoard() {
+  const cells = [];
+  const cellWidth = 100 / COLS;
+  const cellHeight = 100 / ROWS;
+  for (let row = 0; row < ROWS; row += 1) {
+    for (let col = 0; col < COLS; col += 1) {
+      const terrain = terrainAt(row, col);
+      const cellLabel = labelAt(row, col);
+      const piece = getPieceAt(row, col);
+      let move = null;
+      for (let moveIndex = 0; moveIndex < state.validMoves.length; moveIndex += 1) {
+        const currentMove = state.validMoves[moveIndex];
+        if (currentMove.row === row && currentMove.col === col) {
+          move = currentMove;
+          break;
+        }
+      }
+      const classes = ["cell", terrain];
+      if (state.selectedId && piece && piece.id === state.selectedId) {
+        classes.push("selected");
+      }
+      if (move && move.captureId) {
+        classes.push("capture-target");
+      } else if (move) {
+        classes.push("move-target");
+      }
+      const pieceMarkup = piece ? '<div class="piece ' + piece.side + '"><span class="piece-rank">' + PIECE_META[piece.type].rank + '</span><span class="piece-char">' + PIECE_META[piece.type].label + "</span></div>" : "";
+      const moveBadge = move ? '<span class="move-badge">' + (move.jump ? "\u8DF3" : move.captureId ? "\u5403" : "\u8D70") + "</span>" : "";
+      const labelMarkup = cellLabel ? '<span class="cell-label">' + cellLabel + "</span>" : "";
+      const ariaLabel = [coordText(row, col), cellLabel, piece ? SIDE_META[piece.side].name + PIECE_META[piece.type].label : "\u7A7A\u683C"].filter(Boolean).join("\uFF0C");
+      const isLocked = !state.started || state.aiThinking || state.isResolvingMove || state.currentSide === AI_SIDE || state.winner || state.draw;
+      const inlineStyle = "left:" + col * cellWidth + "%;top:" + row * cellHeight + "%;width:" + cellWidth + "%;height:" + cellHeight + "%;";
+      cells.push(
+        '<button type="button" class="' + classes.join(" ") + '" style="' + inlineStyle + '" data-row="' + row + '" data-col="' + col + '" aria-label="' + ariaLabel + '"' + (isLocked ? " disabled" : "") + ">" + labelMarkup + moveBadge + pieceMarkup + "</button>"
+      );
+    }
+  }
+  boardEl.innerHTML = cells.join("");
+  const cellEls = boardEl.querySelectorAll(".cell");
+  for (let cellIndex = 0; cellIndex < cellEls.length; cellIndex += 1) {
+    const cell = cellEls[cellIndex];
+    cell.addEventListener("click", function() {
+      const row = Number(cell.getAttribute("data-row"));
+      const col = Number(cell.getAttribute("data-col"));
+      handleCellClick(row, col);
+    });
+  }
+}
+function render() {
+  const activeSide = !state.started || state.winner || state.draw ? null : state.currentSide;
+  const livingBlue = getLivingPieces("blue").length;
+  const livingRed = getLivingPieces("red").length;
+  lastMoveTextEl.textContent = !state.started ? "\u70B9\u51FB\u5F00\u59CB\u6E38\u620F\u540E\u5F00\u542F\u65B0\u4E00\u5C40\u3002" : state.lastMove || "\u5F00\u5C40\u5EFA\u8BAE\u5148\u5360\u636E\u6CB3\u5CB8\u4E0E\u9677\u9631\u53E3\uFF0C\u907F\u514D\u9AD8\u7B49\u7EA7\u68CB\u5B50\u8D38\u7136\u538B\u524D\u3002";
+  blueStatEl.textContent = "\u5269\u4F59 " + livingBlue + " \u5B50";
+  redStatEl.textContent = "\u5269\u4F59 " + livingRed + " \u5B50";
+  let turnText = "";
+  let statusClass = "end-turn";
+  if (!state.started) {
+    turnText = "\u5F85\u5F00\u59CB";
+  } else if (state.draw) {
+    turnText = "\u672C\u5C40\u5224\u548C";
+  } else if (state.winner) {
+    turnText = SIDE_META[state.winner].name + " \u83B7\u80DC";
+  } else if (state.isResolvingMove) {
+    turnText = "\u843D\u5B50\u4E2D";
+    statusClass = state.currentSide === HUMAN_SIDE ? "user-turn" : "ai-turn";
+  } else if (state.currentSide === HUMAN_SIDE) {
+    turnText = "\u8F6E\u5230\u4F60\u4E86";
+    statusClass = "user-turn";
+  } else {
+    turnText = state.aiThinking ? "\u6211\u5728\u601D\u8003" : "\u84DD\u65B9\u56DE\u5408";
+    statusClass = "ai-turn";
+  }
+  turnTextEl.textContent = turnText;
+  const turnChipEl = turnTextEl.parentElement;
+  turnChipEl.classList.remove("user-turn", "ai-turn", "end-turn");
+  turnChipEl.classList.add(statusClass);
+  if (activeSide === "blue") {
+    blueCardEl.classList.add("active");
+  } else {
+    blueCardEl.classList.remove("active");
+  }
+  if (activeSide === "red") {
+    redCardEl.classList.add("active");
+  } else {
+    redCardEl.classList.remove("active");
+  }
+  if (!state.started) {
+    startOverlayEl.classList.add("show");
+  } else {
+    startOverlayEl.classList.remove("show");
+  }
+  startOverlayEl.setAttribute("aria-hidden", state.started ? "true" : "false");
+  renderCaptured("blue", blueCapturedEl);
+  renderCaptured("red", redCapturedEl);
+  renderBoard();
+  syncBoardSize();
+}
+document.getElementById("rulesBtn").addEventListener("click", function() {
+  openRulesModal();
+});
+toastEl.addEventListener("click", hideToast);
+rulesModalCloseEl.addEventListener("click", closeRulesModal);
+resultRestartBtnEl.addEventListener("click", function() {
+  restartGame({ showToast: false });
+});
+startGameBtnEl.addEventListener("click", function() {
+  startCurrentGame();
+});
+rulesModalOverlayEl.addEventListener("click", function(event) {
+  if (event.target === rulesModalOverlayEl) {
+    closeRulesModal();
+  }
+});
+document.addEventListener("keydown", function(event) {
+  if (event.key === "Escape" && rulesModalOverlayEl.classList.contains("show")) {
+    closeRulesModal();
+  }
+});
+window.addEventListener("resize", syncBoardSize);
+window.addEventListener("orientationchange", syncBoardSize);
+render();
+scheduleAiMoveIfNeeded();
+</script>
 <script src="../tv-remote.js"></script></body>
 </html>

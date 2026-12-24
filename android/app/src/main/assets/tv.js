@@ -1,5 +1,6 @@
 /* 布克AI TV版 —— 遥控焦点导航（ES5 兼容，老版 Android WebView 可运行）
  * 一级Tab + 二级分类Tab 双排贯通；首屏用轻量 core 数据秒开，7MB 书库后台异步加载。
+ * v1.0.3：修复书名字段(name/title)、Dpad keyCode 兼容、底部提示条、全屏工具页、更新弹窗焦点联动。
  */
 (function(){
 'use strict';
@@ -8,6 +9,7 @@ function $$(s){return Array.prototype.slice.call(document.querySelectorAll(s));}
 function toArr(nl){return Array.prototype.slice.call(nl);}
 function inArr(a,x){return a.indexOf(x)>=0;}
 function padNum(n,len){var s=String(n);while(s.length<len)s='0'+s;return s;}
+function bt(b){return (b&&(b.title||b.name))||'';}
 
 var BOOKS=[],GAMES=[],PINYIN={},TOOLS=[];
 var CATS=['全部','学习','故事','情商性格','成长启蒙','百科认知','绘本','拼音识字','国学经典'];
@@ -16,9 +18,9 @@ var focusRows=[],fr=0,fc=0;
 var savedPos={books:[0,0],games:0,pinyin:0};
 var curAudio=null,toolMode=false,wxMode=false;
 var bookList=[],rendered=0,PAGE=36;
-// 触摸设备（手机）默认不显示遥控器黄框，首次按方向键才进入遥控焦点模式
 var touchMode=('ontouchstart' in window)||(navigator.maxTouchPoints>0);
 var remoteActive=!touchMode;
+var updIdx=0;
 
 function toast(m){
   var t=$('#toast');if(!t)return;
@@ -30,6 +32,26 @@ function esc(s){
   return String(s==null?'':s).replace(/[&<>"']/g,function(c){
     return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
   });
+}
+// 遥控器按键归一化：同时支持标准的 e.key 与 Android TV Dpad keyCode
+function normKey(e){
+  var k=e.key||'',kc=e.keyCode||e.which||0;
+  if(k==='ArrowUp'||k==='DpadUp'||k==='Up'||kc===19)return 'ArrowUp';
+  if(k==='ArrowDown'||k==='DpadDown'||k==='Down'||kc===20)return 'ArrowDown';
+  if(k==='ArrowLeft'||k==='DpadLeft'||k==='Left'||kc===21)return 'ArrowLeft';
+  if(k==='ArrowRight'||k==='DpadRight'||k==='Right'||kc===22)return 'ArrowRight';
+  if(k==='Enter'||k==='DpadCenter'||k==='OK'||k==='Accept'||k==='Select'||kc===23||kc===66)return 'Enter';
+  if(k===' '||k==='Space'||kc===62)return 'Enter';
+  if(k==='Back'||k==='Escape'||k==='Backspace'||kc===4||kc===461)return 'Back';
+  return k;
+}
+function keyCodeOf(k){
+  if(k==='ArrowUp')return 19;
+  if(k==='ArrowDown')return 20;
+  if(k==='ArrowLeft')return 21;
+  if(k==='ArrowRight')return 22;
+  if(k==='Enter')return 23;
+  return 0;
 }
 
 // ---------- 数据：core 先行，大数据首屏后异步加载 ----------
@@ -107,7 +129,7 @@ function cardHtml(b,i){
   var cov0=b.coverUrl||b.cover;
   var cov=cov0?'<img src="'+esc(cov0)+'" alt="" loading="lazy" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'block\'"><span class="ph" style="display:none"></span>':'<span class="ph"></span>';
   var tag=b.wx?'<span class="wxdot">微</span>':'';
-  return '<div class="card" data-i="'+i+'"><div class="cover">'+cov+tag+'</div><div class="card-name">'+esc(b.title)+'</div></div>';
+  return '<div class="card" data-i="'+i+'"><div class="cover">'+cov+tag+'</div><div class="card-name">'+esc(bt(b)||'绘本')+'</div></div>';
 }
 function bindCards(){
   $$('#bookGrid .card').forEach(function(el){
@@ -121,7 +143,6 @@ function renderBooks(pos){
   var box=$('#bookGrid');
   box.innerHTML='';
   box.onscroll=function(){
-    // 懒加载：滚到底部再追加下一批，避免一次性生成上千张卡片卡顿
     if(box.scrollTop+box.clientHeight>=box.scrollHeight-260)appendBooks();
   };
   appendBooks();
@@ -137,7 +158,6 @@ function appendBooks(){
   while(tmp.firstChild)box.appendChild(tmp.firstChild);
   rendered=end;
   bindCards();
-  // 追加后保持焦点与高亮序列同步
   if(remoteActive)buildFocus({fr:fr,fc:fc});
 }
 
@@ -171,14 +191,17 @@ function openBook(b,fromEl){
     if(url){openTool(b,url);return;}
     if(b.url){openTool(b,b.url);return;}
   }
-  $('#pTitle').textContent=b.title;
+  // 若存在本地视频/音频链接，仍按原逻辑在播放器展示
+  $('#pTitle').textContent=bt(b);
   var list=eps(b),src=firstSrc(b);
-  $('#player').classList.add('show');toolMode=false;wxMode=false;
+  $('#player').classList.add('show');
+  $('#player').classList.remove('full');
+  toolMode=false;wxMode=false;
   var media=$('#pMedia'),cover=b.coverUrl||b.cover||'';
   if(src&&/\.(mp4|m3u8)/i.test(src)){
     media.innerHTML='<video id="tvVideo" controls playsinline preload="none" poster="'+esc(cover)+'" src="'+esc(src)+'"></video>';
   }else if(src&&/\.(mp3|wav|m4a)/i.test(src)){
-    media.innerHTML='<img src="'+esc(cover)+'" alt="" style="max-width:60%"><div class="audio-bar">🎵 '+esc(b.title)+'</div>';
+    media.innerHTML='<img src="'+esc(cover)+'" alt="" style="max-width:70%;max-height:100%">';
   }else if(cover){
     media.innerHTML='<img src="'+esc(cover)+'" alt="">';
   }else{
@@ -203,20 +226,36 @@ function openBook(b,fromEl){
   if(list.length&&/\.mp3/i.test(list[0][1]))playEp(list[0],0,true);
 }
 function openTool(b,url){
-  $('#pTitle').textContent=b.title;
-  $('#player').classList.add('show');toolMode=true;wxMode=false;
-  $('#pMedia').innerHTML='<iframe id="tvToolFrame" src="'+esc(url)+'" style="width:100%;height:100%;border:0;background:#fff" referrerpolicy="no-referrer"></iframe>';
-  $('#pEps').innerHTML='<div class="ep">方向键/确认键操作页面内容 · 返回键退出</div>';
+  $('#pTitle').textContent=bt(b);
+  $('#player').classList.add('show');
+  $('#player').classList.add('full');
+  toolMode=true;wxMode=false;
+  var f=document.createElement('iframe');
+  f.id='tvToolFrame';
+  f.style.cssText='width:100%;height:100%;border:0;background:#fff';
+  f.setAttribute('referrerpolicy','no-referrer');
+  f.onload=function(){try{if(f.contentWindow&&f.contentWindow.__tvRemoteActivate)f.contentWindow.__tvRemoteActivate();}catch(e){}};
+  f.src=url;
+  $('#pMedia').innerHTML='';
+  $('#pMedia').appendChild(f);
+  $('#pEps').innerHTML='';
   $('#pPlay').textContent='↗ 新窗口';
   buildFocus({fr:0,fc:0});
-  toast('方向键框选页面按钮，确认键点击');
+  if(!remoteActive)remoteActive=true;
+  // 本地同源页面直接进入 iframe 遥控模式，隐藏外层焦点框
+  try{
+    var doc=f&&f.contentDocument;
+    if(doc&&doc.body){focusRows=[];applyFocus();}
+  }catch(e){}
 }
 function openWx(b){
-  $('#pTitle').textContent=b.title;
-  $('#player').classList.add('show');toolMode=false;wxMode=true;
-  var short=(b.url||'').slice(0,90);
-  $('#pMedia').innerHTML='<div style="text-align:center;padding:40px"><div style="font-size:80px">💬</div><div style="font-size:26px;margin-top:20px">这个内容需要在微信里打开</div><div style="font-size:18px;color:var(--sub);margin-top:16px;word-break:break-all">'+esc(short)+'…</div><div style="font-size:18px;color:var(--sub);margin-top:16px">请在手机微信中打开链接访问</div></div>';
-  $('#pEps').innerHTML='<div class="ep">返回键退出</div>';
+  $('#pTitle').textContent=bt(b);
+  $('#player').classList.add('show');
+  $('#player').classList.add('full');
+  toolMode=false;wxMode=true;
+  var short=(b.url||'').slice(0,110);
+  $('#pMedia').innerHTML='<div class="wx-tip"><div class="wx-ico">💬</div><div class="wx-h">这个内容需要在微信里打开</div><div class="wx-u">'+esc(short)+'</div><div class="wx-u">请在手机微信中打开链接访问；TV 上可按「↗ 打开链接」尝试。</div></div>';
+  $('#pEps').innerHTML='';
   $('#pPlay').textContent='↗ 打开链接';
   buildFocus({fr:0,fc:0});
 }
@@ -240,12 +279,13 @@ function playEp(e,i,silent){
   if(!e)return;
   $$('#pEps .ep').forEach(function(x,k){x.classList.toggle('active',k===i);});
   playAudio(e[1]);
-  $('#pStatus').textContent='正在播放：'+e[0];
   $('#pPlay').textContent='⏸ 暂停';
   if(!silent)toast('播放：'+e[0]);
 }
 function closePlayer(){
-  $('#player').classList.remove('show');toolMode=false;wxMode=false;
+  $('#player').classList.remove('show');
+  $('#player').classList.remove('full');
+  toolMode=false;wxMode=false;
   var vf=$('#tvToolFrame');if(vf)vf.src='about:blank';
   $('#pMedia').innerHTML='';
   stopAudio();
@@ -309,15 +349,22 @@ function gridCols(){
   return parts.length||6;
 }
 function buildFocus(pos){
+  // 更新弹窗显示时，焦点只归弹窗按钮，避免后台书库加载重建焦点把弹窗光标清掉
+  if(updOpen()){syncUpdFocus();return;}
   var rows=[];
-  var tabs=$$('#tabs .tab');
   var playerOpen=$('#player').classList.contains('show');
   if(playerOpen){
     rows.push($$('#player .pbtn').filter(function(x){return !!x;}));
     var eps=$$('#pEps .ep');
-    if(eps.length&&!toolMode)rows.push(eps);
+    if(eps.length&&!toolMode&&!wxMode)rows.push(eps);
   }else{
-    if(tabs.length)rows.push(tabs);
+    var tabs=$$('#tabs .tab');
+    var badge=$('#verBadge');
+    if(tabs.length){
+      var trow=toArr(tabs);
+      if(badge)trow.push(badge);
+      rows.push(trow);
+    }
     var v=$('.view.active');
     if(v&&v.id==='view-books'){
       var cats=$$('#cats .cat');
@@ -349,9 +396,9 @@ function buildFocus(pos){
   applyFocus();
 }
 function applyFocus(){
-  $$('.focus').forEach(function(el){el.classList.remove('focus');});
-  // 手机触摸模式且未启用遥控器时，不显示黄色焦点框
+  $$('.focus').forEach(function(el){if(!el.classList.contains('upd-btn'))el.classList.remove('focus');});
   if(!remoteActive)return;
+  if(updOpen()){syncUpdFocus();return;}
   for(var ri=0;ri<focusRows.length;ri++){
     for(var ci=0;ci<focusRows[ri].length;ci++){
       if(ri===fr&&ci===fc)focusRows[ri][ci].classList.add('focus');
@@ -374,59 +421,66 @@ function move(dr,dc){
   applyFocus();
 }
 // 把方向键/确认键转发给内嵌的自建 HTML 页面（tv-remote.js 接管框选）
-function forwardToFrame(e){
+function forwardToFrame(e,k){
   if(!toolMode)return false;
   var f=$('#tvToolFrame');if(!f)return false;
   try{
     var doc=f.contentDocument;
     if(doc&&doc.body){
-      var ev;
+      var kc=keyCodeOf(k),ev;
       if(typeof KeyboardEvent==='function'){
-        ev=new KeyboardEvent('keydown',{key:e.key,code:e.code,bubbles:true,cancelable:true});
+        ev=new KeyboardEvent('keydown',{key:k,code:e.code||'',bubbles:true,cancelable:true,keyCode:kc,which:kc});
       }else{
-        ev=document.createEvent('Event');ev.initEvent('keydown',true,true);ev.key=e.key;ev.code=e.code;
+        ev=document.createEvent('Event');ev.initEvent('keydown',true,true);ev.key=k;ev.code=e.code||'';
       }
+      try{ev.keyCode=kc;ev.which=kc;}catch(err2){}
       doc.dispatchEvent(ev);
       return true;
     }
   }catch(err){}
   return false;
 }
-var NAV_KEYS=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter',' '];
+// 更新弹窗焦点（供 tv-update.js 调用）
+function syncUpdFocus(){
+  var btns=$$('#updBtns .upd-btn');
+  if(!btns.length)return;
+  if(updIdx>=btns.length)updIdx=0;
+  for(var i=0;i<btns.length;i++)btns[i].classList.toggle('focus',i===updIdx);
+}
+function updOpen(){return !!($('#updMask')&&$('#updMask').classList.contains('show'));}
+window.TVFocus={syncUpd:syncUpdFocus,updOpen:updOpen,rebuild:function(){buildFocus();}};
+
 function onKey(e){
-  var k=e.key;
+  var k=normKey(e);
   // 更新弹窗显示时，方向键/确认键只操作弹窗按钮
-  var mask=$('#updMask');
-  if(mask&&mask.classList.contains('show')){
+  if(updOpen()){
     var btns=$$('#updBtns .upd-btn');
     if(btns.length){
-      var ci=0;
-      for(var i=0;i<btns.length;i++){if(btns[i].classList.contains('focus'))ci=i;}
-      if(k==='ArrowLeft'||k==='ArrowUp'){btns[ci].classList.remove('focus');btns[(ci-1+btns.length)%btns.length].classList.add('focus');e.preventDefault();return;}
-      if(k==='ArrowRight'||k==='ArrowDown'){btns[ci].classList.remove('focus');btns[(ci+1)%btns.length].classList.add('focus');e.preventDefault();return;}
-      if(k==='Enter'||k===' '){btns[ci].click();e.preventDefault();return;}
+      if(k==='ArrowLeft'||k==='ArrowUp'){updIdx=(updIdx-1+btns.length)%btns.length;syncUpdFocus();e.preventDefault();return;}
+      if(k==='ArrowRight'||k==='ArrowDown'){updIdx=(updIdx+1)%btns.length;syncUpdFocus();e.preventDefault();return;}
+      if(k==='Enter'){e.preventDefault();syncUpdFocus();btns[updIdx].click();return;}
+      if(k==='Back'){e.preventDefault();var m=$('#updMask');if(m)m.classList.remove('show');buildFocus();return;}
     }
     return;
   }
-  if(k==='Backspace'||k==='Escape'){
+  if(k==='Back'){
     if($('#player').classList.contains('show')){closePlayer();e.preventDefault();}
     return;
   }
-  if(inArr(NAV_KEYS,k)){
+  if(inArr(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter'],k)){
     e.preventDefault();
-    // 触摸设备一旦用方向键/确认键，立即进入遥控焦点模式
-    if(!remoteActive&&inArr(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'],k)){
-      remoteActive=true;buildFocus({fr:fr,fc:fc});
-    }
+    if(!remoteActive&&k!=='Enter'){remoteActive=true;buildFocus({fr:fr,fc:fc});}
   }
-  if(toolMode&&inArr(NAV_KEYS,k)){
-    if(forwardToFrame(e))return;
+  if(toolMode&&inArr(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter'],k)){
+    if(forwardToFrame(e,k))return;
+    // 跨域外链不可转发：回退到外层按钮焦点
+    if(!focusRows.length)buildFocus({fr:0,fc:0});
   }
   if(k==='ArrowLeft')move(0,-1);
   else if(k==='ArrowRight')move(0,1);
   else if(k==='ArrowUp')move(-1,0);
   else if(k==='ArrowDown')move(1,0);
-  else if(k==='Enter'||k===' '){var el=curEl();if(el)el.click();}
+  else if(k==='Enter'){var el=curEl();if(el)el.click();}
 }
 
 // ---------- 启动（不等 7MB 大数据，首屏立即渲染） ----------
@@ -451,11 +505,9 @@ function init(){
   var d0=new Date();
   $('#clock').textContent=(d0.getHours()<10?'0':'')+d0.getHours()+':'+(d0.getMinutes()<10?'0':'')+d0.getMinutes();
   renderTabs();renderCats();buildFocus();
-  // 点击版本号可手动检查更新（有新版弹窗提示下载）
   var badge=$('#verBadge');
   if(badge)badge.onclick=function(){if(window.TVUpdate)window.TVUpdate.check(true);};
   if(window.TVUpdate)window.TVUpdate.check(false);
-  // 首屏渲染完成后再异步加载 7MB 书库，避免白屏等待
   setTimeout(loadBigData,600);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);

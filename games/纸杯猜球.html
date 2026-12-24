@@ -293,309 +293,205 @@
         </div>
     </div>
 
-    <script>
-        // --- Audio Assets (Base64) ---
-        // Very short generated sine waves to avoid external dependencies
-        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        
-        function playTone(type) {
-            if (audioCtx.state === 'suspended') audioCtx.resume();
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            osc.connect(gain);
-            gain.connect(audioCtx.destination);
-
-            const now = audioCtx.currentTime;
-            
-            if (type === 'win') {
-                // High pitch ping
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(523.25, now); // C5
-                osc.frequency.exponentialRampToValueAtTime(1046.5, now + 0.1); // C6
-                gain.gain.setValueAtTime(0.3, now);
-                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
-                osc.start(now);
-                osc.stop(now + 0.3);
-            } else if (type === 'lose') {
-                // Low pitch buzz
-                osc.type = 'sawtooth';
-                osc.frequency.setValueAtTime(150, now);
-                osc.frequency.linearRampToValueAtTime(100, now + 0.2);
-                gain.gain.setValueAtTime(0.3, now);
-                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
-                osc.start(now);
-                osc.stop(now + 0.3);
-            } else if (type === 'move') {
-                // Soft woosh/tick
-                osc.type = 'triangle';
-                osc.frequency.setValueAtTime(200, now);
-                gain.gain.setValueAtTime(0.05, now);
-                gain.gain.linearRampToValueAtTime(0.0, now + 0.05);
-                osc.start(now);
-                osc.stop(now + 0.05);
-            }
-        }
-
-        // --- Game State ---
-        const state = {
-            totalRounds: 10,
-            currentRound: 1,
-            score: 0,
-            cupCount: 3,
-            ballPos: -1, // Logical index 0..N-1
-            isLocked: false,
-            cupOrder: [], // Tracks which DOM index is at which physical position
-        };
-
-        // --- DOM Elements ---
-        const screens = {
-            setup: document.getElementById('screen-setup'),
-            game: document.getElementById('screen-game'),
-            result: document.getElementById('screen-result')
-        };
-        const els = {
-            cupSelector: document.getElementById('cup-selector'),
-            stage: document.getElementById('game-stage'),
-            roundDisplay: document.getElementById('round-current'),
-            status: document.getElementById('status-msg'),
-            score: document.getElementById('final-score'),
-            modal: document.getElementById('help-modal')
-        };
-
-        // --- Event Listeners ---
-        els.cupSelector.querySelectorAll('button').forEach(btn => {
-            btn.addEventListener('click', () => {
-                els.cupSelector.querySelectorAll('button').forEach(b => b.classList.remove('selected'));
-                btn.classList.add('selected');
-                state.cupCount = parseInt(btn.dataset.val);
-            });
-        });
-
-        function toggleModal(show) {
-            if(show) els.modal.classList.add('open');
-            else els.modal.classList.remove('open');
-        }
-
-        function switchScreen(name) {
-            Object.values(screens).forEach(s => s.classList.remove('active'));
-            screens[name].classList.add('active');
-        }
-
-        // --- Game Logic ---
-
-        function startGame() {
-            state.score = 0;
-            state.currentRound = 1;
-            state.ballPos = Math.floor(Math.random() * state.cupCount);
-            switchScreen('game');
-            initStage();
-            // Allow layout to stabilize then start
-            setTimeout(playRound, 500);
-        }
-
-        function initStage() {
-            els.stage.innerHTML = '';
-            state.cupOrder = [];
-            
-            const stageWidth = els.stage.getBoundingClientRect().width;
-            // Calculate positions
-            // We use percentage for responsiveness. 
-            // Total width 100%. Cup width approx (100/count - gap).
-            const gap = 2; // percent
-            const cupW = (100 / state.cupCount); 
-            
-            for (let i = 0; i < state.cupCount; i++) {
-                const wrapper = document.createElement('div');
-                wrapper.className = 'cup-wrapper';
-                wrapper.id = `cup-${i}`;
-                wrapper.style.width = `${cupW * 0.8}%`; // slightly smaller than slot
-                wrapper.style.left = `${i * cupW + (cupW * 0.1)}%`; // center in slot
-                
-                // Inner HTML
-                wrapper.innerHTML = `
+    <script>const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playTone(type) {
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  const now = audioCtx.currentTime;
+  if (type === "win") {
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(523.25, now);
+    osc.frequency.exponentialRampToValueAtTime(1046.5, now + 0.1);
+    gain.gain.setValueAtTime(0.3, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+    osc.start(now);
+    osc.stop(now + 0.3);
+  } else if (type === "lose") {
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(150, now);
+    osc.frequency.linearRampToValueAtTime(100, now + 0.2);
+    gain.gain.setValueAtTime(0.3, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+    osc.start(now);
+    osc.stop(now + 0.3);
+  } else if (type === "move") {
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(200, now);
+    gain.gain.setValueAtTime(0.05, now);
+    gain.gain.linearRampToValueAtTime(0, now + 0.05);
+    osc.start(now);
+    osc.stop(now + 0.05);
+  }
+}
+const state = {
+  totalRounds: 10,
+  currentRound: 1,
+  score: 0,
+  cupCount: 3,
+  ballPos: -1,
+  // Logical index 0..N-1
+  isLocked: false,
+  cupOrder: []
+  // Tracks which DOM index is at which physical position
+};
+const screens = {
+  setup: document.getElementById("screen-setup"),
+  game: document.getElementById("screen-game"),
+  result: document.getElementById("screen-result")
+};
+const els = {
+  cupSelector: document.getElementById("cup-selector"),
+  stage: document.getElementById("game-stage"),
+  roundDisplay: document.getElementById("round-current"),
+  status: document.getElementById("status-msg"),
+  score: document.getElementById("final-score"),
+  modal: document.getElementById("help-modal")
+};
+els.cupSelector.querySelectorAll("button").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    els.cupSelector.querySelectorAll("button").forEach((b) => b.classList.remove("selected"));
+    btn.classList.add("selected");
+    state.cupCount = parseInt(btn.dataset.val);
+  });
+});
+function toggleModal(show) {
+  if (show) els.modal.classList.add("open");
+  else els.modal.classList.remove("open");
+}
+function switchScreen(name) {
+  Object.values(screens).forEach((s) => s.classList.remove("active"));
+  screens[name].classList.add("active");
+}
+function startGame() {
+  state.score = 0;
+  state.currentRound = 1;
+  state.ballPos = Math.floor(Math.random() * state.cupCount);
+  switchScreen("game");
+  initStage();
+  setTimeout(playRound, 500);
+}
+function initStage() {
+  els.stage.innerHTML = "";
+  state.cupOrder = [];
+  const stageWidth = els.stage.getBoundingClientRect().width;
+  const gap = 2;
+  const cupW = 100 / state.cupCount;
+  for (let i = 0; i < state.cupCount; i++) {
+    const wrapper = document.createElement("div");
+    wrapper.className = "cup-wrapper";
+    wrapper.id = `cup-${i}`;
+    wrapper.style.width = `${cupW * 0.8}%`;
+    wrapper.style.left = `${i * cupW + cupW * 0.1}%`;
+    wrapper.innerHTML = `
                     <div class="cup"></div>
                     <div class="ball"></div>
                     <div class="feedback"></div>
                 `;
-                
-                // Click Event
-                wrapper.onclick = () => handleGuess(i);
-
-                els.stage.appendChild(wrapper);
-                state.cupOrder.push(i); // Initially index i is at position i
-            }
-            updateBallVisual();
-        }
-
-        function updateBallVisual() {
-            // Remove ball from all cups
-            document.querySelectorAll('.cup-wrapper').forEach(el => el.classList.remove('has-ball'));
-            // Add to current logical position
-            // We need to find the DOM element that corresponds to the current ballPos
-            // Logic: state.ballPos is the tracking index of the object.
-            // But wait, the prompt says ball stays in "position". 
-            // Let's simplify: The ball is *attached* to a specific Cup DOM Element.
-            // The shuffle moves the Cup Elements.
-            
-            // Correction: The logical game tracks the ball. 
-            // In a physical shell game, the ball moves WITH the cup.
-            // So, `state.ballPos` should track WHICH CUP ID has the ball.
-            // When we shuffle, we just move the DOM elements visually.
-            
-            // Let's reset:
-            // state.ballPos = Index of the Cup ID (0..N) holding the ball.
-            const targetCup = document.getElementById(`cup-${state.ballPos}`);
-            if(targetCup) targetCup.classList.add('has-ball');
-        }
-
-        async function playRound() {
-            els.roundDisplay.innerText = state.currentRound;
-            els.status.innerText = "请观察...";
-            state.isLocked = true;
-
-            // 1. Reveal Ball
-            const cupWithBall = document.getElementById(`cup-${state.ballPos}`);
-            cupWithBall.classList.add('lifted');
-            
-            await wait(2000);
-            
-            cupWithBall.classList.remove('lifted');
-            await wait(500);
-
-            // 2. Shuffle
-            els.status.innerText = "交换中...";
-            await shuffleCups();
-
-            // 3. User Input
-            els.status.innerText = "哪个杯子里有球？";
-            state.isLocked = false;
-        }
-
-        async function shuffleCups() {
-            // Rounds 1-10.
-            // Swaps: Base 5 + Round.
-            // Speed: Start slow (600ms), end fast (200ms).
-            const swaps = 5 + state.currentRound;
-            const minDuration = 180;
-            const maxDuration = 550;
-            // Linear interpolation of speed
-            let duration = maxDuration - ((state.currentRound - 1) * (maxDuration - minDuration) / 9);
-            
-            for (let n = 0; n < swaps; n++) {
-                // Pick two random DISTINCT physical slots
-                let idx1 = Math.floor(Math.random() * state.cupCount);
-                let idx2;
-                do {
-                    idx2 = Math.floor(Math.random() * state.cupCount);
-                } while (idx1 === idx2);
-
-                // Perform swap animation
-                await swapCups(idx1, idx2, duration);
-                // Slight pause between swaps, getting shorter
-                // await wait(10); 
-            }
-        }
-
-        function swapCups(slotA, slotB, duration) {
-            return new Promise(resolve => {
-                // playTone('move'); // Optional subtle sound
-                
-                // Find DOM elements currently in these slots
-                // state.cupOrder[slotA] returns the Cup ID at slot A
-                const cupId1 = state.cupOrder[slotA];
-                const cupId2 = state.cupOrder[slotB];
-                
-                const el1 = document.getElementById(`cup-${cupId1}`);
-                const el2 = document.getElementById(`cup-${cupId2}`);
-
-                // Get current Left positions
-                const style1 = el1.style.left;
-                const style2 = el2.style.left;
-
-                // Animate
-                el1.style.transition = `left ${duration}ms ease-in-out`;
-                el2.style.transition = `left ${duration}ms ease-in-out`;
-
-                // Swap visual positions
-                el1.style.left = style2;
-                el2.style.left = style1;
-
-                // Swap z-index halfway to simulate passing (simple version: just z-index)
-                // To make it look 3D is complex, we just slide.
-
-                // Update logical order
-                state.cupOrder[slotA] = cupId2;
-                state.cupOrder[slotB] = cupId1;
-
-                setTimeout(() => {
-                    // Clean up transition for next move? No, kept dynamic.
-                    resolve();
-                }, duration);
-            });
-        }
-
-        async function handleGuess(clickedCupId) {
-            if (state.isLocked) return;
-            state.isLocked = true;
-
-            const clickedEl = document.getElementById(`cup-${clickedCupId}`);
-            
-            // Open the clicked cup
-            clickedEl.classList.add('lifted');
-
-            const isCorrect = (clickedCupId === state.ballPos);
-            const feedbackEl = clickedEl.querySelector('.feedback');
-
-            if (isCorrect) {
-                state.score++;
-                clickedEl.classList.add('correct');
-                feedbackEl.innerText = '✔';
-                els.status.innerText = "答对了！";
-                playTone('win');
-            } else {
-                clickedEl.classList.add('wrong');
-                feedbackEl.innerText = '✘';
-                els.status.innerText = "答错了！";
-                playTone('lose');
-                
-                // Reveal the actual location if wrong
-                await wait(500);
-                const actualEl = document.getElementById(`cup-${state.ballPos}`);
-                actualEl.classList.add('lifted');
-            }
-
-            await wait(1500);
-
-            // Reset styles
-            document.querySelectorAll('.cup-wrapper').forEach(el => {
-                el.classList.remove('lifted', 'correct', 'wrong');
-                el.querySelector('.feedback').innerText = '';
-            });
-
-            // Next round or End
-            if (state.currentRound < state.totalRounds) {
-                state.currentRound++;
-                // Note: Ball position stays in the cup it was in (state.ballPos doesn't change Cup ID)
-                // But that Cup ID might be in a new physical location now.
-                playRound();
-            } else {
-                endGame();
-            }
-        }
-
-        function endGame() {
-            switchScreen('result');
-            els.score.innerText = state.score;
-        }
-
-        function resetGame() {
-            switchScreen('setup');
-        }
-
-        function wait(ms) {
-            return new Promise(resolve => setTimeout(resolve, ms));
-        }
-
-    </script>
+    wrapper.onclick = () => handleGuess(i);
+    els.stage.appendChild(wrapper);
+    state.cupOrder.push(i);
+  }
+  updateBallVisual();
+}
+function updateBallVisual() {
+  document.querySelectorAll(".cup-wrapper").forEach((el) => el.classList.remove("has-ball"));
+  const targetCup = document.getElementById(`cup-${state.ballPos}`);
+  if (targetCup) targetCup.classList.add("has-ball");
+}
+async function playRound() {
+  els.roundDisplay.innerText = state.currentRound;
+  els.status.innerText = "\u8BF7\u89C2\u5BDF...";
+  state.isLocked = true;
+  const cupWithBall = document.getElementById(`cup-${state.ballPos}`);
+  cupWithBall.classList.add("lifted");
+  await wait(2e3);
+  cupWithBall.classList.remove("lifted");
+  await wait(500);
+  els.status.innerText = "\u4EA4\u6362\u4E2D...";
+  await shuffleCups();
+  els.status.innerText = "\u54EA\u4E2A\u676F\u5B50\u91CC\u6709\u7403\uFF1F";
+  state.isLocked = false;
+}
+async function shuffleCups() {
+  const swaps = 5 + state.currentRound;
+  const minDuration = 180;
+  const maxDuration = 550;
+  let duration = maxDuration - (state.currentRound - 1) * (maxDuration - minDuration) / 9;
+  for (let n = 0; n < swaps; n++) {
+    let idx1 = Math.floor(Math.random() * state.cupCount);
+    let idx2;
+    do {
+      idx2 = Math.floor(Math.random() * state.cupCount);
+    } while (idx1 === idx2);
+    await swapCups(idx1, idx2, duration);
+  }
+}
+function swapCups(slotA, slotB, duration) {
+  return new Promise((resolve) => {
+    const cupId1 = state.cupOrder[slotA];
+    const cupId2 = state.cupOrder[slotB];
+    const el1 = document.getElementById(`cup-${cupId1}`);
+    const el2 = document.getElementById(`cup-${cupId2}`);
+    const style1 = el1.style.left;
+    const style2 = el2.style.left;
+    el1.style.transition = `left ${duration}ms ease-in-out`;
+    el2.style.transition = `left ${duration}ms ease-in-out`;
+    el1.style.left = style2;
+    el2.style.left = style1;
+    state.cupOrder[slotA] = cupId2;
+    state.cupOrder[slotB] = cupId1;
+    setTimeout(() => {
+      resolve();
+    }, duration);
+  });
+}
+async function handleGuess(clickedCupId) {
+  if (state.isLocked) return;
+  state.isLocked = true;
+  const clickedEl = document.getElementById(`cup-${clickedCupId}`);
+  clickedEl.classList.add("lifted");
+  const isCorrect = clickedCupId === state.ballPos;
+  const feedbackEl = clickedEl.querySelector(".feedback");
+  if (isCorrect) {
+    state.score++;
+    clickedEl.classList.add("correct");
+    feedbackEl.innerText = "\u2714";
+    els.status.innerText = "\u7B54\u5BF9\u4E86\uFF01";
+    playTone("win");
+  } else {
+    clickedEl.classList.add("wrong");
+    feedbackEl.innerText = "\u2718";
+    els.status.innerText = "\u7B54\u9519\u4E86\uFF01";
+    playTone("lose");
+    await wait(500);
+    const actualEl = document.getElementById(`cup-${state.ballPos}`);
+    actualEl.classList.add("lifted");
+  }
+  await wait(1500);
+  document.querySelectorAll(".cup-wrapper").forEach((el) => {
+    el.classList.remove("lifted", "correct", "wrong");
+    el.querySelector(".feedback").innerText = "";
+  });
+  if (state.currentRound < state.totalRounds) {
+    state.currentRound++;
+    playRound();
+  } else {
+    endGame();
+  }
+}
+function endGame() {
+  switchScreen("result");
+  els.score.innerText = state.score;
+}
+function resetGame() {
+  switchScreen("setup");
+}
+function wait(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+</script>
 <script src="../tv-remote.js"></script></body>
 </html>

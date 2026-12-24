@@ -335,430 +335,368 @@
         </div>
     </div>
 
-    <script>
-        class Abacus {
-    constructor(canvasId, columns = 7) {
-        this.canvas = document.getElementById(canvasId);
-        this.ctx = this.canvas.getContext('2d');
-        this.colCount = columns;
-        this.dpr = window.devicePixelRatio || 1;
-        
-        this.config = {
-            margin: 15,
-            beamYRatio: 0.35, 
-            beadHeightRatio: 0.065, 
-            beadWidthRatio: 0.1,
-            upperBeads: 2, 
-            lowerBeads: 5 
-        };
-
-        this.state = Array(columns).fill().map(() => ({ upper: 0, lower: 0 }));
-        this.initCanvas();
-        this.bindEvents();
-        this.render();
+    <script>class Abacus {
+  constructor(canvasId, columns = 7) {
+    this.canvas = document.getElementById(canvasId);
+    this.ctx = this.canvas.getContext("2d");
+    this.colCount = columns;
+    this.dpr = window.devicePixelRatio || 1;
+    this.config = {
+      margin: 15,
+      beamYRatio: 0.35,
+      beadHeightRatio: 0.065,
+      beadWidthRatio: 0.1,
+      upperBeads: 2,
+      lowerBeads: 5
+    };
+    this.state = Array(columns).fill().map(() => ({ upper: 0, lower: 0 }));
+    this.initCanvas();
+    this.bindEvents();
+    this.render();
+  }
+  initCanvas() {
+    const width = Math.min(window.innerWidth - 20, 600);
+    const height = width * 0.65;
+    this.canvas.style.width = width + "px";
+    this.canvas.style.height = height + "px";
+    this.canvas.width = width * this.dpr;
+    this.canvas.height = height * this.dpr;
+    this.ctx.scale(this.dpr, this.dpr);
+    this.width = width;
+    this.height = height;
+    this.colWidth = (this.width - 2 * this.config.margin) / this.colCount;
+    this.beamY = this.height * this.config.beamYRatio;
+    this.beadHeight = this.height * this.config.beadHeightRatio;
+    this.beadWidth = this.colWidth * 0.85;
+  }
+  bindEvents() {
+    const handler = (e) => {
+      e.preventDefault();
+      const rect = this.canvas.getBoundingClientRect();
+      let clientX = e.clientX || e.touches[0].clientX;
+      let clientY = e.clientY || e.touches[0].clientY;
+      this.handleInput(clientX - rect.left, clientY - rect.top);
+    };
+    this.canvas.addEventListener("mousedown", handler);
+    this.canvas.addEventListener("touchstart", handler, { passive: false });
+  }
+  handleInput(x, y) {
+    if (x < this.config.margin || x > this.width - this.config.margin) return;
+    const colIndex = Math.floor((x - this.config.margin) / this.colWidth);
+    if (colIndex < 0 || colIndex >= this.colCount) return;
+    this.playSound();
+    if (y < this.beamY) {
+      const activeCount = this.state[colIndex].upper;
+      const beamTop = this.beamY;
+      const activeStackTop = beamTop - activeCount * this.beadHeight;
+      if (y > activeStackTop) {
+        if (this.state[colIndex].upper > 0) this.state[colIndex].upper--;
+      } else {
+        if (this.state[colIndex].upper < 2) this.state[colIndex].upper++;
+      }
+    } else {
+      const activeCount = this.state[colIndex].lower;
+      const beamBottom = this.beamY + 10;
+      const activeStackBottom = beamBottom + activeCount * this.beadHeight;
+      if (y < activeStackBottom) {
+        if (this.state[colIndex].lower > 0) this.state[colIndex].lower--;
+      } else {
+        if (this.state[colIndex].lower < 5) this.state[colIndex].lower++;
+      }
     }
-
-    initCanvas() {
-        const width = Math.min(window.innerWidth - 20, 600);
-        const height = width * 0.65; 
-        
-        this.canvas.style.width = width + 'px';
-        this.canvas.style.height = height + 'px';
-        this.canvas.width = width * this.dpr;
-        this.canvas.height = height * this.dpr;
-        this.ctx.scale(this.dpr, this.dpr);
-
-        this.width = width;
-        this.height = height;
-
-        this.colWidth = (this.width - 2 * this.config.margin) / this.colCount;
-        this.beamY = this.height * this.config.beamYRatio;
-        this.beadHeight = this.height * this.config.beadHeightRatio;
-        this.beadWidth = this.colWidth * 0.85;
+    this.render();
+    if (window.app) window.app.onAbacusChange();
+  }
+  playSound() {
+    try {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContext) return;
+      const ctx = new AudioContext();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.frequency.setValueAtTime(600, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(100, ctx.currentTime + 0.08);
+      gain.gain.setValueAtTime(0.05, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.08);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(0.1);
+    } catch (e) {
     }
-
-    bindEvents() {
-        const handler = (e) => {
-            e.preventDefault();
-            const rect = this.canvas.getBoundingClientRect();
-            let clientX = e.clientX || e.touches[0].clientX;
-            let clientY = e.clientY || e.touches[0].clientY;
-            this.handleInput(clientX - rect.left, clientY - rect.top);
-        };
-        this.canvas.addEventListener('mousedown', handler);
-        this.canvas.addEventListener('touchstart', handler, { passive: false });
+  }
+  reset() {
+    this.state = this.state.map(() => ({ upper: 0, lower: 0 }));
+    this.render();
+  }
+  setValue(num) {
+    this.reset();
+    const str = Math.abs(parseInt(num)).toString();
+    const startCol = this.colCount - str.length;
+    for (let i = 0; i < str.length; i++) {
+      const val = parseInt(str[i]);
+      const col = startCol + i;
+      if (col >= 0 && col < this.colCount) {
+        const u = Math.floor(val / 5);
+        const l = val % 5;
+        this.state[col].upper = u;
+        this.state[col].lower = l;
+      }
     }
-
-    handleInput(x, y) {
-        if (x < this.config.margin || x > this.width - this.config.margin) return;
-        const colIndex = Math.floor((x - this.config.margin) / this.colWidth);
-        if (colIndex < 0 || colIndex >= this.colCount) return;
-
-        this.playSound();
-
-        if (y < this.beamY) {
-            const activeCount = this.state[colIndex].upper;
-            const beamTop = this.beamY;
-            const activeStackTop = beamTop - (activeCount * this.beadHeight);
-            
-            if (y > activeStackTop) {
-                if (this.state[colIndex].upper > 0) this.state[colIndex].upper--;
-            } else {
-                if (this.state[colIndex].upper < 2) this.state[colIndex].upper++;
-            }
-        } else {
-            const activeCount = this.state[colIndex].lower;
-            const beamBottom = this.beamY + 10;
-            const activeStackBottom = beamBottom + (activeCount * this.beadHeight);
-            
-            if (y < activeStackBottom) {
-                if (this.state[colIndex].lower > 0) this.state[colIndex].lower--;
-            } else {
-                if (this.state[colIndex].lower < 5) this.state[colIndex].lower++;
-            }
-        }
-
-        this.render();
-        if (window.app) window.app.onAbacusChange();
+    this.render();
+  }
+  getTotalValue() {
+    let total = 0;
+    for (let i = 0; i < this.colCount; i++) {
+      const rodVal = this.state[i].upper * 5 + this.state[i].lower;
+      const power = this.colCount - 1 - i;
+      total += rodVal * Math.pow(10, power);
     }
-
-    playSound() {
-        try {
-            const AudioContext = window.AudioContext || window.webkitAudioContext;
-            if (!AudioContext) return;
-            const ctx = new AudioContext();
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.frequency.setValueAtTime(600, ctx.currentTime);
-            osc.frequency.exponentialRampToValueAtTime(100, ctx.currentTime + 0.08);
-            gain.gain.setValueAtTime(0.05, ctx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.08);
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start();
-            osc.stop(0.1);
-        } catch (e) {}
+    return total;
+  }
+  drawBead(x, y) {
+    const ctx = this.ctx;
+    const w = this.beadWidth;
+    const h = this.beadHeight;
+    ctx.beginPath();
+    ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2 - 1, 0, 0, 2 * Math.PI);
+    const grad = ctx.createRadialGradient(x + w * 0.3, y + h * 0.3, w * 0.1, x + w / 2, y + h / 2, w / 2);
+    grad.addColorStop(0, "#f3dba8");
+    grad.addColorStop(0.5, "#d48a38");
+    grad.addColorStop(1, "#8a5220");
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.strokeStyle = "#5c3a1e";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+  render() {
+    const ctx = this.ctx;
+    const w = this.width;
+    const h = this.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#5c3a1e";
+    ctx.fillRect(0, 0, w, this.config.margin);
+    ctx.fillRect(0, h - this.config.margin, w, this.config.margin);
+    ctx.fillRect(0, 0, this.config.margin, h);
+    ctx.fillRect(w - this.config.margin, 0, this.config.margin, h);
+    ctx.fillStyle = "#333";
+    ctx.fillRect(this.config.margin, this.beamY, w - 2 * this.config.margin, 10);
+    for (let i = 0; i < this.colCount; i++) {
+      const cx = this.config.margin + i * this.colWidth + this.colWidth / 2;
+      ctx.beginPath();
+      ctx.moveTo(cx, this.config.margin);
+      ctx.lineTo(cx, h - this.config.margin);
+      ctx.strokeStyle = "#5c3a1f";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      const beadX = cx - this.beadWidth / 2;
+      const activeUpper = this.state[i].upper;
+      const inactiveUpper = 2 - activeUpper;
+      for (let b = 0; b < activeUpper; b++) {
+        const y = this.beamY - (b + 1) * this.beadHeight - 2;
+        this.drawBead(beadX, y);
+      }
+      for (let b = 0; b < inactiveUpper; b++) {
+        const y = this.config.margin + 2 + b * this.beadHeight;
+        this.drawBead(beadX, y);
+      }
+      const activeLower = this.state[i].lower;
+      const inactiveLower = 5 - activeLower;
+      const beamBottom = this.beamY + 10;
+      for (let b = 0; b < activeLower; b++) {
+        const y = beamBottom + 2 + b * this.beadHeight;
+        this.drawBead(beadX, y);
+      }
+      for (let b = 0; b < inactiveLower; b++) {
+        const y = h - this.config.margin - (b + 1) * this.beadHeight - 2;
+        this.drawBead(beadX, y);
+      }
     }
-
-    reset() {
-        this.state = this.state.map(() => ({ upper: 0, lower: 0 }));
-        this.render();
-    }
-
-    setValue(num) {
-        this.reset();
-        const str = Math.abs(parseInt(num)).toString();
-        const startCol = this.colCount - str.length;
-        
-        for (let i = 0; i < str.length; i++) {
-            const val = parseInt(str[i]);
-            const col = startCol + i;
-            if (col >= 0 && col < this.colCount) {
-                const u = Math.floor(val / 5);
-                const l = val % 5;
-                this.state[col].upper = u;
-                this.state[col].lower = l;
-            }
-        }
-        this.render();
-    }
-
-    getTotalValue() {
-        let total = 0;
-        for (let i = 0; i < this.colCount; i++) {
-            const rodVal = (this.state[i].upper * 5) + this.state[i].lower;
-            const power = this.colCount - 1 - i;
-            total += rodVal * Math.pow(10, power);
-        }
-        return total;
-    }
-
-    drawBead(x, y) {
-        const ctx = this.ctx;
-        const w = this.beadWidth;
-        const h = this.beadHeight;
-        
-        ctx.beginPath();
-        ctx.ellipse(x + w/2, y + h/2, w/2, h/2 - 1, 0, 0, 2 * Math.PI);
-        
-        const grad = ctx.createRadialGradient(x + w*0.3, y + h*0.3, w*0.1, x + w/2, y + h/2, w/2);
-        grad.addColorStop(0, '#f3dba8'); 
-        grad.addColorStop(0.5, '#d48a38');
-        grad.addColorStop(1, '#8a5220');
-        
-        ctx.fillStyle = grad;
-        ctx.fill();
-        ctx.strokeStyle = '#5c3a1e';
-        ctx.lineWidth = 1;
-        ctx.stroke();
-    }
-
-    render() {
-        const ctx = this.ctx;
-        const w = this.width;
-        const h = this.height;
-
-        ctx.clearRect(0, 0, w, h);
-
-        ctx.fillStyle = '#5c3a1e';
-        ctx.fillRect(0, 0, w, this.config.margin);
-        ctx.fillRect(0, h - this.config.margin, w, this.config.margin);
-        ctx.fillRect(0, 0, this.config.margin, h);
-        ctx.fillRect(w - this.config.margin, 0, this.config.margin, h);
-
-        ctx.fillStyle = '#333';
-        ctx.fillRect(this.config.margin, this.beamY, w - 2*this.config.margin, 10);
-
-        for (let i = 0; i < this.colCount; i++) {
-            const cx = this.config.margin + (i * this.colWidth) + (this.colWidth / 2);
-            
-            ctx.beginPath();
-            ctx.moveTo(cx, this.config.margin);
-            ctx.lineTo(cx, h - this.config.margin);
-            ctx.strokeStyle = '#5c3a1f';
-            ctx.lineWidth = 3;
-            ctx.stroke();
-
-            const beadX = cx - (this.beadWidth / 2);
-            const activeUpper = this.state[i].upper;
-            const inactiveUpper = 2 - activeUpper;
-
-            for (let b = 0; b < activeUpper; b++) {
-                const y = this.beamY - ((b + 1) * this.beadHeight) - 2;
-                this.drawBead(beadX, y);
-            }
-            for (let b = 0; b < inactiveUpper; b++) {
-                const y = this.config.margin + 2 + (b * this.beadHeight);
-                this.drawBead(beadX, y);
-            }
-
-            const activeLower = this.state[i].lower;
-            const inactiveLower = 5 - activeLower;
-            const beamBottom = this.beamY + 10;
-
-            for (let b = 0; b < activeLower; b++) {
-                const y = beamBottom + 2 + (b * this.beadHeight);
-                this.drawBead(beadX, y);
-            }
-            for (let b = 0; b < inactiveLower; b++) {
-                const y = h - this.config.margin - ((b + 1) * this.beadHeight) - 2;
-                this.drawBead(beadX, y);
-            }
-        }
-    }
+  }
 }
-
 const app = {
-    abacus: null,
-    currentChallenge: null,
-    questions: [],
-    qIndex: 0,
-
-    init: function() {
-        this.abacus = new Abacus('abacusCanvas');
-        this.renderPlaceValues();
-        window.addEventListener('resize', () => {
-            this.abacus.initCanvas();
-            this.abacus.render();
-        });
-        this.updateDisplay();
-    },
-
-    renderPlaceValues: function() {
-        const div = document.getElementById('place-values');
-        div.innerHTML = '';
-        const places = ['百万', '十万', '万', '千', '百', '十', '个'];
-        for(let i=0; i<7; i++) {
-            const span = document.createElement('span');
-            span.innerText = places[i];
-            div.appendChild(span);
-        }
-    },
-
-    numberToChinese: function(num) {
-        if (num === 0) return "零";
-        const chnNumChar = ["零","一","二","三","四","五","六","七","八","九"];
-        const chnUnitSection = ["","万","亿","万亿"];
-        const chnUnitChar = ["","十","百","千"];
-        
-        let strIns = "", chnStr = "";
-        let unitPos = 0;
-        let zero = true;
-        
-        while(num > 0){
-            let section = num % 10000;
-            if(zero){
-                zero = false;
-                chnStr = this.sectionToChinese(section, chnNumChar, chnUnitChar) + (section === 0 ? "" : chnUnitSection[unitPos]) + chnStr;
-            }else{
-                chnStr = this.sectionToChinese(section, chnNumChar, chnUnitChar) + (section === 0 ? "" : chnUnitSection[unitPos]) + chnStr;
-            }
-            if(section < 1000 && section > 0 && num >= 10000){
-                chnStr = chnNumChar[0] + chnStr;
-            }
-            num = Math.floor(num / 10000);
-            unitPos++;
-        }
-        return chnStr;
-    },
-
-    sectionToChinese: function(section, chnNumChar, chnUnitChar) {
-        let strIns = "", chnStr = "";
-        let unitPos = 0;
-        let zero = true;
-        while(section > 0){
-            let v = section % 10;
-            if(v === 0){
-                if(!zero){
-                    zero = true;
-                    chnStr = chnNumChar[v] + chnStr;
-                }
-            }else{
-                zero = false;
-                strIns = chnNumChar[v];
-                strIns += chnUnitChar[unitPos];
-                chnStr = strIns + chnStr;
-            }
-            unitPos++;
-            section = Math.floor(section / 10);
-        }
-        return chnStr;
-    },
-
-    onAbacusChange: function() {
-        this.updateDisplay();
-    },
-
-    updateDisplay: function() {
-        const val = this.abacus.getTotalValue();
-        const chinese = this.numberToChinese(val);
-        
-        document.getElementById('display-writing').innerText = val;
-        document.getElementById('display-reading').innerText = chinese;
-    },
-
-    setMode: function(mode) {
-        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-        document.getElementById(`panel-${mode}`).classList.add('active');
-        
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-        document.querySelector(`.tab-btn[onclick="app.setMode('${mode}')"]`).classList.add('active');
-        
-        document.querySelectorAll('.label-overlay').forEach(el => el.classList.remove('active'));
-        document.getElementById('challenge-area').style.display = 'none';
-        
-        // --- 核心修改：控制读作/写作框的显示 ---
-        const rwDisplay = document.getElementById('read-write-display');
-        if (mode === 'tutorial') {
-            rwDisplay.style.display = 'flex'; // 演示模式显示
-        } else {
-            rwDisplay.style.display = 'none'; // 练习模式隐藏
-        }
-        
-        this.abacus.reset();
-        this.updateDisplay();
-    },
-
-    toggleStructureLabels: function() {
-        const els = document.querySelectorAll('.label-overlay');
-        const active = els[0].classList.contains('active');
-        els.forEach(e => active ? e.classList.remove('active') : e.classList.add('active'));
-    },
-
-    resetAbacus: function() {
-        this.abacus.reset();
-        this.updateDisplay();
-    },
-
-    runDemo: function() {
-        const val = document.getElementById('demo-input').value;
-        if(val === '') return;
-        this.abacus.setValue(parseInt(val));
-        this.updateDisplay();
-    },
-
-    startChallenge: function(type) {
-        this.currentChallenge = type;
-        this.qIndex = 0;
-        document.getElementById('challenge-area').style.display = 'block';
-        document.getElementById('feedback-msg').innerText = '';
-        
-        if (type === 'A') {
-            this.questions = [730, 574, 604, 215, 890];
-            document.getElementById('challenge-desc').innerText = "挑战A：请看算盘，写出数字";
-            document.getElementById('input-area-a').style.display = 'block';
-            document.getElementById('input-area-b').style.display = 'none';
-            this.loadQuestionA();
-        } else {
-            this.questions = [351, 206, 740, 173, 580];
-            document.getElementById('challenge-desc').innerText = "挑战B：请在算盘上拨出以下数字";
-            document.getElementById('input-area-a').style.display = 'none';
-            document.getElementById('input-area-b').style.display = 'block';
-            this.loadQuestionB();
-        }
-    },
-
-    loadQuestionA: function() {
-        const val = this.questions[this.qIndex];
-        this.abacus.setValue(val);
-        document.getElementById('answer-input').value = '';
-        document.getElementById('feedback-msg').innerText = '';
-    },
-
-    checkAnswerA: function() {
-        const userVal = parseInt(document.getElementById('answer-input').value);
-        const correctVal = this.questions[this.qIndex];
-        const fb = document.getElementById('feedback-msg');
-        
-        // 在反馈中显示正确答案的中文读法（作为教育强化）
-        const chinese = this.numberToChinese(correctVal);
-
-        if (userVal === correctVal) {
-            fb.innerText = `正确！写作：${correctVal}，读作：${chinese}`;
-            fb.className = "feedback correct";
-        } else {
-            fb.innerText = `不对哦。应该是：${correctVal} (${chinese})`;
-            fb.className = "feedback wrong";
-        }
-    },
-
-    loadQuestionB: function() {
-        const val = this.questions[this.qIndex];
-        document.getElementById('target-number').innerText = val;
-        this.abacus.reset();
-        // 练习B时，虽然重置了算盘，但读写框已隐藏，所以不会泄露答案
-        this.updateDisplay(); 
-        document.getElementById('feedback-msg').innerText = '';
-    },
-
-    checkAnswerB: function() {
-        const target = this.questions[this.qIndex];
-        const current = this.abacus.getTotalValue();
-        const fb = document.getElementById('feedback-msg');
-        
-        if (current === target) {
-            fb.innerText = "恭喜你！拨对了！";
-            fb.className = "feedback correct";
-        } else {
-            fb.innerText = `还不对，现在是 ${current}，请继续尝试。`;
-            fb.className = "feedback wrong";
-        }
-    },
-
-    nextQuestion: function() {
-        this.qIndex++;
-        if (this.qIndex >= this.questions.length) {
-            alert("挑战完成！");
-            this.setMode('tutorial');
-            return;
-        }
-        if (this.currentChallenge === 'A') this.loadQuestionA();
-        else this.loadQuestionB();
+  abacus: null,
+  currentChallenge: null,
+  questions: [],
+  qIndex: 0,
+  init: function() {
+    this.abacus = new Abacus("abacusCanvas");
+    this.renderPlaceValues();
+    window.addEventListener("resize", () => {
+      this.abacus.initCanvas();
+      this.abacus.render();
+    });
+    this.updateDisplay();
+  },
+  renderPlaceValues: function() {
+    const div = document.getElementById("place-values");
+    div.innerHTML = "";
+    const places = ["\u767E\u4E07", "\u5341\u4E07", "\u4E07", "\u5343", "\u767E", "\u5341", "\u4E2A"];
+    for (let i = 0; i < 7; i++) {
+      const span = document.createElement("span");
+      span.innerText = places[i];
+      div.appendChild(span);
     }
+  },
+  numberToChinese: function(num) {
+    if (num === 0) return "\u96F6";
+    const chnNumChar = ["\u96F6", "\u4E00", "\u4E8C", "\u4E09", "\u56DB", "\u4E94", "\u516D", "\u4E03", "\u516B", "\u4E5D"];
+    const chnUnitSection = ["", "\u4E07", "\u4EBF", "\u4E07\u4EBF"];
+    const chnUnitChar = ["", "\u5341", "\u767E", "\u5343"];
+    let strIns = "", chnStr = "";
+    let unitPos = 0;
+    let zero = true;
+    while (num > 0) {
+      let section = num % 1e4;
+      if (zero) {
+        zero = false;
+        chnStr = this.sectionToChinese(section, chnNumChar, chnUnitChar) + (section === 0 ? "" : chnUnitSection[unitPos]) + chnStr;
+      } else {
+        chnStr = this.sectionToChinese(section, chnNumChar, chnUnitChar) + (section === 0 ? "" : chnUnitSection[unitPos]) + chnStr;
+      }
+      if (section < 1e3 && section > 0 && num >= 1e4) {
+        chnStr = chnNumChar[0] + chnStr;
+      }
+      num = Math.floor(num / 1e4);
+      unitPos++;
+    }
+    return chnStr;
+  },
+  sectionToChinese: function(section, chnNumChar, chnUnitChar) {
+    let strIns = "", chnStr = "";
+    let unitPos = 0;
+    let zero = true;
+    while (section > 0) {
+      let v = section % 10;
+      if (v === 0) {
+        if (!zero) {
+          zero = true;
+          chnStr = chnNumChar[v] + chnStr;
+        }
+      } else {
+        zero = false;
+        strIns = chnNumChar[v];
+        strIns += chnUnitChar[unitPos];
+        chnStr = strIns + chnStr;
+      }
+      unitPos++;
+      section = Math.floor(section / 10);
+    }
+    return chnStr;
+  },
+  onAbacusChange: function() {
+    this.updateDisplay();
+  },
+  updateDisplay: function() {
+    const val = this.abacus.getTotalValue();
+    const chinese = this.numberToChinese(val);
+    document.getElementById("display-writing").innerText = val;
+    document.getElementById("display-reading").innerText = chinese;
+  },
+  setMode: function(mode) {
+    document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+    document.getElementById(`panel-${mode}`).classList.add("active");
+    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+    document.querySelector(`.tab-btn[onclick="app.setMode('${mode}')"]`).classList.add("active");
+    document.querySelectorAll(".label-overlay").forEach((el) => el.classList.remove("active"));
+    document.getElementById("challenge-area").style.display = "none";
+    const rwDisplay = document.getElementById("read-write-display");
+    if (mode === "tutorial") {
+      rwDisplay.style.display = "flex";
+    } else {
+      rwDisplay.style.display = "none";
+    }
+    this.abacus.reset();
+    this.updateDisplay();
+  },
+  toggleStructureLabels: function() {
+    const els = document.querySelectorAll(".label-overlay");
+    const active = els[0].classList.contains("active");
+    els.forEach((e) => active ? e.classList.remove("active") : e.classList.add("active"));
+  },
+  resetAbacus: function() {
+    this.abacus.reset();
+    this.updateDisplay();
+  },
+  runDemo: function() {
+    const val = document.getElementById("demo-input").value;
+    if (val === "") return;
+    this.abacus.setValue(parseInt(val));
+    this.updateDisplay();
+  },
+  startChallenge: function(type) {
+    this.currentChallenge = type;
+    this.qIndex = 0;
+    document.getElementById("challenge-area").style.display = "block";
+    document.getElementById("feedback-msg").innerText = "";
+    if (type === "A") {
+      this.questions = [730, 574, 604, 215, 890];
+      document.getElementById("challenge-desc").innerText = "\u6311\u6218A\uFF1A\u8BF7\u770B\u7B97\u76D8\uFF0C\u5199\u51FA\u6570\u5B57";
+      document.getElementById("input-area-a").style.display = "block";
+      document.getElementById("input-area-b").style.display = "none";
+      this.loadQuestionA();
+    } else {
+      this.questions = [351, 206, 740, 173, 580];
+      document.getElementById("challenge-desc").innerText = "\u6311\u6218B\uFF1A\u8BF7\u5728\u7B97\u76D8\u4E0A\u62E8\u51FA\u4EE5\u4E0B\u6570\u5B57";
+      document.getElementById("input-area-a").style.display = "none";
+      document.getElementById("input-area-b").style.display = "block";
+      this.loadQuestionB();
+    }
+  },
+  loadQuestionA: function() {
+    const val = this.questions[this.qIndex];
+    this.abacus.setValue(val);
+    document.getElementById("answer-input").value = "";
+    document.getElementById("feedback-msg").innerText = "";
+  },
+  checkAnswerA: function() {
+    const userVal = parseInt(document.getElementById("answer-input").value);
+    const correctVal = this.questions[this.qIndex];
+    const fb = document.getElementById("feedback-msg");
+    const chinese = this.numberToChinese(correctVal);
+    if (userVal === correctVal) {
+      fb.innerText = `\u6B63\u786E\uFF01\u5199\u4F5C\uFF1A${correctVal}\uFF0C\u8BFB\u4F5C\uFF1A${chinese}`;
+      fb.className = "feedback correct";
+    } else {
+      fb.innerText = `\u4E0D\u5BF9\u54E6\u3002\u5E94\u8BE5\u662F\uFF1A${correctVal} (${chinese})`;
+      fb.className = "feedback wrong";
+    }
+  },
+  loadQuestionB: function() {
+    const val = this.questions[this.qIndex];
+    document.getElementById("target-number").innerText = val;
+    this.abacus.reset();
+    this.updateDisplay();
+    document.getElementById("feedback-msg").innerText = "";
+  },
+  checkAnswerB: function() {
+    const target = this.questions[this.qIndex];
+    const current = this.abacus.getTotalValue();
+    const fb = document.getElementById("feedback-msg");
+    if (current === target) {
+      fb.innerText = "\u606D\u559C\u4F60\uFF01\u62E8\u5BF9\u4E86\uFF01";
+      fb.className = "feedback correct";
+    } else {
+      fb.innerText = `\u8FD8\u4E0D\u5BF9\uFF0C\u73B0\u5728\u662F ${current}\uFF0C\u8BF7\u7EE7\u7EED\u5C1D\u8BD5\u3002`;
+      fb.className = "feedback wrong";
+    }
+  },
+  nextQuestion: function() {
+    this.qIndex++;
+    if (this.qIndex >= this.questions.length) {
+      alert("\u6311\u6218\u5B8C\u6210\uFF01");
+      this.setMode("tutorial");
+      return;
+    }
+    if (this.currentChallenge === "A") this.loadQuestionA();
+    else this.loadQuestionB();
+  }
 };
-
-window.onload = function() { app.init(); };
-    </script>
+window.onload = function() {
+  app.init();
+};
+</script>
 <script src="../tv-remote.js"></script></body>
 
 </html>

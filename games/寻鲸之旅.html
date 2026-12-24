@@ -2295,471 +2295,408 @@ body {
 }
   </script>
 
-  <script>
-    function createState(levels) {
-      return {
-        levels,
-        levelIndex: 0,
-        level: null,
-        grid: [],
-        regionMap: [],
-        remainingErrors: 0,
-        startedAt: Date.now(),
-        isWon: false,
-        moves: 0,
-        lastSubmitOk: false
-      };
+  <script>function createState(levels) {
+  return {
+    levels,
+    levelIndex: 0,
+    level: null,
+    grid: [],
+    regionMap: [],
+    remainingErrors: 0,
+    startedAt: Date.now(),
+    isWon: false,
+    moves: 0,
+    lastSubmitOk: false
+  };
+}
+function initLevel(state2, index = 0) {
+  state2.levelIndex = (index + state2.levels.length) % state2.levels.length;
+  state2.level = state2.levels[state2.levelIndex];
+  state2.grid = Array.from(
+    { length: state2.level.gridSize },
+    () => Array.from({ length: state2.level.gridSize }, () => ({ content: "empty" }))
+  );
+  state2.regionMap = buildRegionMap(state2.level);
+  state2.remainingErrors = state2.level.allowedErrors;
+  state2.startedAt = Date.now();
+  state2.isWon = false;
+  state2.moves = 0;
+}
+function nextLevel(state2) {
+  initLevel(state2, state2.levelIndex + 1);
+}
+function resetLevel(state2) {
+  initLevel(state2, state2.levelIndex);
+}
+function toggleMark(state2, row, col) {
+  const cell = state2.grid[row][col];
+  if (cell.content === "whale") return false;
+  cell.content = cell.content === "mark" ? "empty" : "mark";
+  state2.moves += 1;
+  return true;
+}
+function placeWhale(state2, row, col) {
+  const cell = state2.grid[row][col];
+  if (cell.content !== "whale") {
+    cell.content = "whale";
+    state2.moves += 1;
+  }
+}
+function markWrong(state2, row, col) {
+  state2.grid[row][col].content = "mark";
+  state2.remainingErrors = Math.max(0, state2.remainingErrors - 1);
+  state2.moves += 1;
+}
+function buildRegionMap(level) {
+  const map = Array.from({ length: level.gridSize }, () => Array(level.gridSize).fill(null));
+  for (const region of level.regions) {
+    for (const [r, c] of region.cells) {
+      map[r][c] = region.id;
     }
-
-    function initLevel(state, index = 0) {
-      state.levelIndex = (index + state.levels.length) % state.levels.length;
-      state.level = state.levels[state.levelIndex];
-      state.grid = Array.from({ length: state.level.gridSize }, () =>
-        Array.from({ length: state.level.gridSize }, () => ({ content: "empty" }))
-      );
-      state.regionMap = buildRegionMap(state.level);
-      state.remainingErrors = state.level.allowedErrors;
-      state.startedAt = Date.now();
-      state.isWon = false;
-      state.moves = 0;
+  }
+  return map;
+}
+function evaluateSubmit(state2, row, col) {
+  const level = state2.level;
+  if (state2.grid[row][col].content === "whale") {
+    return { ok: true, reason: null, noChange: true };
+  }
+  if (!isInSolution(level.solution, row, col)) {
+    return { ok: false, reason: "wrong-solution" };
+  }
+  if (hasRowWhale(state2, row)) return { ok: false, reason: "row" };
+  if (hasColWhale(state2, col)) return { ok: false, reason: "col" };
+  if (hasAdjacentWhale(state2, row, col)) return { ok: false, reason: "adjacent" };
+  if (hasRegionWhale(state2, row, col)) return { ok: false, reason: "region" };
+  return { ok: true, reason: null };
+}
+function isWin(state2) {
+  const level = state2.level;
+  const whales = getAllWhales(state2);
+  if (whales.length !== level.gridSize) return false;
+  for (const [r, c] of level.solution) {
+    if (state2.grid[r][c].content !== "whale") return false;
+  }
+  return true;
+}
+function countLeftWhales(state2) {
+  const placed = getAllWhales(state2).length;
+  return Math.max(0, state2.level.gridSize - placed);
+}
+function getAllWhales(state2) {
+  const out = [];
+  for (let r = 0; r < state2.level.gridSize; r++) {
+    for (let c = 0; c < state2.level.gridSize; c++) {
+      if (state2.grid[r][c].content === "whale") out.push([r, c]);
     }
-
-    function nextLevel(state) {
-      initLevel(state, state.levelIndex + 1);
+  }
+  return out;
+}
+function isInSolution(solution, row, col) {
+  return solution.some(([r, c]) => r === row && c === col);
+}
+function hasRowWhale(state2, row) {
+  for (let c = 0; c < state2.level.gridSize; c++) {
+    if (state2.grid[row][c].content === "whale") return true;
+  }
+  return false;
+}
+function hasColWhale(state2, col) {
+  for (let r = 0; r < state2.level.gridSize; r++) {
+    if (state2.grid[r][col].content === "whale") return true;
+  }
+  return false;
+}
+function hasAdjacentWhale(state2, row, col) {
+  for (let dr = -1; dr <= 1; dr++) {
+    for (let dc = -1; dc <= 1; dc++) {
+      if (dr === 0 && dc === 0) continue;
+      const nr = row + dr;
+      const nc = col + dc;
+      if (nr < 0 || nc < 0 || nr >= state2.level.gridSize || nc >= state2.level.gridSize) continue;
+      if (state2.grid[nr][nc].content === "whale") return true;
     }
-
-    function resetLevel(state) {
-      initLevel(state, state.levelIndex);
+  }
+  return false;
+}
+function hasRegionWhale(state2, row, col) {
+  const rid = state2.regionMap[row][col];
+  for (let r = 0; r < state2.level.gridSize; r++) {
+    for (let c = 0; c < state2.level.gridSize; c++) {
+      if (r === row && c === col) continue;
+      if (state2.regionMap[r][c] === rid && state2.grid[r][c].content === "whale") return true;
     }
-
-    function toggleMark(state, row, col) {
-      const cell = state.grid[row][col];
-      if (cell.content === "whale") return false;
-      cell.content = cell.content === "mark" ? "empty" : "mark";
-      state.moves += 1;
-      return true;
-    }
-
-    function placeWhale(state, row, col) {
-      const cell = state.grid[row][col];
-      if (cell.content !== "whale") {
-        cell.content = "whale";
-        state.moves += 1;
-      }
-    }
-
-    function markWrong(state, row, col) {
-      state.grid[row][col].content = "mark";
-      state.remainingErrors = Math.max(0, state.remainingErrors - 1);
-      state.moves += 1;
-    }
-
-    function buildRegionMap(level) {
-      const map = Array.from({ length: level.gridSize }, () => Array(level.gridSize).fill(null));
-      for (const region of level.regions) {
-        for (const [r, c] of region.cells) {
-          map[r][c] = region.id;
-        }
-      }
-      return map;
-    }
-
-    function evaluateSubmit(state, row, col) {
-      const level = state.level;
-      if (state.grid[row][col].content === "whale") {
-        return { ok: true, reason: null, noChange: true };
-      }
-
-      if (!isInSolution(level.solution, row, col)) {
-        return { ok: false, reason: "wrong-solution" };
-      }
-
-      if (hasRowWhale(state, row)) return { ok: false, reason: "row" };
-      if (hasColWhale(state, col)) return { ok: false, reason: "col" };
-      if (hasAdjacentWhale(state, row, col)) return { ok: false, reason: "adjacent" };
-      if (hasRegionWhale(state, row, col)) return { ok: false, reason: "region" };
-
-      return { ok: true, reason: null };
-    }
-
-    function isWin(state) {
-      const level = state.level;
-      const whales = getAllWhales(state);
-      if (whales.length !== level.gridSize) return false;
-      for (const [r, c] of level.solution) {
-        if (state.grid[r][c].content !== "whale") return false;
-      }
-      return true;
-    }
-
-    function countLeftWhales(state) {
-      const placed = getAllWhales(state).length;
-      return Math.max(0, state.level.gridSize - placed);
-    }
-
-    function getAllWhales(state) {
-      const out = [];
-      for (let r = 0; r < state.level.gridSize; r++) {
-        for (let c = 0; c < state.level.gridSize; c++) {
-          if (state.grid[r][c].content === "whale") out.push([r, c]);
-        }
-      }
-      return out;
-    }
-
-    function isInSolution(solution, row, col) {
-      return solution.some(([r, c]) => r === row && c === col);
-    }
-
-    function hasRowWhale(state, row) {
-      for (let c = 0; c < state.level.gridSize; c++) {
-        if (state.grid[row][c].content === "whale") return true;
-      }
-      return false;
-    }
-
-    function hasColWhale(state, col) {
-      for (let r = 0; r < state.level.gridSize; r++) {
-        if (state.grid[r][col].content === "whale") return true;
-      }
-      return false;
-    }
-
-    function hasAdjacentWhale(state, row, col) {
-      for (let dr = -1; dr <= 1; dr++) {
-        for (let dc = -1; dc <= 1; dc++) {
-          if (dr === 0 && dc === 0) continue;
-          const nr = row + dr;
-          const nc = col + dc;
-          if (nr < 0 || nc < 0 || nr >= state.level.gridSize || nc >= state.level.gridSize) continue;
-          if (state.grid[nr][nc].content === "whale") return true;
-        }
-      }
-      return false;
-    }
-
-    function hasRegionWhale(state, row, col) {
-      const rid = state.regionMap[row][col];
-      for (let r = 0; r < state.level.gridSize; r++) {
-        for (let c = 0; c < state.level.gridSize; c++) {
-          if (r === row && c === col) continue;
-          if (state.regionMap[r][c] === rid && state.grid[r][c].content === "whale") return true;
-        }
-      }
-      return false;
-    }
-
-    function createRenderer(canvas) {
-      const ctx = canvas.getContext("2d");
-      const metrics = { size: 0, cell: 0, offsetX: 0, offsetY: 0 };
-
-      function resize(gridSize) {
-        const width = canvas.parentElement.clientWidth - 4;
-        const drawSize = Math.max(300, Math.min(width, 480));
-        canvas.width = drawSize;
-        canvas.height = drawSize;
-        metrics.size = drawSize;
-        metrics.cell = (drawSize - 12) / gridSize;
-        metrics.offsetX = 6;
-        metrics.offsetY = 6;
-      }
-
-      function draw(state) {
-        const { level, grid } = state;
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-        for (const region of level.regions) {
-          for (const [r, c] of region.cells) {
-            const x = metrics.offsetX + c * metrics.cell;
-            const y = metrics.offsetY + r * metrics.cell;
-            ctx.fillStyle = region.color;
-            roundRect(ctx, x + 1, y + 1, metrics.cell - 2, metrics.cell - 2, 10);
-            ctx.fill();
-
-            ctx.strokeStyle = "rgba(255,255,255,.6)";
-            ctx.lineWidth = 1;
-            ctx.stroke();
-
-            const cell = grid[r][c];
-            if (cell.content === "mark") {
-              drawMark(x, y);
-            } else if (cell.content === "whale") {
-              drawWhale(x, y);
-            }
-          }
-        }
-      }
-
-      function toCell(clientX, clientY) {
-        const rect = canvas.getBoundingClientRect();
-        const x = clientX - rect.left;
-        const y = clientY - rect.top;
-        const col = Math.floor((x - metrics.offsetX) / metrics.cell);
-        const row = Math.floor((y - metrics.offsetY) / metrics.cell);
-        return { row, col };
-      }
-
-      function isInside(row, col, gridSize) {
-        return row >= 0 && col >= 0 && row < gridSize && col < gridSize;
-      }
-
-      function drawMark(x, y) {
-        const p = metrics.cell * 0.24;
-        ctx.strokeStyle = "#f45f7a";
-        ctx.lineWidth = 4;
-        ctx.beginPath();
-        ctx.moveTo(x + p, y + p);
-        ctx.lineTo(x + metrics.cell - p, y + metrics.cell - p);
-        ctx.moveTo(x + metrics.cell - p, y + p);
-        ctx.lineTo(x + p, y + metrics.cell - p);
+  }
+  return false;
+}
+function createRenderer(canvas) {
+  const ctx = canvas.getContext("2d");
+  const metrics = { size: 0, cell: 0, offsetX: 0, offsetY: 0 };
+  function resize(gridSize) {
+    const width = canvas.parentElement.clientWidth - 4;
+    const drawSize = Math.max(300, Math.min(width, 480));
+    canvas.width = drawSize;
+    canvas.height = drawSize;
+    metrics.size = drawSize;
+    metrics.cell = (drawSize - 12) / gridSize;
+    metrics.offsetX = 6;
+    metrics.offsetY = 6;
+  }
+  function draw(state2) {
+    const { level, grid } = state2;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (const region of level.regions) {
+      for (const [r, c] of region.cells) {
+        const x = metrics.offsetX + c * metrics.cell;
+        const y = metrics.offsetY + r * metrics.cell;
+        ctx.fillStyle = region.color;
+        roundRect(ctx, x + 1, y + 1, metrics.cell - 2, metrics.cell - 2, 10);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,.6)";
+        ctx.lineWidth = 1;
         ctx.stroke();
-      }
-
-      function drawWhale(x, y) {
-        ctx.font = `${metrics.cell * 0.6}px Arial`;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText("🐋", x + metrics.cell / 2, y + metrics.cell / 2 + 1);
-      }
-
-      return { resize, draw, toCell, isInside };
-    }
-
-    function roundRect(ctx, x, y, width, height, radius) {
-      const r = Math.min(radius, width / 2, height / 2);
-      ctx.beginPath();
-      ctx.moveTo(x + r, y);
-      ctx.arcTo(x + width, y, x + width, y + height, r);
-      ctx.arcTo(x + width, y + height, x, y + height, r);
-      ctx.arcTo(x, y + height, x, y, r);
-      ctx.arcTo(x, y, x + width, y, r);
-      ctx.closePath();
-    }
-
-    function createFeedback({ boardShell, toast }) {
-      let audioCtx = null;
-
-      function ensureAudio() {
-        if (!audioCtx) {
-          const Ctx = window.AudioContext || window.webkitAudioContext;
-          if (Ctx) audioCtx = new Ctx();
+        const cell = grid[r][c];
+        if (cell.content === "mark") {
+          drawMark(x, y);
+        } else if (cell.content === "whale") {
+          drawWhale(x, y);
         }
       }
-
-      function playPop() {
-        ensureAudio();
-        if (!audioCtx) return;
-        beep(620, 0.09, "sine", 0.15);
-      }
-
-      function playError() {
-        ensureAudio();
-        if (!audioCtx) return;
-        beep(180, 0.18, "triangle", 0.18);
-      }
-
-      function playSuccess() {
-        ensureAudio();
-        if (!audioCtx) return;
-        beep(520, 0.12, "sine", 0.15);
-        setTimeout(() => beep(680, 0.12, "sine", 0.14), 80);
-      }
-
-      function haptic() {
-        if (navigator.vibrate) navigator.vibrate(45);
-      }
-
-      function shakeBoard() {
-        boardShell.classList.remove("shake");
-        void boardShell.offsetWidth;
-        boardShell.classList.add("shake");
-      }
-
-      function showToast(text) {
-        toast.textContent = text;
-        toast.classList.add("show");
-        clearTimeout(showToast._timer);
-        showToast._timer = setTimeout(() => toast.classList.remove("show"), 900);
-      }
-
-      function beep(freq, duration, type, gainValue) {
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = type;
-        osc.frequency.value = freq;
-        gain.gain.value = gainValue;
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
-        osc.stop(audioCtx.currentTime + duration);
-      }
-
-      return { playPop, playError, playSuccess, haptic, shakeBoard, showToast };
     }
-
-    const els = {
-      levelText: document.getElementById("levelText"),
-      leftWhale: document.getElementById("leftWhale"),
-      errorText: document.getElementById("errorText"),
-      timeText: document.getElementById("timeText"),
-      resetBtn: document.getElementById("resetBtn"),
-      hintBtn: document.getElementById("hintBtn"),
-      boardShell: document.getElementById("boardShell"),
-      canvas: document.getElementById("boardCanvas"),
-      toast: document.getElementById("toast"),
-      winModal: document.getElementById("winModal"),
-      winText: document.getElementById("winText"),
-      winNextBtn: document.getElementById("winNextBtn")
-    };
-
-    const renderer = createRenderer(els.canvas);
-    const feedback = createFeedback({ boardShell: els.boardShell, toast: els.toast });
-    let state = null;
-    let clickTimer = null;
-    let lastTapCell = null;
-    let lastTapAt = 0;
-    const DOUBLE_TAP_MS = 260;
-
-    bootstrap();
-
-    async function bootstrap() {
-      const levels = await loadLevels();
-      state = createState(levels);
-      initLevel(state, 0);
-      bindEvents();
-      renderAll();
-      startClock();
+  }
+  function toCell(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    const col = Math.floor((x - metrics.offsetX) / metrics.cell);
+    const row = Math.floor((y - metrics.offsetY) / metrics.cell);
+    return { row, col };
+  }
+  function isInside(row, col, gridSize) {
+    return row >= 0 && col >= 0 && row < gridSize && col < gridSize;
+  }
+  function drawMark(x, y) {
+    const p = metrics.cell * 0.24;
+    ctx.strokeStyle = "#f45f7a";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(x + p, y + p);
+    ctx.lineTo(x + metrics.cell - p, y + metrics.cell - p);
+    ctx.moveTo(x + metrics.cell - p, y + p);
+    ctx.lineTo(x + p, y + metrics.cell - p);
+    ctx.stroke();
+  }
+  function drawWhale(x, y) {
+    ctx.font = `${metrics.cell * 0.6}px Arial`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("\u{1F40B}", x + metrics.cell / 2, y + metrics.cell / 2 + 1);
+  }
+  return { resize, draw, toCell, isInside };
+}
+function roundRect(ctx, x, y, width, height, radius) {
+  const r = Math.min(radius, width / 2, height / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + width, y, x + width, y + height, r);
+  ctx.arcTo(x + width, y + height, x, y + height, r);
+  ctx.arcTo(x, y + height, x, y, r);
+  ctx.arcTo(x, y, x + width, y, r);
+  ctx.closePath();
+}
+function createFeedback({ boardShell, toast }) {
+  let audioCtx = null;
+  function ensureAudio() {
+    if (!audioCtx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) audioCtx = new Ctx();
     }
-
-    async function loadLevels() {
-      const raw = document.getElementById("levelsData")?.textContent || "{}";
-      const data = JSON.parse(raw);
-      return data.levels || [];
+  }
+  function playPop() {
+    ensureAudio();
+    if (!audioCtx) return;
+    beep(620, 0.09, "sine", 0.15);
+  }
+  function playError() {
+    ensureAudio();
+    if (!audioCtx) return;
+    beep(180, 0.18, "triangle", 0.18);
+  }
+  function playSuccess() {
+    ensureAudio();
+    if (!audioCtx) return;
+    beep(520, 0.12, "sine", 0.15);
+    setTimeout(() => beep(680, 0.12, "sine", 0.14), 80);
+  }
+  function haptic() {
+    if (navigator.vibrate) navigator.vibrate(45);
+  }
+  function shakeBoard() {
+    boardShell.classList.remove("shake");
+    void boardShell.offsetWidth;
+    boardShell.classList.add("shake");
+  }
+  function showToast(text) {
+    toast.textContent = text;
+    toast.classList.add("show");
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(() => toast.classList.remove("show"), 900);
+  }
+  function beep(freq, duration, type, gainValue) {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    gain.gain.value = gainValue;
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    gain.gain.exponentialRampToValueAtTime(1e-4, audioCtx.currentTime + duration);
+    osc.stop(audioCtx.currentTime + duration);
+  }
+  return { playPop, playError, playSuccess, haptic, shakeBoard, showToast };
+}
+const els = {
+  levelText: document.getElementById("levelText"),
+  leftWhale: document.getElementById("leftWhale"),
+  errorText: document.getElementById("errorText"),
+  timeText: document.getElementById("timeText"),
+  resetBtn: document.getElementById("resetBtn"),
+  hintBtn: document.getElementById("hintBtn"),
+  boardShell: document.getElementById("boardShell"),
+  canvas: document.getElementById("boardCanvas"),
+  toast: document.getElementById("toast"),
+  winModal: document.getElementById("winModal"),
+  winText: document.getElementById("winText"),
+  winNextBtn: document.getElementById("winNextBtn")
+};
+const renderer = createRenderer(els.canvas);
+const feedback = createFeedback({ boardShell: els.boardShell, toast: els.toast });
+let state = null;
+let clickTimer = null;
+let lastTapCell = null;
+let lastTapAt = 0;
+const DOUBLE_TAP_MS = 260;
+bootstrap();
+async function bootstrap() {
+  const levels = await loadLevels();
+  state = createState(levels);
+  initLevel(state, 0);
+  bindEvents();
+  renderAll();
+  startClock();
+}
+async function loadLevels() {
+  var _a;
+  const raw = ((_a = document.getElementById("levelsData")) == null ? void 0 : _a.textContent) || "{}";
+  const data = JSON.parse(raw);
+  return data.levels || [];
+}
+function bindEvents() {
+  window.addEventListener("resize", () => renderAll());
+  els.canvas.addEventListener("click", (e) => {
+    if (state.isWon) return;
+    const { row, col } = renderer.toCell(e.clientX, e.clientY);
+    if (!renderer.isInside(row, col, state.level.gridSize)) return;
+    const now = Date.now();
+    const isSameCell = lastTapCell && lastTapCell.row === row && lastTapCell.col === col;
+    const isDoubleTap = isSameCell && now - lastTapAt <= DOUBLE_TAP_MS;
+    clearTimeout(clickTimer);
+    if (isDoubleTap) {
+      lastTapCell = null;
+      lastTapAt = 0;
+      submitWhale(row, col);
+      return;
     }
-
-    function bindEvents() {
-      window.addEventListener("resize", () => renderAll());
-
-      els.canvas.addEventListener("click", (e) => {
-        if (state.isWon) return;
-        const { row, col } = renderer.toCell(e.clientX, e.clientY);
-        if (!renderer.isInside(row, col, state.level.gridSize)) return;
-
-        const now = Date.now();
-        const isSameCell = lastTapCell && lastTapCell.row === row && lastTapCell.col === col;
-        const isDoubleTap = isSameCell && now - lastTapAt <= DOUBLE_TAP_MS;
-
-        clearTimeout(clickTimer);
-
-        if (isDoubleTap) {
-          lastTapCell = null;
-          lastTapAt = 0;
-          submitWhale(row, col);
-          return;
-        }
-
-        lastTapCell = { row, col };
-        lastTapAt = now;
-        clickTimer = setTimeout(() => {
-          const changed = toggleMark(state, row, col);
-          if (changed) {
-            feedback.playPop();
-            renderAll();
-          }
-        }, DOUBLE_TAP_MS);
-      });
-
-      els.resetBtn.addEventListener("click", () => {
-        clearTimeout(clickTimer);
-        lastTapCell = null;
-        lastTapAt = 0;
-        resetLevel(state);
-        renderAll();
-      });
-
-      els.hintBtn.addEventListener("click", () => {
-        const startHint = getSingleCellRegionHint(state.level);
-        feedback.showToast(`单击标记无鲸鱼，双击翻牌。${startHint}`);
-      });
-
-      els.winNextBtn.addEventListener("click", () => {
-        clearTimeout(clickTimer);
-        lastTapCell = null;
-        lastTapAt = 0;
-        els.winModal.classList.add("hidden");
-        nextLevel(state);
-        renderAll();
-      });
-    }
-
-    function submitWhale(row, col) {
-      const result = evaluateSubmit(state, row, col);
-      if (result.ok) {
-        placeWhale(state, row, col);
+    lastTapCell = { row, col };
+    lastTapAt = now;
+    clickTimer = setTimeout(() => {
+      const changed = toggleMark(state, row, col);
+      if (changed) {
         feedback.playPop();
-        feedback.showToast("提交正确");
-      } else {
-        markWrong(state, row, col);
-        feedback.playError();
-        feedback.haptic();
-        feedback.shakeBoard();
-        feedback.showToast(`冲突：${reasonText(result.reason)}`);
+        renderAll();
       }
-
-      if (state.remainingErrors === 0 && !result.ok) {
-        feedback.showToast("错误次数用完，建议清除重来");
-      }
-
-      if (isWin(state)) {
-        state.isWon = true;
-        feedback.playSuccess();
-        showWin();
-      }
-      renderAll();
-    }
-
-    function renderAll() {
-      renderer.resize(state.level.gridSize);
-      renderer.draw(state);
-
-      els.levelText.textContent = `第 ${state.level.id} 关`;
-      els.leftWhale.textContent = String(countLeftWhales(state));
-      els.errorText.textContent = "❤".repeat(state.remainingErrors) || "0";
-    }
-
-    function startClock() {
-      setInterval(() => {
-        if (!state) return;
-        const sec = Math.floor((Date.now() - state.startedAt) / 1000);
-        const mm = String(Math.floor(sec / 60)).padStart(2, "0");
-        const ss = String(sec % 60).padStart(2, "0");
-        els.timeText.textContent = `${mm}:${ss}`;
-      }, 1000);
-    }
-
-    function showWin() {
-      els.winText.textContent = `第 ${state.level.id} 关完成！用时 ${els.timeText.textContent}`;
-      els.winModal.classList.remove("hidden");
-    }
-
-    function getSingleCellRegionHint(level) {
-      const single = level.regions.find((region) => region.cells.length === 1);
-      if (!single) return "提示：先找被排除到只剩 1 格的颜色区。";
-      const [row, col] = single.cells[0];
-      return `起始提示：有颜色区仅 1 格（第${row + 1}行第${col + 1}列），可直接放鲸鱼。`;
-    }
-
-    function reasonText(reason) {
-      const dict = {
-        row: "同一行已有鲸鱼",
-        col: "同一列已有鲸鱼",
-        adjacent: "与其他鲸鱼相邻",
-        region: "同一区域已有鲸鱼",
-        "wrong-solution": "这里不是鲸鱼位置"
-      };
-      return dict[reason] || "规则不满足";
-    }
-  </script>
+    }, DOUBLE_TAP_MS);
+  });
+  els.resetBtn.addEventListener("click", () => {
+    clearTimeout(clickTimer);
+    lastTapCell = null;
+    lastTapAt = 0;
+    resetLevel(state);
+    renderAll();
+  });
+  els.hintBtn.addEventListener("click", () => {
+    const startHint = getSingleCellRegionHint(state.level);
+    feedback.showToast(`\u5355\u51FB\u6807\u8BB0\u65E0\u9CB8\u9C7C\uFF0C\u53CC\u51FB\u7FFB\u724C\u3002${startHint}`);
+  });
+  els.winNextBtn.addEventListener("click", () => {
+    clearTimeout(clickTimer);
+    lastTapCell = null;
+    lastTapAt = 0;
+    els.winModal.classList.add("hidden");
+    nextLevel(state);
+    renderAll();
+  });
+}
+function submitWhale(row, col) {
+  const result = evaluateSubmit(state, row, col);
+  if (result.ok) {
+    placeWhale(state, row, col);
+    feedback.playPop();
+    feedback.showToast("\u63D0\u4EA4\u6B63\u786E");
+  } else {
+    markWrong(state, row, col);
+    feedback.playError();
+    feedback.haptic();
+    feedback.shakeBoard();
+    feedback.showToast(`\u51B2\u7A81\uFF1A${reasonText(result.reason)}`);
+  }
+  if (state.remainingErrors === 0 && !result.ok) {
+    feedback.showToast("\u9519\u8BEF\u6B21\u6570\u7528\u5B8C\uFF0C\u5EFA\u8BAE\u6E05\u9664\u91CD\u6765");
+  }
+  if (isWin(state)) {
+    state.isWon = true;
+    feedback.playSuccess();
+    showWin();
+  }
+  renderAll();
+}
+function renderAll() {
+  renderer.resize(state.level.gridSize);
+  renderer.draw(state);
+  els.levelText.textContent = `\u7B2C ${state.level.id} \u5173`;
+  els.leftWhale.textContent = String(countLeftWhales(state));
+  els.errorText.textContent = "\u2764".repeat(state.remainingErrors) || "0";
+}
+function startClock() {
+  setInterval(() => {
+    if (!state) return;
+    const sec = Math.floor((Date.now() - state.startedAt) / 1e3);
+    const mm = String(Math.floor(sec / 60)).padStart(2, "0");
+    const ss = String(sec % 60).padStart(2, "0");
+    els.timeText.textContent = `${mm}:${ss}`;
+  }, 1e3);
+}
+function showWin() {
+  els.winText.textContent = `\u7B2C ${state.level.id} \u5173\u5B8C\u6210\uFF01\u7528\u65F6 ${els.timeText.textContent}`;
+  els.winModal.classList.remove("hidden");
+}
+function getSingleCellRegionHint(level) {
+  const single = level.regions.find((region) => region.cells.length === 1);
+  if (!single) return "\u63D0\u793A\uFF1A\u5148\u627E\u88AB\u6392\u9664\u5230\u53EA\u5269 1 \u683C\u7684\u989C\u8272\u533A\u3002";
+  const [row, col] = single.cells[0];
+  return `\u8D77\u59CB\u63D0\u793A\uFF1A\u6709\u989C\u8272\u533A\u4EC5 1 \u683C\uFF08\u7B2C${row + 1}\u884C\u7B2C${col + 1}\u5217\uFF09\uFF0C\u53EF\u76F4\u63A5\u653E\u9CB8\u9C7C\u3002`;
+}
+function reasonText(reason) {
+  const dict = {
+    row: "\u540C\u4E00\u884C\u5DF2\u6709\u9CB8\u9C7C",
+    col: "\u540C\u4E00\u5217\u5DF2\u6709\u9CB8\u9C7C",
+    adjacent: "\u4E0E\u5176\u4ED6\u9CB8\u9C7C\u76F8\u90BB",
+    region: "\u540C\u4E00\u533A\u57DF\u5DF2\u6709\u9CB8\u9C7C",
+    "wrong-solution": "\u8FD9\u91CC\u4E0D\u662F\u9CB8\u9C7C\u4F4D\u7F6E"
+  };
+  return dict[reason] || "\u89C4\u5219\u4E0D\u6EE1\u8DB3";
+}
+</script>
 <script src="../tv-remote.js"></script></body>
 </html>

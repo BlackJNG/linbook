@@ -3,7 +3,7 @@
 'use strict';
 var REPO='BlackJNG/linbook';
 var RELEASES='https://github.com/'+REPO+'/releases';
-var APP_VERSION='1.0.2';
+var APP_VERSION='1.0.3';
 // 代理线路：默认 GH-PROXY，可选直连 / ghfast
 var PROXIES=[
   {name:'GH-PROXY',prefix:'https://gh-proxy.com/'},
@@ -57,6 +57,7 @@ function fetchFirst(urls,idx,cb){
 }
 function hideDialog(){
   var m=$('updMask');if(m)m.classList.remove('show');
+  if(window.TVFocus&&window.TVFocus.rebuild)window.TVFocus.rebuild();
 }
 function showDialog(title,body,btns){
   var m=$('updMask');if(!m)return;
@@ -73,6 +74,8 @@ function showDialog(title,body,btns){
     })(btns[i]);
   }
   m.classList.add('show');
+  // 通知 tv.js 重置弹窗焦点索引，遥控器方向键/确认键可操作
+  if(window.TVFocus&&window.TVFocus.syncUpd)window.TVFocus.syncUpd();
 }
 function download(meta){
   var apk=meta.apk||{};

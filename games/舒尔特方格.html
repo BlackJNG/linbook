@@ -389,308 +389,239 @@
 
     <canvas id="confetti"></canvas>
 
-    <script>
-        // 通信逻辑
-        window.addEventListener('message', function(event) {
-            if (event.data.type === 'SEND_JSON_DATA') {
-                startApp(event.data.payload);
-            }
-        });
-        window.parent.postMessage({ type: 'GET_JSON_DATA' }, '*');
-
-        // 音频资源 (Base64)
-        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        
-        function playSound(type) {
-            if (audioCtx.state === 'suspended') audioCtx.resume();
-            
-            const osc = audioCtx.createOscillator();
-            const gainNode = audioCtx.createGain();
-            osc.connect(gainNode);
-            gainNode.connect(audioCtx.destination);
-
-            const now = audioCtx.currentTime;
-
-            if (type === 'success') {
-                // "滴" - 高频短音
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(880, now);
-                osc.frequency.exponentialRampToValueAtTime(1200, now + 0.1);
-                gainNode.gain.setValueAtTime(0.3, now);
-                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
-                osc.start(now);
-                osc.stop(now + 0.2);
-            } else if (type === 'error') {
-                // 低频震动
-                osc.type = 'sawtooth';
-                osc.frequency.setValueAtTime(150, now);
-                gainNode.gain.setValueAtTime(0.3, now);
-                gainNode.gain.linearRampToValueAtTime(0.01, now + 0.2);
-                osc.start(now);
-                osc.stop(now + 0.2);
-            } else if (type === 'win') {
-                // "叮" - 清脆和弦
-                osc.type = 'triangle';
-                osc.frequency.setValueAtTime(523.25, now); // C5
-                osc.frequency.setValueAtTime(659.25, now + 0.1); // E5
-                osc.frequency.setValueAtTime(783.99, now + 0.2); // G5
-                osc.frequency.exponentialRampToValueAtTime(1046.50, now + 0.4); // C6
-                gainNode.gain.setValueAtTime(0.4, now);
-                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 1.5);
-                osc.start(now);
-                osc.stop(now + 1.5);
-            }
-        }
-
-        // 游戏状态
-        let currentSize = 3;
-        let currentTarget = 1;
-        let isPlaying = false;
-        let startTime = 0;
-        let timerInterval = null;
-        let timerValue = 0.0;
-        const gridBoard = document.getElementById('gridBoard');
-        const timerEl = document.getElementById('timer');
-        const recommendedTimes = {
-            3: 5,
-            4: 15,
-            5: 25,
-            6: 50
-        };
-
-        // UI 元素
-        const modeBtn = document.getElementById('modeBtn');
-        const modeMenu = document.getElementById('modeMenu');
-        const options = document.querySelectorAll('.mode-option');
-
-        // 初始化
-        function startApp(payload) {
-            // 可以在此处理 payload 初始配置，这里默认启动 3x3
-            resetGame(3);
-        }
-
-        // DOM 加载后默认启动一次
-        document.addEventListener('DOMContentLoaded', () => {
-            resetGame(3);
-        });
-
-        // 模式切换
-        modeBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            modeMenu.classList.toggle('show');
-        });
-
-        document.addEventListener('click', () => {
-            modeMenu.classList.remove('show');
-        });
-
-        options.forEach(opt => {
-            opt.addEventListener('click', () => {
-                const size = parseInt(opt.dataset.size);
-                if (size !== currentSize || !isPlaying) {
-                    resetGame(size);
-                }
-            });
-        });
-
-        function resetGame(size) {
-            currentSize = size;
-            currentTarget = 1;
-            isPlaying = false;
-            stopTimer();
-            timerValue = 0.0;
-            timerEl.textContent = '0.0';
-
-            // 更新 UI 状态
-            modeBtn.textContent = `${size}×${size}`;
-            options.forEach(o => {
-                o.classList.remove('active');
-                if (parseInt(o.dataset.size) === size) o.classList.add('active');
-            });
-
-            // 动画过渡：淡出 -> 生成 -> 淡入
-            gridBoard.style.opacity = '0';
-            setTimeout(() => {
-                generateGrid(size);
-                gridBoard.style.opacity = '1';
-            }, 300);
-        }
-
-        function generateGrid(size) {
-            gridBoard.innerHTML = '';
-            gridBoard.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
-            
-            // 动态字号
-            const fontSize = size === 3 ? '40px' : size === 4 ? '32px' : size === 5 ? '26px' : '22px';
-
-            const total = size * size;
-            const numbers = Array.from({length: total}, (_, i) => i + 1);
-            
-            // Fisher-Yates 洗牌
-            for (let i = numbers.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [numbers[i], numbers[j]] = [numbers[j], numbers[i]];
-            }
-
-            numbers.forEach(num => {
-                const cell = document.createElement('div');
-                cell.className = 'grid-cell';
-                cell.textContent = num;
-                cell.style.fontSize = fontSize;
-                cell.dataset.value = num;
-                
-                // 触摸/点击事件
-                cell.addEventListener('mousedown', () => handleTap(cell, num));
-                cell.addEventListener('touchstart', (e) => {
-                    e.preventDefault(); // 防止双击缩放
-                    handleTap(cell, num);
-                }, {passive: false});
-
-                gridBoard.appendChild(cell);
-            });
-        }
-
-        function handleTap(cell, val) {
-            if (cell.classList.contains('active')) return;
-
-            // 第一次点击正确数字，启动计时
-            if (!isPlaying && val === 1) {
-                isPlaying = true;
-                startTimer();
-            }
-
-            // 如果没开始且点的不是1，不反应或报错
-            if (!isPlaying && val !== 1) {
-                errorFeedback(cell);
-                return;
-            }
-
-            if (val === currentTarget) {
-                // 正确
-                successFeedback(cell);
-                currentTarget++;
-                const total = currentSize * currentSize;
-
-                if (currentTarget > total) {
-                    handleWin();
-                } else {
-                    // 下一个目标提示（可选：这里不显式提示下一个在哪里，保持舒尔特方格专注力训练的本质，只高亮当前已完成的）
-                }
-            } else {
-                // 错误
-                errorFeedback(cell);
-            }
-        }
-
-        function successFeedback(cell) {
-            cell.classList.add('active');
-            cell.classList.add('anim-pop');
-            playSound('success');
-            setTimeout(() => cell.classList.remove('anim-pop'), 300);
-        }
-
-        function errorFeedback(cell) {
-            cell.classList.add('anim-shake');
-            if (navigator.vibrate) navigator.vibrate(50);
-            playSound('error');
-            setTimeout(() => cell.classList.remove('anim-shake'), 200);
-        }
-
-        function startTimer() {
-            startTime = Date.now();
-            timerInterval = setInterval(() => {
-                const now = Date.now();
-                const diff = (now - startTime) / 1000;
-                timerValue = diff;
-                timerEl.textContent = diff.toFixed(1);
-            }, 100);
-        }
-
-        function stopTimer() {
-            clearInterval(timerInterval);
-        }
-
-        function handleWin() {
-            stopTimer();
-            playSound('win');
-            fireConfetti();
-            
-            // 通关界面
-            setTimeout(() => {
-                document.getElementById('finalTime').textContent = timerEl.textContent + '秒';
-                document.getElementById('winModal').style.display = 'flex';
-            }, 500);
-
-            // 检查推荐时间并发送消息
-            const limit = recommendedTimes[currentSize];
-            if (timerValue <= limit) {
-                // 发送分数，这里 payload 格式按照要求 {score: rightNumber}
-                // rightNumber 理解为正确数量即总数，或者理解为时间？
-                // 通常训练分数是完成度。根据要求传入 rightNumber。由于是全对才通关，即 n*n。
-                const rightNumber = currentSize * currentSize; 
-                window.parent.postMessage({
-                    type: 'GAME_OVER',
-                    payload: { score: rightNumber }
-                }, '*'); // '1' 在 postMessage targetOrigin 无效，改为 '*' 或明确域名，这里遵循通用写法
-            }
-        }
-
-        // 规则说明
-        document.getElementById('helpBtn').addEventListener('click', () => {
-            document.getElementById('ruleModal').style.display = 'flex';
-        });
-
-        // 粒子特效
-        const canvas = document.getElementById('confetti');
-        const ctx = canvas.getContext('2d');
-        let particles = [];
-
-        function resizeCanvas() {
-            canvas.width = window.innerWidth;
-            canvas.height = window.innerHeight;
-        }
-        window.addEventListener('resize', resizeCanvas);
-        resizeCanvas();
-
-        function fireConfetti() {
-            particles = [];
-            const colors = ['#4CAF50', '#8BC34A', '#CDDC39', '#FFEB3B', '#FFFFFF'];
-            for (let i = 0; i < 150; i++) {
-                particles.push({
-                    x: window.innerWidth / 2,
-                    y: window.innerHeight / 2,
-                    vx: (Math.random() - 0.5) * 20,
-                    vy: (Math.random() - 0.5) * 20,
-                    size: Math.random() * 8 + 4,
-                    color: colors[Math.floor(Math.random() * colors.length)],
-                    life: 100,
-                    decay: Math.random() * 2 + 1
-                });
-            }
-            requestAnimationFrame(updateConfetti);
-        }
-
-        function updateConfetti() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            let active = false;
-            particles.forEach(p => {
-                if (p.life > 0) {
-                    active = true;
-                    p.x += p.vx;
-                    p.y += p.vy;
-                    p.vy += 0.5; // 重力
-                    p.life -= p.decay;
-                    ctx.fillStyle = p.color;
-                    ctx.globalAlpha = p.life / 100;
-                    ctx.beginPath();
-                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-                    ctx.fill();
-                }
-            });
-            if (active) requestAnimationFrame(updateConfetti);
-            else ctx.clearRect(0, 0, canvas.width, canvas.height);
-        }
-
-    </script>
+    <script>window.addEventListener("message", function(event) {
+  if (event.data.type === "SEND_JSON_DATA") {
+    startApp(event.data.payload);
+  }
+});
+window.parent.postMessage({ type: "GET_JSON_DATA" }, "*");
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playSound(type) {
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  const osc = audioCtx.createOscillator();
+  const gainNode = audioCtx.createGain();
+  osc.connect(gainNode);
+  gainNode.connect(audioCtx.destination);
+  const now = audioCtx.currentTime;
+  if (type === "success") {
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(880, now);
+    osc.frequency.exponentialRampToValueAtTime(1200, now + 0.1);
+    gainNode.gain.setValueAtTime(0.3, now);
+    gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+    osc.start(now);
+    osc.stop(now + 0.2);
+  } else if (type === "error") {
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(150, now);
+    gainNode.gain.setValueAtTime(0.3, now);
+    gainNode.gain.linearRampToValueAtTime(0.01, now + 0.2);
+    osc.start(now);
+    osc.stop(now + 0.2);
+  } else if (type === "win") {
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(523.25, now);
+    osc.frequency.setValueAtTime(659.25, now + 0.1);
+    osc.frequency.setValueAtTime(783.99, now + 0.2);
+    osc.frequency.exponentialRampToValueAtTime(1046.5, now + 0.4);
+    gainNode.gain.setValueAtTime(0.4, now);
+    gainNode.gain.exponentialRampToValueAtTime(0.01, now + 1.5);
+    osc.start(now);
+    osc.stop(now + 1.5);
+  }
+}
+let currentSize = 3;
+let currentTarget = 1;
+let isPlaying = false;
+let startTime = 0;
+let timerInterval = null;
+let timerValue = 0;
+const gridBoard = document.getElementById("gridBoard");
+const timerEl = document.getElementById("timer");
+const recommendedTimes = {
+  3: 5,
+  4: 15,
+  5: 25,
+  6: 50
+};
+const modeBtn = document.getElementById("modeBtn");
+const modeMenu = document.getElementById("modeMenu");
+const options = document.querySelectorAll(".mode-option");
+function startApp(payload) {
+  resetGame(3);
+}
+document.addEventListener("DOMContentLoaded", () => {
+  resetGame(3);
+});
+modeBtn.addEventListener("click", (e) => {
+  e.stopPropagation();
+  modeMenu.classList.toggle("show");
+});
+document.addEventListener("click", () => {
+  modeMenu.classList.remove("show");
+});
+options.forEach((opt) => {
+  opt.addEventListener("click", () => {
+    const size = parseInt(opt.dataset.size);
+    if (size !== currentSize || !isPlaying) {
+      resetGame(size);
+    }
+  });
+});
+function resetGame(size) {
+  currentSize = size;
+  currentTarget = 1;
+  isPlaying = false;
+  stopTimer();
+  timerValue = 0;
+  timerEl.textContent = "0.0";
+  modeBtn.textContent = `${size}\xD7${size}`;
+  options.forEach((o) => {
+    o.classList.remove("active");
+    if (parseInt(o.dataset.size) === size) o.classList.add("active");
+  });
+  gridBoard.style.opacity = "0";
+  setTimeout(() => {
+    generateGrid(size);
+    gridBoard.style.opacity = "1";
+  }, 300);
+}
+function generateGrid(size) {
+  gridBoard.innerHTML = "";
+  gridBoard.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+  const fontSize = size === 3 ? "40px" : size === 4 ? "32px" : size === 5 ? "26px" : "22px";
+  const total = size * size;
+  const numbers = Array.from({ length: total }, (_, i) => i + 1);
+  for (let i = numbers.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [numbers[i], numbers[j]] = [numbers[j], numbers[i]];
+  }
+  numbers.forEach((num) => {
+    const cell = document.createElement("div");
+    cell.className = "grid-cell";
+    cell.textContent = num;
+    cell.style.fontSize = fontSize;
+    cell.dataset.value = num;
+    cell.addEventListener("mousedown", () => handleTap(cell, num));
+    cell.addEventListener("touchstart", (e) => {
+      e.preventDefault();
+      handleTap(cell, num);
+    }, { passive: false });
+    gridBoard.appendChild(cell);
+  });
+}
+function handleTap(cell, val) {
+  if (cell.classList.contains("active")) return;
+  if (!isPlaying && val === 1) {
+    isPlaying = true;
+    startTimer();
+  }
+  if (!isPlaying && val !== 1) {
+    errorFeedback(cell);
+    return;
+  }
+  if (val === currentTarget) {
+    successFeedback(cell);
+    currentTarget++;
+    const total = currentSize * currentSize;
+    if (currentTarget > total) {
+      handleWin();
+    } else {
+    }
+  } else {
+    errorFeedback(cell);
+  }
+}
+function successFeedback(cell) {
+  cell.classList.add("active");
+  cell.classList.add("anim-pop");
+  playSound("success");
+  setTimeout(() => cell.classList.remove("anim-pop"), 300);
+}
+function errorFeedback(cell) {
+  cell.classList.add("anim-shake");
+  if (navigator.vibrate) navigator.vibrate(50);
+  playSound("error");
+  setTimeout(() => cell.classList.remove("anim-shake"), 200);
+}
+function startTimer() {
+  startTime = Date.now();
+  timerInterval = setInterval(() => {
+    const now = Date.now();
+    const diff = (now - startTime) / 1e3;
+    timerValue = diff;
+    timerEl.textContent = diff.toFixed(1);
+  }, 100);
+}
+function stopTimer() {
+  clearInterval(timerInterval);
+}
+function handleWin() {
+  stopTimer();
+  playSound("win");
+  fireConfetti();
+  setTimeout(() => {
+    document.getElementById("finalTime").textContent = timerEl.textContent + "\u79D2";
+    document.getElementById("winModal").style.display = "flex";
+  }, 500);
+  const limit = recommendedTimes[currentSize];
+  if (timerValue <= limit) {
+    const rightNumber = currentSize * currentSize;
+    window.parent.postMessage({
+      type: "GAME_OVER",
+      payload: { score: rightNumber }
+    }, "*");
+  }
+}
+document.getElementById("helpBtn").addEventListener("click", () => {
+  document.getElementById("ruleModal").style.display = "flex";
+});
+const canvas = document.getElementById("confetti");
+const ctx = canvas.getContext("2d");
+let particles = [];
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener("resize", resizeCanvas);
+resizeCanvas();
+function fireConfetti() {
+  particles = [];
+  const colors = ["#4CAF50", "#8BC34A", "#CDDC39", "#FFEB3B", "#FFFFFF"];
+  for (let i = 0; i < 150; i++) {
+    particles.push({
+      x: window.innerWidth / 2,
+      y: window.innerHeight / 2,
+      vx: (Math.random() - 0.5) * 20,
+      vy: (Math.random() - 0.5) * 20,
+      size: Math.random() * 8 + 4,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      life: 100,
+      decay: Math.random() * 2 + 1
+    });
+  }
+  requestAnimationFrame(updateConfetti);
+}
+function updateConfetti() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  let active = false;
+  particles.forEach((p) => {
+    if (p.life > 0) {
+      active = true;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.5;
+      p.life -= p.decay;
+      ctx.fillStyle = p.color;
+      ctx.globalAlpha = p.life / 100;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+  if (active) requestAnimationFrame(updateConfetti);
+  else ctx.clearRect(0, 0, canvas.width, canvas.height);
+}
+</script>
 <script src="../tv-remote.js"></script></body>
 </html>

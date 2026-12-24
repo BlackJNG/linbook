@@ -503,798 +503,772 @@
     </div>
   </div>
 
-  <script>
-    const BASE = "";
-    const IDIOM_DATA = [
-      {
-        idiom: "对牛弹琴",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/112bbb5ae39d744da8cb8db675808ffa.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-212322012222/20260522144242.mp4",
-        explain: "比喻对不懂道理的人讲道理，或说话不看对象，白费力气。"
-      },
-      {
-        idiom: "井底之蛙",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/eb540c7f2d96eecc2f2fe50d6225656e.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260525161919.mp4",
-        explain: "比喻见识狭窄、眼界不宽的人，只看到很小的一部分世界。"
-      },
-      {
-        idiom: "守株待兔",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/c9803344d2020501cf52504112e602e5.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260525163716.mp4",
-        explain: "比喻不主动努力，只想靠偶然的好运气获得成功。"
-      },
-      {
-        idiom: "画蛇添足",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/de0e856afd67c6f44b77f28b49f9293b.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260525180556.mp4",
-        explain: "比喻做了多余的事，反而把原本好的事情弄坏。"
-      },
-      {
-        idiom: "掩耳盗铃",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/0d6e0bb8a820309494a8f1228faa4e9c.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526104138.mp4",
-        explain: "比喻自己欺骗自己，以为掩盖事实别人就不知道。"
-      },
-      {
-        idiom: "揠苗助长",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/67629a9aabaae18a73a7b706d81c050c.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526135635.mp4",
-        explain: "比喻违反事物发展的规律，急于求成，结果反而把事情办坏。"
-      },
-      {
-        idiom: "刻舟求剑",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/ec0703a60d973b5e5822e533fa4e32f6.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526143144.mp4",
-        explain: "比喻办事不懂变化，仍用旧办法解决已经变化的问题。"
-      },
-      {
-        idiom: "亡羊补牢",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/cdd1110637c47c71dc2ee3ea128d79ae.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526144351.mp4",
-        explain: "比喻出了问题后及时补救，还可以避免继续受损。"
-      },
-      {
-        idiom: "班门弄斧",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/0161d28a4e35defe4d2a6d989393de10.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526145246.mp4",
-        explain: "比喻在行家面前卖弄本领，显得不自量力。"
-      },
-      {
-        idiom: "狐假虎威",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/549b28ed5c260de226b11ed922683c7a.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526150351.mp4",
-        explain: "比喻借着别人的权势吓唬人、欺压人。"
-      },
-      {
-        idiom: "盲人摸象",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/67397d542dab8d9b4dcd220f28077a07.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526154433.mp4",
-        explain: "比喻只了解事情的一部分，就以为看到了全部。"
-      },
-      {
-        idiom: "骑虎难下",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/fe539e197a472e0682f8095a8496f539.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526155724.mp4",
-        explain: "比喻事情做到一半，遇到困难却不好停止，只能硬着头皮继续。"
-      },
-      {
-        idiom: "杯弓蛇影",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/e7bab981ba92f7fa99062128a8955e5a.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526162938.mp4",
-        explain: "比喻疑神疑鬼，把并不存在的事情当成真的而害怕。"
-      },
-      {
-        idiom: "胸有成竹",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/72240f1fa2dd5bb31a7e9da10ba58a05.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526163504.mp4",
-        explain: "比喻做事之前已经有了完整的想法和把握。"
-      },
-      {
-        idiom: "画龙点睛",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/8597ccba4f55038b65ec5e0b16230cfb.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526171206.mp4",
-        explain: "比喻在关键地方加上一笔，使内容更加生动有力。"
-      },
-      {
-        idiom: "三顾茅庐",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/667eb707bf0767828154e122753ca56d.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526170050.mp4",
-        explain: "比喻真诚地多次邀请或拜访有才能的人。"
-      },
-      {
-        idiom: "望梅止渴",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/61abda2a1d1c648f965b2acf07567950.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526175107.mp4",
-        explain: "比喻用想象或空想来安慰自己，暂时解决困难。"
-      },
-      {
-        idiom: "滥竽充数",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/e982ae4c5eff1fbe8c2d64af7e488418.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526173430.mp4",
-        explain: "比喻没有真本领的人混在有本领的人里面凑数。"
-      },
-      {
-        idiom: "负荆请罪",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/da2596f0bb3afafd91ef0acc04df8a1b.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526175814.mp4",
-        explain: "表示主动向别人认错、赔礼道歉，请求原谅。"
-      },
-      {
-        idiom: "鹤立鸡群",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/b788d662fa8de72a9e0acd037a6c3a4e.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526180249.mp4",
-        explain: "比喻一个人的才能或仪表在一群人中显得特别突出。"
-      },
-      {
-        idiom: "自相矛盾",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/26dbe5f471bafda860eb342d05e6d743.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526182429.mp4",
-        explain: "比喻说话或做事前后不一致，自己跟自己冲突。"
-      },
-      {
-        idiom: "按图索骥",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/62fbca0f522b5ef7a6eb70683065ee58.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526183917.mp4",
-        explain: "比喻按照线索去寻找，也可指做事死板，只照书本不看实际。"
-      },
-      {
-        idiom: "闻鸡起舞",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/e2fc62dac11ef286a350f15959c12376.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526183531.mp4",
-        explain: "形容有志气的人抓紧时间勤奋努力。"
-      },
-      {
-        idiom: "程门立雪",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/9a4cf122f0e27b94b7b2e8a91f7e0e50.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526184952.mp4",
-        explain: "形容尊敬老师、诚心求学。"
-      },
-      {
-        idiom: "凿壁偷光",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/138178a30a6dd0bc3a3a1c4329585f43.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526190230.mp4",
-        explain: "形容家境贫寒仍刻苦读书、努力学习。"
-      },
-      {
-        idiom: "雪中送炭",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/23a4458a0f1add782367c2dfd5152885.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526185848.mp4",
-        explain: "比喻在别人最困难、最需要帮助的时候给予帮助。"
-      },
-      {
-        idiom: "精卫填海",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/d5302726b4215fd81c994d5b3727ade8.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527101259.mp4",
-        explain: "比喻意志坚定，不怕困难，坚持不懈地做事。"
-      },
-      {
-        idiom: "百发百中",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/a5d68a9bc6b02913fd37e607e317e8a6.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527102932.mp4",
-        explain: "形容射箭或做事非常准确，每次都能成功。"
-      },
-      {
-        idiom: "如虎添翼",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/3c41a556601ac381bb0b8f6d9e7909ac.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527102923.mp4",
-        explain: "比喻强者得到帮助后更加强大。"
-      },
-      {
-        idiom: "对症下药",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/795dc07b8695dd483ea2b34d94ce49dc.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527105159.mp4",
-        explain: "比喻针对具体问题采取合适的办法。"
-      },
-      {
-        idiom: "画饼充饥",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/e34810d73a6f7ccb35dbacee3abebb0a.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527114202.mp4",
-        explain: "比喻用空想来安慰自己，不能真正解决问题。"
-      },
-      {
-        idiom: "一箭双雕",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/f380e1bb860c7a6a6bec2d7d511126b9.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528104805.mp4",
-        explain: "比喻做一件事同时达到两个目的。"
-      },
-      {
-        idiom: "一石二鸟",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/b221104d8ad8057130a2e1a3a9d81e49.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527112715.mp4",
-        explain: "比喻做一件事同时得到两种好处。"
-      },
-      {
-        idiom: "水落石出",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/6e974f86e5edc4a8e8b93756394f67d7.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527141037.mp4",
-        explain: "比喻事情的真相完全显露出来。"
-      },
-      {
-        idiom: "画地为牢",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/d09828c1f3fd99d38ee18d8789335f23.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527135032.mp4",
-        explain: "比喻只在固定范围内活动，自己限制自己。"
-      },
-      {
-        idiom: "守口如瓶",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/fee9ea7020bb12566e20a4be99ee3105.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527140823.mp4",
-        explain: "形容说话很谨慎，严守秘密。"
-      },
-      {
-        idiom: "滴水穿石",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/4dc8fb965f2a8bcea72bb7a2378bca72.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527172210.mp4",
-        explain: "比喻只要长期坚持，力量虽小也能做成大事。"
-      },
-      {
-        idiom: "指鹿为马",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/69c2276f7a15e3d0a103a8691c5c0474.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527172617.mp4",
-        explain: "比喻故意颠倒黑白，混淆是非。"
-      },
-      {
-        idiom: "杯水车薪",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/9208ce462a4c6f9daa0abc5b05ccc182.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527173346.mp4",
-        explain: "比喻力量太小，解决不了大的困难。"
-      },
-      {
-        idiom: "铁杵成针",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/2f1855cb5378d031df93bad0e5a60f50.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527175019.mp4",
-        explain: "比喻只要有恒心，再难的事也能成功。"
-      },
-      {
-        idiom: "临渴掘井",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/35e0e78b89af86987685f98c1f74c1ec.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527173359.mp4",
-        explain: "比喻事到临头才想办法，准备得太晚。"
-      },
-      {
-        idiom: "顺手牵羊",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/929d55b9fde32d8161ab6a95fa73a457.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527174051.mp4",
-        explain: "比喻趁机拿走别人的东西或顺便做成某事。"
-      },
-      {
-        idiom: "开门见山",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/7280d1cc018a11ab2cdc9883be6625f7.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527174553.mp4",
-        explain: "比喻说话或写文章一开始就直接进入主题。"
-      },
-      {
-        idiom: "借花献佛",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/1dc7127cb8001af044c87a0e406c123f.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527174733.mp4",
-        explain: "比喻拿别人的东西做人情。"
-      },
-      {
-        idiom: "狼吞虎咽",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/a7cd690e35a8abd91f9692a1a0d08561.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527181334.mp4",
-        explain: "形容吃东西又急又猛。"
-      },
-      {
-        idiom: "火上浇油",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/7ddc6790bd3ac3d368bb78c89db2168e.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528110418.mp4",
-        explain: "比喻使已经激烈的情况更加严重。"
-      },
-      {
-        idiom: "抛砖引玉",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/4c136b1bad137bd0022aee91f71c6d3a.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528112102.mp4",
-        explain: "比喻先拿出自己粗浅的意见，引出别人更好的意见。"
-      },
-      {
-        idiom: "暗度陈仓",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/ffda7ecf1a3f5305cbba09904bee6c7d.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528112038.mp4",
-        explain: "比喻表面上用一种行动迷惑别人，暗中另有安排。"
-      },
-      {
-        idiom: "草船借箭",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/70f62487f745a2e2d19f840d3312db42.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528112501.mp4",
-        explain: "比喻运用智慧和条件，巧妙地解决困难。"
-      },
-      {
-        idiom: "东施效颦",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/527b82e734c9278e23910b5f86c96418.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528112622.mp4",
-        explain: "比喻盲目模仿别人，结果反而显得难看可笑。"
-      },
-      {
-        idiom: "顺水推舟",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/247dfe45969d779bd8710f9668e21486.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528113858.mp4",
-        explain: "比喻顺着某种趋势或机会，把事情推进下去。"
-      },
-      {
-        idiom: "如鱼得水",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/64514f4cae77847a2b5651997452b086.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528114031.mp4",
-        explain: "比喻得到适合自己的环境或帮助，非常自在顺利。"
-      },
-      {
-        idiom: "打草惊蛇",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/0a30e371a5faee10b3dfe4018e9433af.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528115038.mp4",
-        explain: "比喻行动不谨慎，惊动了对方。"
-      },
-      {
-        idiom: "趁热打铁",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/e6b9d89562d4d14c1c0821be3b13ee67.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528114151.mp4",
-        explain: "比喻抓住有利时机，及时把事情做好。"
-      },
-      {
-        idiom: "螳臂当车",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/88a3e66a62009f761ca8b6b1122e5e25.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528114614.mp4",
-        explain: "比喻力量很小却硬要阻挡强大的事物，自不量力。"
-      },
-      {
-        idiom: "走马观花",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/34deaa5039103f5c27dcda08f008fc57.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528135506.mp4",
-        explain: "比喻粗略地观察事物，没有深入了解。"
-      },
-      {
-        idiom: "囫囵吞枣",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/98227432ceda47431f228849d814d9a8.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528135503.mp4",
-        explain: "比喻学习或读书不加分析理解，笼统接受。"
-      },
-      {
-        idiom: "覆水难收",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/aaa3ec372e4519a7b08b905d46099325.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528134024.mp4",
-        explain: "比喻事情已经发生，无法挽回。"
-      },
-      {
-        idiom: "一帆风顺",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/c73c55a4df3111eb8371b687bc5ca909.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528134050.mp4",
-        explain: "比喻事情进展顺利，没有阻碍。"
-      },
-      {
-        idiom: "胆小如鼠",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/3e86c8cbe6a9fec2f8a3ab7e050f4ffb.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528135501.mp4",
-        explain: "形容胆子非常小，遇事容易害怕。"
-      },
-      {
-        idiom: "名落孙山",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/ea752ee96572577fd4d9ba8dd96b942f.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528135343.mp4",
-        explain: "指考试或选拔没有被录取。"
-      },
-      {
-        idiom: "快马加鞭",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/b29aabe2c8749555237fe532f081751b.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528142615.mp4",
-        explain: "比喻在已有速度的基础上继续加快，努力前进。"
-      },
-      {
-        idiom: "画虎类犬",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/bb629f719621da1084f1c000f7c05197.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528144357.mp4",
-        explain: "比喻模仿得不好，想学高明的样子却变得不像样。"
-      },
-      {
-        idiom: "东张西望",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/b1ccf4763161f40a159cb0f74a1bd12a.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260529152448.mp4",
-        explain: "形容到处看，注意力不集中或在寻找什么。"
-      },
-      {
-        idiom: "安居乐业",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/9c10a34102352411fb233e3369223cad.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528142317.mp4",
-        explain: "形容人们生活安定，工作愉快。"
-      },
-      {
-        idiom: "乘风破浪",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/570de2a8a72bd936df6882b42cf7d393.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528144443.mp4",
-        explain: "比喻不怕困难，勇敢前进。"
-      },
-      {
-        idiom: "大张旗鼓",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/2e5a65a6b84135201306402caf4c1807.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260529150732.mp4",
-        explain: "形容声势和规模很大地做某件事。"
-      },
-      {
-        idiom: "火眼金睛",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/44b598bc20f2dd3d155d4a76edf8c87c.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260529151442.mp4",
-        explain: "比喻眼光敏锐，能看清真假和问题。"
-      },
-      {
-        idiom: "叶公好龙",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/d365ed726e48ab7f772c3e1965437d39.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260529172944.mp4",
-        explain: "比喻表面上喜欢某事，实际上并不真正喜欢。"
-      },
-      {
-        idiom: "鸡飞蛋打",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/ae13a4ee01c8ba3bb8a2ed15daa5f1cd.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260529155527.mp4",
-        explain: "比喻两头落空，什么也没有得到。"
-      },
-      {
-        idiom: "蹑手蹑脚",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/b502b0108b37b69d5ddf6c0ef8f8c767.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260529153740.mp4",
-        explain: "形容走路或做事动作很轻，怕被人发现。"
-      },
-      {
-        idiom: "横冲直撞",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/5103354f57417c29a90f70ea842a37a9.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260529161718.mp4",
-        explain: "形容不顾周围情况，乱冲乱闯。"
-      },
-      {
-        idiom: "交头接耳",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/e9924490cd0f12f59dc582f745668094.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260529155627.mp4",
-        explain: "形容两个人靠得很近，小声说话。"
-      },
-      {
-        idiom: "大惊失色",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/579f2d8f9200d374c3f3e8a544b290f4.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260529161131.mp4",
-        explain: "形容非常吃惊害怕，脸色都变了。"
-      },
-      {
-        idiom: "南辕北辙",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/fcb9e2f356456734bdd706687bd8db22.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260529161857.mp4",
-        explain: "比喻行动和目的相反，越努力离目标越远。"
-      },
-      {
-        idiom: "风吹草动",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/a25a256418b9f569f1dcef3ea2169db4.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260529164031.mp4",
-        explain: "比喻一点轻微的动静或变化。"
-      },
-      {
-        idiom: "火冒三丈",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/68283eb264a072c0f255ad12143d9f67.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260529164735.mp4",
-        explain: "形容非常生气、怒气很大。"
-      },
-      {
-        idiom: "抱头鼠窜",
-        imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/cc9ff3236fdcba14317a0d49d230af32.png",
-        video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260529164645.mp4",
-        explain: "形容慌张逃跑、十分狼狈的样子。"
-      }
-    ];
-
-    const ROUND_SIZE = 5;
-    const state = {
-      idx: 0,
-      score: 0,
-      mode: "choice",
-      roundItems: [],
-      answered: [],
-      fillWrongCounts: [],
-      timer: null,
-      pendingAdvance: false,
-      optionSets: [],
-      renderedMediaIndex: -1,
-    };
-    const $ = (id) => document.getElementById(id);
-
-    const artVideo = $("artVideo");
-    const options = $("options");
-    const answerPanel = $("answerPanel");
-    const fillInput = $("fillInput");
-    const fillMark = $("fillMark");
-    const answerFeedback = $("answerFeedback");
-    const submitFillBtn = $("submitFillBtn");
-    const questionCount = $("questionCount");
-    const scorePill = $("scorePill");
-    const finalScore = $("finalScore");
-    const finalText = $("finalText");
-    const answerModal = $("answerModal");
-    const modalAnswerText = $("modalAnswerText");
-    const continueBtn = $("continueBtn");
-
-    const imageCache = new Map();
-    function shuffle(arr) {
-      const copy = arr.slice();
-      for (let i = copy.length - 1; i > 0; i -= 1) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [copy[i], copy[j]] = [copy[j], copy[i]];
-      }
-      return copy;
-    }
-    function buildOptions(index) {
-      if (state.optionSets[index]) return state.optionSets[index];
-      const correct = state.roundItems[index].idiom;
-      const wrongPool = IDIOM_DATA.map(item => item.idiom).filter(idiom => idiom !== correct);
-      const wrongs = shuffle(wrongPool).slice(0, 3);
-      const options = shuffle([correct, ...wrongs]);
-      state.optionSets[index] = options;
-      return options;
-    }
-
-    function resetRound() {
-      const roundTotal = Math.min(ROUND_SIZE, IDIOM_DATA.length);
-      state.idx = 0;
-      state.score = 0;
-      state.roundItems = shuffle(IDIOM_DATA).slice(0, roundTotal);
-      state.answered = Array(roundTotal).fill(null);
-      state.fillWrongCounts = Array(roundTotal).fill(0);
-      state.optionSets = Array(roundTotal).fill(null);
-      state.lastWrong = null;
-      state.pendingAdvance = false;
-      state.renderedMediaIndex = -1;
-    }
-
-    function setMode(mode) {
-      state.mode = mode;
-      document.querySelectorAll(".modeCard").forEach(card => {
-        const active = card.dataset.mode === mode;
-        card.classList.toggle("active", active);
-        card.setAttribute("aria-checked", active ? "true" : "false");
-      });
-    }
-
-    function updateTotalPill() {
-      scorePill.textContent = `共 ${IDIOM_DATA.length} 题`;
-    }
-
-    function preloadImage(src) {
-      if (!src || imageCache.has(src)) return;
-      const img = new Image();
-      img.decoding = "async";
-      img.loading = "eager";
-      img.src = src;
-      imageCache.set(src, img);
-    }
-
-    function preloadVideo(src) {
-      if (!src || imageCache.has(src)) return;
-      const video = document.createElement("video");
-      video.preload = "auto";
-      video.src = src;
-      imageCache.set(src, video);
-    }
-
-    IDIOM_DATA.forEach(item => {
-      preloadImage(item.imageUrl);
-      preloadVideo(item.video);
+  <script>const BASE = "";
+const IDIOM_DATA = [
+  {
+    idiom: "\u5BF9\u725B\u5F39\u7434",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/112bbb5ae39d744da8cb8db675808ffa.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-212322012222/20260522144242.mp4",
+    explain: "\u6BD4\u55BB\u5BF9\u4E0D\u61C2\u9053\u7406\u7684\u4EBA\u8BB2\u9053\u7406\uFF0C\u6216\u8BF4\u8BDD\u4E0D\u770B\u5BF9\u8C61\uFF0C\u767D\u8D39\u529B\u6C14\u3002"
+  },
+  {
+    idiom: "\u4E95\u5E95\u4E4B\u86D9",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/eb540c7f2d96eecc2f2fe50d6225656e.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260525161919.mp4",
+    explain: "\u6BD4\u55BB\u89C1\u8BC6\u72ED\u7A84\u3001\u773C\u754C\u4E0D\u5BBD\u7684\u4EBA\uFF0C\u53EA\u770B\u5230\u5F88\u5C0F\u7684\u4E00\u90E8\u5206\u4E16\u754C\u3002"
+  },
+  {
+    idiom: "\u5B88\u682A\u5F85\u5154",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/c9803344d2020501cf52504112e602e5.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260525163716.mp4",
+    explain: "\u6BD4\u55BB\u4E0D\u4E3B\u52A8\u52AA\u529B\uFF0C\u53EA\u60F3\u9760\u5076\u7136\u7684\u597D\u8FD0\u6C14\u83B7\u5F97\u6210\u529F\u3002"
+  },
+  {
+    idiom: "\u753B\u86C7\u6DFB\u8DB3",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/de0e856afd67c6f44b77f28b49f9293b.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260525180556.mp4",
+    explain: "\u6BD4\u55BB\u505A\u4E86\u591A\u4F59\u7684\u4E8B\uFF0C\u53CD\u800C\u628A\u539F\u672C\u597D\u7684\u4E8B\u60C5\u5F04\u574F\u3002"
+  },
+  {
+    idiom: "\u63A9\u8033\u76D7\u94C3",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/0d6e0bb8a820309494a8f1228faa4e9c.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526104138.mp4",
+    explain: "\u6BD4\u55BB\u81EA\u5DF1\u6B3A\u9A97\u81EA\u5DF1\uFF0C\u4EE5\u4E3A\u63A9\u76D6\u4E8B\u5B9E\u522B\u4EBA\u5C31\u4E0D\u77E5\u9053\u3002"
+  },
+  {
+    idiom: "\u63E0\u82D7\u52A9\u957F",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/67629a9aabaae18a73a7b706d81c050c.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526135635.mp4",
+    explain: "\u6BD4\u55BB\u8FDD\u53CD\u4E8B\u7269\u53D1\u5C55\u7684\u89C4\u5F8B\uFF0C\u6025\u4E8E\u6C42\u6210\uFF0C\u7ED3\u679C\u53CD\u800C\u628A\u4E8B\u60C5\u529E\u574F\u3002"
+  },
+  {
+    idiom: "\u523B\u821F\u6C42\u5251",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/ec0703a60d973b5e5822e533fa4e32f6.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526143144.mp4",
+    explain: "\u6BD4\u55BB\u529E\u4E8B\u4E0D\u61C2\u53D8\u5316\uFF0C\u4ECD\u7528\u65E7\u529E\u6CD5\u89E3\u51B3\u5DF2\u7ECF\u53D8\u5316\u7684\u95EE\u9898\u3002"
+  },
+  {
+    idiom: "\u4EA1\u7F8A\u8865\u7262",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/cdd1110637c47c71dc2ee3ea128d79ae.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526144351.mp4",
+    explain: "\u6BD4\u55BB\u51FA\u4E86\u95EE\u9898\u540E\u53CA\u65F6\u8865\u6551\uFF0C\u8FD8\u53EF\u4EE5\u907F\u514D\u7EE7\u7EED\u53D7\u635F\u3002"
+  },
+  {
+    idiom: "\u73ED\u95E8\u5F04\u65A7",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/0161d28a4e35defe4d2a6d989393de10.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526145246.mp4",
+    explain: "\u6BD4\u55BB\u5728\u884C\u5BB6\u9762\u524D\u5356\u5F04\u672C\u9886\uFF0C\u663E\u5F97\u4E0D\u81EA\u91CF\u529B\u3002"
+  },
+  {
+    idiom: "\u72D0\u5047\u864E\u5A01",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/549b28ed5c260de226b11ed922683c7a.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526150351.mp4",
+    explain: "\u6BD4\u55BB\u501F\u7740\u522B\u4EBA\u7684\u6743\u52BF\u5413\u552C\u4EBA\u3001\u6B3A\u538B\u4EBA\u3002"
+  },
+  {
+    idiom: "\u76F2\u4EBA\u6478\u8C61",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/67397d542dab8d9b4dcd220f28077a07.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526154433.mp4",
+    explain: "\u6BD4\u55BB\u53EA\u4E86\u89E3\u4E8B\u60C5\u7684\u4E00\u90E8\u5206\uFF0C\u5C31\u4EE5\u4E3A\u770B\u5230\u4E86\u5168\u90E8\u3002"
+  },
+  {
+    idiom: "\u9A91\u864E\u96BE\u4E0B",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/fe539e197a472e0682f8095a8496f539.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526155724.mp4",
+    explain: "\u6BD4\u55BB\u4E8B\u60C5\u505A\u5230\u4E00\u534A\uFF0C\u9047\u5230\u56F0\u96BE\u5374\u4E0D\u597D\u505C\u6B62\uFF0C\u53EA\u80FD\u786C\u7740\u5934\u76AE\u7EE7\u7EED\u3002"
+  },
+  {
+    idiom: "\u676F\u5F13\u86C7\u5F71",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/e7bab981ba92f7fa99062128a8955e5a.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526162938.mp4",
+    explain: "\u6BD4\u55BB\u7591\u795E\u7591\u9B3C\uFF0C\u628A\u5E76\u4E0D\u5B58\u5728\u7684\u4E8B\u60C5\u5F53\u6210\u771F\u7684\u800C\u5BB3\u6015\u3002"
+  },
+  {
+    idiom: "\u80F8\u6709\u6210\u7AF9",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/72240f1fa2dd5bb31a7e9da10ba58a05.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526163504.mp4",
+    explain: "\u6BD4\u55BB\u505A\u4E8B\u4E4B\u524D\u5DF2\u7ECF\u6709\u4E86\u5B8C\u6574\u7684\u60F3\u6CD5\u548C\u628A\u63E1\u3002"
+  },
+  {
+    idiom: "\u753B\u9F99\u70B9\u775B",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/8597ccba4f55038b65ec5e0b16230cfb.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526171206.mp4",
+    explain: "\u6BD4\u55BB\u5728\u5173\u952E\u5730\u65B9\u52A0\u4E0A\u4E00\u7B14\uFF0C\u4F7F\u5185\u5BB9\u66F4\u52A0\u751F\u52A8\u6709\u529B\u3002"
+  },
+  {
+    idiom: "\u4E09\u987E\u8305\u5E90",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/667eb707bf0767828154e122753ca56d.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526170050.mp4",
+    explain: "\u6BD4\u55BB\u771F\u8BDA\u5730\u591A\u6B21\u9080\u8BF7\u6216\u62DC\u8BBF\u6709\u624D\u80FD\u7684\u4EBA\u3002"
+  },
+  {
+    idiom: "\u671B\u6885\u6B62\u6E34",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/61abda2a1d1c648f965b2acf07567950.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526175107.mp4",
+    explain: "\u6BD4\u55BB\u7528\u60F3\u8C61\u6216\u7A7A\u60F3\u6765\u5B89\u6170\u81EA\u5DF1\uFF0C\u6682\u65F6\u89E3\u51B3\u56F0\u96BE\u3002"
+  },
+  {
+    idiom: "\u6EE5\u7AFD\u5145\u6570",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/e982ae4c5eff1fbe8c2d64af7e488418.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526173430.mp4",
+    explain: "\u6BD4\u55BB\u6CA1\u6709\u771F\u672C\u9886\u7684\u4EBA\u6DF7\u5728\u6709\u672C\u9886\u7684\u4EBA\u91CC\u9762\u51D1\u6570\u3002"
+  },
+  {
+    idiom: "\u8D1F\u8346\u8BF7\u7F6A",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/da2596f0bb3afafd91ef0acc04df8a1b.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526175814.mp4",
+    explain: "\u8868\u793A\u4E3B\u52A8\u5411\u522B\u4EBA\u8BA4\u9519\u3001\u8D54\u793C\u9053\u6B49\uFF0C\u8BF7\u6C42\u539F\u8C05\u3002"
+  },
+  {
+    idiom: "\u9E64\u7ACB\u9E21\u7FA4",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/b788d662fa8de72a9e0acd037a6c3a4e.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526180249.mp4",
+    explain: "\u6BD4\u55BB\u4E00\u4E2A\u4EBA\u7684\u624D\u80FD\u6216\u4EEA\u8868\u5728\u4E00\u7FA4\u4EBA\u4E2D\u663E\u5F97\u7279\u522B\u7A81\u51FA\u3002"
+  },
+  {
+    idiom: "\u81EA\u76F8\u77DB\u76FE",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/26dbe5f471bafda860eb342d05e6d743.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526182429.mp4",
+    explain: "\u6BD4\u55BB\u8BF4\u8BDD\u6216\u505A\u4E8B\u524D\u540E\u4E0D\u4E00\u81F4\uFF0C\u81EA\u5DF1\u8DDF\u81EA\u5DF1\u51B2\u7A81\u3002"
+  },
+  {
+    idiom: "\u6309\u56FE\u7D22\u9AA5",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/62fbca0f522b5ef7a6eb70683065ee58.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526183917.mp4",
+    explain: "\u6BD4\u55BB\u6309\u7167\u7EBF\u7D22\u53BB\u5BFB\u627E\uFF0C\u4E5F\u53EF\u6307\u505A\u4E8B\u6B7B\u677F\uFF0C\u53EA\u7167\u4E66\u672C\u4E0D\u770B\u5B9E\u9645\u3002"
+  },
+  {
+    idiom: "\u95FB\u9E21\u8D77\u821E",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/e2fc62dac11ef286a350f15959c12376.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526183531.mp4",
+    explain: "\u5F62\u5BB9\u6709\u5FD7\u6C14\u7684\u4EBA\u6293\u7D27\u65F6\u95F4\u52E4\u594B\u52AA\u529B\u3002"
+  },
+  {
+    idiom: "\u7A0B\u95E8\u7ACB\u96EA",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/9a4cf122f0e27b94b7b2e8a91f7e0e50.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526184952.mp4",
+    explain: "\u5F62\u5BB9\u5C0A\u656C\u8001\u5E08\u3001\u8BDA\u5FC3\u6C42\u5B66\u3002"
+  },
+  {
+    idiom: "\u51FF\u58C1\u5077\u5149",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/138178a30a6dd0bc3a3a1c4329585f43.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526190230.mp4",
+    explain: "\u5F62\u5BB9\u5BB6\u5883\u8D2B\u5BD2\u4ECD\u523B\u82E6\u8BFB\u4E66\u3001\u52AA\u529B\u5B66\u4E60\u3002"
+  },
+  {
+    idiom: "\u96EA\u4E2D\u9001\u70AD",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/23a4458a0f1add782367c2dfd5152885.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260526185848.mp4",
+    explain: "\u6BD4\u55BB\u5728\u522B\u4EBA\u6700\u56F0\u96BE\u3001\u6700\u9700\u8981\u5E2E\u52A9\u7684\u65F6\u5019\u7ED9\u4E88\u5E2E\u52A9\u3002"
+  },
+  {
+    idiom: "\u7CBE\u536B\u586B\u6D77",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/d5302726b4215fd81c994d5b3727ade8.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527101259.mp4",
+    explain: "\u6BD4\u55BB\u610F\u5FD7\u575A\u5B9A\uFF0C\u4E0D\u6015\u56F0\u96BE\uFF0C\u575A\u6301\u4E0D\u61C8\u5730\u505A\u4E8B\u3002"
+  },
+  {
+    idiom: "\u767E\u53D1\u767E\u4E2D",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/a5d68a9bc6b02913fd37e607e317e8a6.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527102932.mp4",
+    explain: "\u5F62\u5BB9\u5C04\u7BAD\u6216\u505A\u4E8B\u975E\u5E38\u51C6\u786E\uFF0C\u6BCF\u6B21\u90FD\u80FD\u6210\u529F\u3002"
+  },
+  {
+    idiom: "\u5982\u864E\u6DFB\u7FFC",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/3c41a556601ac381bb0b8f6d9e7909ac.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527102923.mp4",
+    explain: "\u6BD4\u55BB\u5F3A\u8005\u5F97\u5230\u5E2E\u52A9\u540E\u66F4\u52A0\u5F3A\u5927\u3002"
+  },
+  {
+    idiom: "\u5BF9\u75C7\u4E0B\u836F",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/795dc07b8695dd483ea2b34d94ce49dc.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527105159.mp4",
+    explain: "\u6BD4\u55BB\u9488\u5BF9\u5177\u4F53\u95EE\u9898\u91C7\u53D6\u5408\u9002\u7684\u529E\u6CD5\u3002"
+  },
+  {
+    idiom: "\u753B\u997C\u5145\u9965",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/e34810d73a6f7ccb35dbacee3abebb0a.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527114202.mp4",
+    explain: "\u6BD4\u55BB\u7528\u7A7A\u60F3\u6765\u5B89\u6170\u81EA\u5DF1\uFF0C\u4E0D\u80FD\u771F\u6B63\u89E3\u51B3\u95EE\u9898\u3002"
+  },
+  {
+    idiom: "\u4E00\u7BAD\u53CC\u96D5",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/f380e1bb860c7a6a6bec2d7d511126b9.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528104805.mp4",
+    explain: "\u6BD4\u55BB\u505A\u4E00\u4EF6\u4E8B\u540C\u65F6\u8FBE\u5230\u4E24\u4E2A\u76EE\u7684\u3002"
+  },
+  {
+    idiom: "\u4E00\u77F3\u4E8C\u9E1F",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/b221104d8ad8057130a2e1a3a9d81e49.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527112715.mp4",
+    explain: "\u6BD4\u55BB\u505A\u4E00\u4EF6\u4E8B\u540C\u65F6\u5F97\u5230\u4E24\u79CD\u597D\u5904\u3002"
+  },
+  {
+    idiom: "\u6C34\u843D\u77F3\u51FA",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/6e974f86e5edc4a8e8b93756394f67d7.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527141037.mp4",
+    explain: "\u6BD4\u55BB\u4E8B\u60C5\u7684\u771F\u76F8\u5B8C\u5168\u663E\u9732\u51FA\u6765\u3002"
+  },
+  {
+    idiom: "\u753B\u5730\u4E3A\u7262",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/d09828c1f3fd99d38ee18d8789335f23.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527135032.mp4",
+    explain: "\u6BD4\u55BB\u53EA\u5728\u56FA\u5B9A\u8303\u56F4\u5185\u6D3B\u52A8\uFF0C\u81EA\u5DF1\u9650\u5236\u81EA\u5DF1\u3002"
+  },
+  {
+    idiom: "\u5B88\u53E3\u5982\u74F6",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/fee9ea7020bb12566e20a4be99ee3105.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527140823.mp4",
+    explain: "\u5F62\u5BB9\u8BF4\u8BDD\u5F88\u8C28\u614E\uFF0C\u4E25\u5B88\u79D8\u5BC6\u3002"
+  },
+  {
+    idiom: "\u6EF4\u6C34\u7A7F\u77F3",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/4dc8fb965f2a8bcea72bb7a2378bca72.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527172210.mp4",
+    explain: "\u6BD4\u55BB\u53EA\u8981\u957F\u671F\u575A\u6301\uFF0C\u529B\u91CF\u867D\u5C0F\u4E5F\u80FD\u505A\u6210\u5927\u4E8B\u3002"
+  },
+  {
+    idiom: "\u6307\u9E7F\u4E3A\u9A6C",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/69c2276f7a15e3d0a103a8691c5c0474.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527172617.mp4",
+    explain: "\u6BD4\u55BB\u6545\u610F\u98A0\u5012\u9ED1\u767D\uFF0C\u6DF7\u6DC6\u662F\u975E\u3002"
+  },
+  {
+    idiom: "\u676F\u6C34\u8F66\u85AA",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/9208ce462a4c6f9daa0abc5b05ccc182.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527173346.mp4",
+    explain: "\u6BD4\u55BB\u529B\u91CF\u592A\u5C0F\uFF0C\u89E3\u51B3\u4E0D\u4E86\u5927\u7684\u56F0\u96BE\u3002"
+  },
+  {
+    idiom: "\u94C1\u6775\u6210\u9488",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/2f1855cb5378d031df93bad0e5a60f50.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527175019.mp4",
+    explain: "\u6BD4\u55BB\u53EA\u8981\u6709\u6052\u5FC3\uFF0C\u518D\u96BE\u7684\u4E8B\u4E5F\u80FD\u6210\u529F\u3002"
+  },
+  {
+    idiom: "\u4E34\u6E34\u6398\u4E95",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/35e0e78b89af86987685f98c1f74c1ec.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527173359.mp4",
+    explain: "\u6BD4\u55BB\u4E8B\u5230\u4E34\u5934\u624D\u60F3\u529E\u6CD5\uFF0C\u51C6\u5907\u5F97\u592A\u665A\u3002"
+  },
+  {
+    idiom: "\u987A\u624B\u7275\u7F8A",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/929d55b9fde32d8161ab6a95fa73a457.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527174051.mp4",
+    explain: "\u6BD4\u55BB\u8D81\u673A\u62FF\u8D70\u522B\u4EBA\u7684\u4E1C\u897F\u6216\u987A\u4FBF\u505A\u6210\u67D0\u4E8B\u3002"
+  },
+  {
+    idiom: "\u5F00\u95E8\u89C1\u5C71",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/7280d1cc018a11ab2cdc9883be6625f7.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527174553.mp4",
+    explain: "\u6BD4\u55BB\u8BF4\u8BDD\u6216\u5199\u6587\u7AE0\u4E00\u5F00\u59CB\u5C31\u76F4\u63A5\u8FDB\u5165\u4E3B\u9898\u3002"
+  },
+  {
+    idiom: "\u501F\u82B1\u732E\u4F5B",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/1dc7127cb8001af044c87a0e406c123f.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527174733.mp4",
+    explain: "\u6BD4\u55BB\u62FF\u522B\u4EBA\u7684\u4E1C\u897F\u505A\u4EBA\u60C5\u3002"
+  },
+  {
+    idiom: "\u72FC\u541E\u864E\u54BD",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/a7cd690e35a8abd91f9692a1a0d08561.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260527181334.mp4",
+    explain: "\u5F62\u5BB9\u5403\u4E1C\u897F\u53C8\u6025\u53C8\u731B\u3002"
+  },
+  {
+    idiom: "\u706B\u4E0A\u6D47\u6CB9",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/7ddc6790bd3ac3d368bb78c89db2168e.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528110418.mp4",
+    explain: "\u6BD4\u55BB\u4F7F\u5DF2\u7ECF\u6FC0\u70C8\u7684\u60C5\u51B5\u66F4\u52A0\u4E25\u91CD\u3002"
+  },
+  {
+    idiom: "\u629B\u7816\u5F15\u7389",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/4c136b1bad137bd0022aee91f71c6d3a.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528112102.mp4",
+    explain: "\u6BD4\u55BB\u5148\u62FF\u51FA\u81EA\u5DF1\u7C97\u6D45\u7684\u610F\u89C1\uFF0C\u5F15\u51FA\u522B\u4EBA\u66F4\u597D\u7684\u610F\u89C1\u3002"
+  },
+  {
+    idiom: "\u6697\u5EA6\u9648\u4ED3",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/ffda7ecf1a3f5305cbba09904bee6c7d.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528112038.mp4",
+    explain: "\u6BD4\u55BB\u8868\u9762\u4E0A\u7528\u4E00\u79CD\u884C\u52A8\u8FF7\u60D1\u522B\u4EBA\uFF0C\u6697\u4E2D\u53E6\u6709\u5B89\u6392\u3002"
+  },
+  {
+    idiom: "\u8349\u8239\u501F\u7BAD",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/70f62487f745a2e2d19f840d3312db42.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528112501.mp4",
+    explain: "\u6BD4\u55BB\u8FD0\u7528\u667A\u6167\u548C\u6761\u4EF6\uFF0C\u5DE7\u5999\u5730\u89E3\u51B3\u56F0\u96BE\u3002"
+  },
+  {
+    idiom: "\u4E1C\u65BD\u6548\u98A6",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/527b82e734c9278e23910b5f86c96418.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528112622.mp4",
+    explain: "\u6BD4\u55BB\u76F2\u76EE\u6A21\u4EFF\u522B\u4EBA\uFF0C\u7ED3\u679C\u53CD\u800C\u663E\u5F97\u96BE\u770B\u53EF\u7B11\u3002"
+  },
+  {
+    idiom: "\u987A\u6C34\u63A8\u821F",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/247dfe45969d779bd8710f9668e21486.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528113858.mp4",
+    explain: "\u6BD4\u55BB\u987A\u7740\u67D0\u79CD\u8D8B\u52BF\u6216\u673A\u4F1A\uFF0C\u628A\u4E8B\u60C5\u63A8\u8FDB\u4E0B\u53BB\u3002"
+  },
+  {
+    idiom: "\u5982\u9C7C\u5F97\u6C34",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/64514f4cae77847a2b5651997452b086.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528114031.mp4",
+    explain: "\u6BD4\u55BB\u5F97\u5230\u9002\u5408\u81EA\u5DF1\u7684\u73AF\u5883\u6216\u5E2E\u52A9\uFF0C\u975E\u5E38\u81EA\u5728\u987A\u5229\u3002"
+  },
+  {
+    idiom: "\u6253\u8349\u60CA\u86C7",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/0a30e371a5faee10b3dfe4018e9433af.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528115038.mp4",
+    explain: "\u6BD4\u55BB\u884C\u52A8\u4E0D\u8C28\u614E\uFF0C\u60CA\u52A8\u4E86\u5BF9\u65B9\u3002"
+  },
+  {
+    idiom: "\u8D81\u70ED\u6253\u94C1",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/e6b9d89562d4d14c1c0821be3b13ee67.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528114151.mp4",
+    explain: "\u6BD4\u55BB\u6293\u4F4F\u6709\u5229\u65F6\u673A\uFF0C\u53CA\u65F6\u628A\u4E8B\u60C5\u505A\u597D\u3002"
+  },
+  {
+    idiom: "\u87B3\u81C2\u5F53\u8F66",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/88a3e66a62009f761ca8b6b1122e5e25.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528114614.mp4",
+    explain: "\u6BD4\u55BB\u529B\u91CF\u5F88\u5C0F\u5374\u786C\u8981\u963B\u6321\u5F3A\u5927\u7684\u4E8B\u7269\uFF0C\u81EA\u4E0D\u91CF\u529B\u3002"
+  },
+  {
+    idiom: "\u8D70\u9A6C\u89C2\u82B1",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/34deaa5039103f5c27dcda08f008fc57.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528135506.mp4",
+    explain: "\u6BD4\u55BB\u7C97\u7565\u5730\u89C2\u5BDF\u4E8B\u7269\uFF0C\u6CA1\u6709\u6DF1\u5165\u4E86\u89E3\u3002"
+  },
+  {
+    idiom: "\u56EB\u56F5\u541E\u67A3",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/98227432ceda47431f228849d814d9a8.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528135503.mp4",
+    explain: "\u6BD4\u55BB\u5B66\u4E60\u6216\u8BFB\u4E66\u4E0D\u52A0\u5206\u6790\u7406\u89E3\uFF0C\u7B3C\u7EDF\u63A5\u53D7\u3002"
+  },
+  {
+    idiom: "\u8986\u6C34\u96BE\u6536",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/aaa3ec372e4519a7b08b905d46099325.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528134024.mp4",
+    explain: "\u6BD4\u55BB\u4E8B\u60C5\u5DF2\u7ECF\u53D1\u751F\uFF0C\u65E0\u6CD5\u633D\u56DE\u3002"
+  },
+  {
+    idiom: "\u4E00\u5E06\u98CE\u987A",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/c73c55a4df3111eb8371b687bc5ca909.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528134050.mp4",
+    explain: "\u6BD4\u55BB\u4E8B\u60C5\u8FDB\u5C55\u987A\u5229\uFF0C\u6CA1\u6709\u963B\u788D\u3002"
+  },
+  {
+    idiom: "\u80C6\u5C0F\u5982\u9F20",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/3e86c8cbe6a9fec2f8a3ab7e050f4ffb.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528135501.mp4",
+    explain: "\u5F62\u5BB9\u80C6\u5B50\u975E\u5E38\u5C0F\uFF0C\u9047\u4E8B\u5BB9\u6613\u5BB3\u6015\u3002"
+  },
+  {
+    idiom: "\u540D\u843D\u5B59\u5C71",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/ea752ee96572577fd4d9ba8dd96b942f.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528135343.mp4",
+    explain: "\u6307\u8003\u8BD5\u6216\u9009\u62D4\u6CA1\u6709\u88AB\u5F55\u53D6\u3002"
+  },
+  {
+    idiom: "\u5FEB\u9A6C\u52A0\u97AD",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/b29aabe2c8749555237fe532f081751b.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528142615.mp4",
+    explain: "\u6BD4\u55BB\u5728\u5DF2\u6709\u901F\u5EA6\u7684\u57FA\u7840\u4E0A\u7EE7\u7EED\u52A0\u5FEB\uFF0C\u52AA\u529B\u524D\u8FDB\u3002"
+  },
+  {
+    idiom: "\u753B\u864E\u7C7B\u72AC",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/bb629f719621da1084f1c000f7c05197.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528144357.mp4",
+    explain: "\u6BD4\u55BB\u6A21\u4EFF\u5F97\u4E0D\u597D\uFF0C\u60F3\u5B66\u9AD8\u660E\u7684\u6837\u5B50\u5374\u53D8\u5F97\u4E0D\u50CF\u6837\u3002"
+  },
+  {
+    idiom: "\u4E1C\u5F20\u897F\u671B",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/b1ccf4763161f40a159cb0f74a1bd12a.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260529152448.mp4",
+    explain: "\u5F62\u5BB9\u5230\u5904\u770B\uFF0C\u6CE8\u610F\u529B\u4E0D\u96C6\u4E2D\u6216\u5728\u5BFB\u627E\u4EC0\u4E48\u3002"
+  },
+  {
+    idiom: "\u5B89\u5C45\u4E50\u4E1A",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/9c10a34102352411fb233e3369223cad.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528142317.mp4",
+    explain: "\u5F62\u5BB9\u4EBA\u4EEC\u751F\u6D3B\u5B89\u5B9A\uFF0C\u5DE5\u4F5C\u6109\u5FEB\u3002"
+  },
+  {
+    idiom: "\u4E58\u98CE\u7834\u6D6A",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/570de2a8a72bd936df6882b42cf7d393.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260528144443.mp4",
+    explain: "\u6BD4\u55BB\u4E0D\u6015\u56F0\u96BE\uFF0C\u52C7\u6562\u524D\u8FDB\u3002"
+  },
+  {
+    idiom: "\u5927\u5F20\u65D7\u9F13",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/2e5a65a6b84135201306402caf4c1807.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260529150732.mp4",
+    explain: "\u5F62\u5BB9\u58F0\u52BF\u548C\u89C4\u6A21\u5F88\u5927\u5730\u505A\u67D0\u4EF6\u4E8B\u3002"
+  },
+  {
+    idiom: "\u706B\u773C\u91D1\u775B",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/44b598bc20f2dd3d155d4a76edf8c87c.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260529151442.mp4",
+    explain: "\u6BD4\u55BB\u773C\u5149\u654F\u9510\uFF0C\u80FD\u770B\u6E05\u771F\u5047\u548C\u95EE\u9898\u3002"
+  },
+  {
+    idiom: "\u53F6\u516C\u597D\u9F99",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/d365ed726e48ab7f772c3e1965437d39.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260529172944.mp4",
+    explain: "\u6BD4\u55BB\u8868\u9762\u4E0A\u559C\u6B22\u67D0\u4E8B\uFF0C\u5B9E\u9645\u4E0A\u5E76\u4E0D\u771F\u6B63\u559C\u6B22\u3002"
+  },
+  {
+    idiom: "\u9E21\u98DE\u86CB\u6253",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/ae13a4ee01c8ba3bb8a2ed15daa5f1cd.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260529155527.mp4",
+    explain: "\u6BD4\u55BB\u4E24\u5934\u843D\u7A7A\uFF0C\u4EC0\u4E48\u4E5F\u6CA1\u6709\u5F97\u5230\u3002"
+  },
+  {
+    idiom: "\u8E51\u624B\u8E51\u811A",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/b502b0108b37b69d5ddf6c0ef8f8c767.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260529153740.mp4",
+    explain: "\u5F62\u5BB9\u8D70\u8DEF\u6216\u505A\u4E8B\u52A8\u4F5C\u5F88\u8F7B\uFF0C\u6015\u88AB\u4EBA\u53D1\u73B0\u3002"
+  },
+  {
+    idiom: "\u6A2A\u51B2\u76F4\u649E",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/5103354f57417c29a90f70ea842a37a9.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260529161718.mp4",
+    explain: "\u5F62\u5BB9\u4E0D\u987E\u5468\u56F4\u60C5\u51B5\uFF0C\u4E71\u51B2\u4E71\u95EF\u3002"
+  },
+  {
+    idiom: "\u4EA4\u5934\u63A5\u8033",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/e9924490cd0f12f59dc582f745668094.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260529155627.mp4",
+    explain: "\u5F62\u5BB9\u4E24\u4E2A\u4EBA\u9760\u5F97\u5F88\u8FD1\uFF0C\u5C0F\u58F0\u8BF4\u8BDD\u3002"
+  },
+  {
+    idiom: "\u5927\u60CA\u5931\u8272",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/579f2d8f9200d374c3f3e8a544b290f4.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260529161131.mp4",
+    explain: "\u5F62\u5BB9\u975E\u5E38\u5403\u60CA\u5BB3\u6015\uFF0C\u8138\u8272\u90FD\u53D8\u4E86\u3002"
+  },
+  {
+    idiom: "\u5357\u8F95\u5317\u8F99",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/fcb9e2f356456734bdd706687bd8db22.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260529161857.mp4",
+    explain: "\u6BD4\u55BB\u884C\u52A8\u548C\u76EE\u7684\u76F8\u53CD\uFF0C\u8D8A\u52AA\u529B\u79BB\u76EE\u6807\u8D8A\u8FDC\u3002"
+  },
+  {
+    idiom: "\u98CE\u5439\u8349\u52A8",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/a25a256418b9f569f1dcef3ea2169db4.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260529164031.mp4",
+    explain: "\u6BD4\u55BB\u4E00\u70B9\u8F7B\u5FAE\u7684\u52A8\u9759\u6216\u53D8\u5316\u3002"
+  },
+  {
+    idiom: "\u706B\u5192\u4E09\u4E08",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/68283eb264a072c0f255ad12143d9f67.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260529164735.mp4",
+    explain: "\u5F62\u5BB9\u975E\u5E38\u751F\u6C14\u3001\u6012\u6C14\u5F88\u5927\u3002"
+  },
+  {
+    idiom: "\u62B1\u5934\u9F20\u7A9C",
+    imageUrl: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/internalUpload/ai-272350174/cc9ff3236fdcba14317a0d49d230af32.png",
+    video: "https://yuntisyscdn.bookln.cn/ai/upload/forever/prepub/skillUpload/ai-581711051281/20260529164645.mp4",
+    explain: "\u5F62\u5BB9\u614C\u5F20\u9003\u8DD1\u3001\u5341\u5206\u72FC\u72C8\u7684\u6837\u5B50\u3002"
+  }
+];
+const ROUND_SIZE = 5;
+const state = {
+  idx: 0,
+  score: 0,
+  mode: "choice",
+  roundItems: [],
+  answered: [],
+  fillWrongCounts: [],
+  timer: null,
+  pendingAdvance: false,
+  optionSets: [],
+  renderedMediaIndex: -1
+};
+const $ = (id) => document.getElementById(id);
+const artVideo = $("artVideo");
+const options = $("options");
+const answerPanel = $("answerPanel");
+const fillInput = $("fillInput");
+const fillMark = $("fillMark");
+const answerFeedback = $("answerFeedback");
+const submitFillBtn = $("submitFillBtn");
+const questionCount = $("questionCount");
+const scorePill = $("scorePill");
+const finalScore = $("finalScore");
+const finalText = $("finalText");
+const answerModal = $("answerModal");
+const modalAnswerText = $("modalAnswerText");
+const continueBtn = $("continueBtn");
+const imageCache = /* @__PURE__ */ new Map();
+function shuffle(arr) {
+  const copy = arr.slice();
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+function buildOptions(index) {
+  if (state.optionSets[index]) return state.optionSets[index];
+  const correct = state.roundItems[index].idiom;
+  const wrongPool = IDIOM_DATA.map((item) => item.idiom).filter((idiom) => idiom !== correct);
+  const wrongs = shuffle(wrongPool).slice(0, 3);
+  const options2 = shuffle([correct, ...wrongs]);
+  state.optionSets[index] = options2;
+  return options2;
+}
+function resetRound() {
+  const roundTotal = Math.min(ROUND_SIZE, IDIOM_DATA.length);
+  state.idx = 0;
+  state.score = 0;
+  state.roundItems = shuffle(IDIOM_DATA).slice(0, roundTotal);
+  state.answered = Array(roundTotal).fill(null);
+  state.fillWrongCounts = Array(roundTotal).fill(0);
+  state.optionSets = Array(roundTotal).fill(null);
+  state.lastWrong = null;
+  state.pendingAdvance = false;
+  state.renderedMediaIndex = -1;
+}
+function setMode(mode) {
+  state.mode = mode;
+  document.querySelectorAll(".modeCard").forEach((card) => {
+    const active = card.dataset.mode === mode;
+    card.classList.toggle("active", active);
+    card.setAttribute("aria-checked", active ? "true" : "false");
+  });
+}
+function updateTotalPill() {
+  scorePill.textContent = `\u5171 ${IDIOM_DATA.length} \u9898`;
+}
+function preloadImage(src) {
+  if (!src || imageCache.has(src)) return;
+  const img = new Image();
+  img.decoding = "async";
+  img.loading = "eager";
+  img.src = src;
+  imageCache.set(src, img);
+}
+function preloadVideo(src) {
+  if (!src || imageCache.has(src)) return;
+  const video = document.createElement("video");
+  video.preload = "auto";
+  video.src = src;
+  imageCache.set(src, video);
+}
+IDIOM_DATA.forEach((item) => {
+  preloadImage(item.imageUrl);
+  preloadVideo(item.video);
+});
+function render(forceMediaReplay = false) {
+  if (!state.roundItems.length) resetRound();
+  const item = state.roundItems[state.idx];
+  const currentVideo = item.video;
+  preloadImage(item.imageUrl);
+  preloadVideo(currentVideo);
+  if (forceMediaReplay || state.renderedMediaIndex !== state.idx) {
+    state.renderedMediaIndex = state.idx;
+    artVideo.pause();
+    artVideo.controls = false;
+    artVideo.poster = item.imageUrl;
+    artVideo.src = currentVideo;
+    artVideo.currentTime = 0;
+    artVideo.load();
+    artVideo.play().catch(() => {
+      artVideo.controls = true;
     });
-
-    function render(forceMediaReplay = false) {
-      if (!state.roundItems.length) resetRound();
-      const item = state.roundItems[state.idx];
-      const currentVideo = item.video;
-      preloadImage(item.imageUrl);
-      preloadVideo(currentVideo);
-      if (forceMediaReplay || state.renderedMediaIndex !== state.idx) {
-        state.renderedMediaIndex = state.idx;
-        artVideo.pause();
-        artVideo.controls = false;
-        artVideo.poster = item.imageUrl;
-        artVideo.src = currentVideo;
-        artVideo.currentTime = 0;
-        artVideo.load();
-        artVideo.play().catch(() => {
-          artVideo.controls = true;
-        });
-      }
-      const roundTotal = state.roundItems.length;
-      if (state.idx < roundTotal - 1) {
-        preloadImage(state.roundItems[state.idx + 1].imageUrl);
-        preloadVideo(state.roundItems[state.idx + 1].video);
-      }
-      questionCount.textContent = `${state.idx + 1} / ${roundTotal}`;
-      updateTotalPill();
-      if (state.mode === "fill") {
-        renderFillAnswer(item);
-      } else {
-        renderChoiceAnswer(item);
-      }
+  }
+  const roundTotal = state.roundItems.length;
+  if (state.idx < roundTotal - 1) {
+    preloadImage(state.roundItems[state.idx + 1].imageUrl);
+    preloadVideo(state.roundItems[state.idx + 1].video);
+  }
+  questionCount.textContent = `${state.idx + 1} / ${roundTotal}`;
+  updateTotalPill();
+  if (state.mode === "fill") {
+    renderFillAnswer(item);
+  } else {
+    renderChoiceAnswer(item);
+  }
+}
+function renderChoiceAnswer(item) {
+  answerPanel.classList.remove("active");
+  options.classList.remove("hidden");
+  options.innerHTML = "";
+  buildOptions(state.idx).forEach((opt) => {
+    const btn = document.createElement("button");
+    btn.className = "opt";
+    btn.textContent = opt;
+    btn.disabled = state.answered[state.idx] != null || state.pendingAdvance;
+    if (state.answered[state.idx] != null) {
+      if (opt === item.idiom) btn.classList.add("correct");
+      if (opt !== item.idiom && state.answered[state.idx] === false && opt === state.lastWrong) btn.classList.add("wrong");
     }
-
-    function renderChoiceAnswer(item) {
-      answerPanel.classList.remove("active");
-      options.classList.remove("hidden");
-      options.innerHTML = "";
-      buildOptions(state.idx).forEach(opt => {
-        const btn = document.createElement("button");
-        btn.className = "opt";
-        btn.textContent = opt;
-        btn.disabled = state.answered[state.idx] != null || state.pendingAdvance;
-        if (state.answered[state.idx] != null) {
-          if (opt === item.idiom) btn.classList.add("correct");
-          if (opt !== item.idiom && state.answered[state.idx] === false && opt === state.lastWrong) btn.classList.add("wrong");
-        }
-        btn.addEventListener("click", () => choose(opt));
-        options.appendChild(btn);
-      });
-    }
-
-    function renderFillAnswer(item) {
-      options.classList.add("hidden");
-      options.innerHTML = "";
-      answerPanel.classList.add("active");
-      const answered = state.answered[state.idx];
-      fillInput.disabled = answered != null || state.pendingAdvance;
-      submitFillBtn.disabled = answered != null || state.pendingAdvance;
-      fillMark.textContent = answered === true ? "✓" : "";
-      answerFeedback.textContent = "";
-      if (answered == null && !state.pendingAdvance) {
-        fillInput.value = "";
-        setTimeout(() => fillInput.focus(), 0);
-      }
-    }
-
-    function choose(opt) {
-      const item = state.roundItems[state.idx];
-      if (state.answered[state.idx] != null) return;
-      if (state.timer) {
-        clearTimeout(state.timer);
-        state.timer = null;
-      }
-      const ok = opt === item.idiom;
-      state.answered[state.idx] = ok;
-      if (ok) state.score += 1;
-      state.lastWrong = opt;
-      updateTotalPill();
-      render();
-      state.pendingAdvance = true;
-      state.timer = setTimeout(() => {
-        state.pendingAdvance = false;
-        state.timer = null;
-        advance();
-      }, ok ? 1000 : 3000);
-    }
-
-    function normalizeAnswer(text) {
-      return text.replace(/\s+/g, "").replace(/[，。、“”‘’！!？?；;：:,.]/g, "");
-    }
-
-    function submitFillAnswer() {
-      const item = state.roundItems[state.idx];
-      if (state.answered[state.idx] != null || state.pendingAdvance) return;
-      if (state.timer) {
-        clearTimeout(state.timer);
-        state.timer = null;
-      }
-      const userAnswer = normalizeAnswer(fillInput.value);
-      if (!userAnswer) {
-        answerFeedback.textContent = "请先作答";
-        fillInput.focus();
-        return;
-      }
-      const ok = userAnswer === item.idiom;
-      if (ok) {
-        state.answered[state.idx] = true;
-        state.score += 1;
-        updateTotalPill();
-        render();
-        state.pendingAdvance = true;
-        state.timer = setTimeout(() => {
-          state.pendingAdvance = false;
-          state.timer = null;
-          advance();
-        }, 1000);
-        return;
-      }
-      state.fillWrongCounts[state.idx] += 1;
-      if (state.fillWrongCounts[state.idx] < 2) {
-        answerFeedback.textContent = "不对，再试一次";
-        fillInput.value = "";
-        fillInput.focus();
-        return;
-      }
-      state.answered[state.idx] = false;
-      updateTotalPill();
-      render();
-      showAnswerModal(item.idiom);
-    }
-
-    function showAnswerModal(answer) {
-      modalAnswerText.textContent = answer;
-      answerModal.classList.add("active");
-      continueBtn.focus();
-    }
-
-    function hideAnswerModal() {
-      answerModal.classList.remove("active");
-    }
-
-    function showGame() {
-      resetRound();
-      $("home").classList.add("hidden");
-      $("game").classList.add("active");
-      $("result").classList.remove("active");
-      render(true);
-    }
-
-    function showResult() {
-      $("game").classList.remove("active");
-      $("result").classList.add("active");
-      artVideo.pause();
-      const roundTotal = state.roundItems.length;
-      finalScore.textContent = `正确 ${state.score} 题`;
-      const level = state.score === roundTotal ? "满分！你已经很会看视频抓线索了。" : state.score >= Math.ceil(roundTotal * 0.75) ? "很棒，基本能读懂视频线索了。" : "没关系，我们再练一轮就会更稳。";
-      finalText.textContent = level;
-      window.scrollTo({top:0,behavior:"smooth"});
-    }
-
-    function advance() {
-      if (state.idx < state.roundItems.length - 1) {
-        state.idx += 1;
-        render();
-      } else {
-        showResult();
-      }
-    }
-
-    function clearActiveTimer() {
-      if (state.timer) {
-        clearTimeout(state.timer);
-        state.timer = null;
-      }
-    }
-
-    function stopCurrentVideo() {
-      artVideo.pause();
-      artVideo.removeAttribute("src");
-      artVideo.removeAttribute("poster");
-      artVideo.load();
-    }
-
-    function returnHome() {
-      clearActiveTimer();
-      hideAnswerModal();
-      resetRound();
-      stopCurrentVideo();
-      updateTotalPill();
-      questionCount.textContent = `1 / ${state.roundItems.length}`;
-      $("home").classList.remove("hidden");
-      $("game").classList.remove("active");
-      $("result").classList.remove("active");
-      window.scrollTo({top:0,behavior:"smooth"});
-    }
-
-    document.querySelectorAll(".modeCard").forEach(card => {
-      card.addEventListener("click", () => setMode(card.dataset.mode));
-    });
-    $("startBtn").addEventListener("click", showGame);
-    submitFillBtn.addEventListener("click", submitFillAnswer);
-    fillInput.addEventListener("keydown", event => {
-      if (event.key === "Enter") submitFillAnswer();
-    });
-    $("againBtn").addEventListener("click", () => {
-      clearActiveTimer();
-      hideAnswerModal();
-      resetRound();
-      $("home").classList.add("hidden");
-      $("game").classList.add("active");
-      $("result").classList.remove("active");
-      window.scrollTo({top:0,behavior:"smooth"});
-      render(true);
-    });
-    $("homeBtn").addEventListener("click", returnHome);
-    continueBtn.addEventListener("click", () => {
-      hideAnswerModal();
-      advance();
-    });
-
-    resetRound();
-    questionCount.textContent = `1 / ${state.roundItems.length}`;
+    btn.addEventListener("click", () => choose(opt));
+    options.appendChild(btn);
+  });
+}
+function renderFillAnswer(item) {
+  options.classList.add("hidden");
+  options.innerHTML = "";
+  answerPanel.classList.add("active");
+  const answered = state.answered[state.idx];
+  fillInput.disabled = answered != null || state.pendingAdvance;
+  submitFillBtn.disabled = answered != null || state.pendingAdvance;
+  fillMark.textContent = answered === true ? "\u2713" : "";
+  answerFeedback.textContent = "";
+  if (answered == null && !state.pendingAdvance) {
+    fillInput.value = "";
+    setTimeout(() => fillInput.focus(), 0);
+  }
+}
+function choose(opt) {
+  const item = state.roundItems[state.idx];
+  if (state.answered[state.idx] != null) return;
+  if (state.timer) {
+    clearTimeout(state.timer);
+    state.timer = null;
+  }
+  const ok = opt === item.idiom;
+  state.answered[state.idx] = ok;
+  if (ok) state.score += 1;
+  state.lastWrong = opt;
+  updateTotalPill();
+  render();
+  state.pendingAdvance = true;
+  state.timer = setTimeout(() => {
+    state.pendingAdvance = false;
+    state.timer = null;
+    advance();
+  }, ok ? 1e3 : 3e3);
+}
+function normalizeAnswer(text) {
+  return text.replace(/\s+/g, "").replace(/[，。、“”‘’！!？?；;：:,.]/g, "");
+}
+function submitFillAnswer() {
+  const item = state.roundItems[state.idx];
+  if (state.answered[state.idx] != null || state.pendingAdvance) return;
+  if (state.timer) {
+    clearTimeout(state.timer);
+    state.timer = null;
+  }
+  const userAnswer = normalizeAnswer(fillInput.value);
+  if (!userAnswer) {
+    answerFeedback.textContent = "\u8BF7\u5148\u4F5C\u7B54";
+    fillInput.focus();
+    return;
+  }
+  const ok = userAnswer === item.idiom;
+  if (ok) {
+    state.answered[state.idx] = true;
+    state.score += 1;
     updateTotalPill();
-  </script>
+    render();
+    state.pendingAdvance = true;
+    state.timer = setTimeout(() => {
+      state.pendingAdvance = false;
+      state.timer = null;
+      advance();
+    }, 1e3);
+    return;
+  }
+  state.fillWrongCounts[state.idx] += 1;
+  if (state.fillWrongCounts[state.idx] < 2) {
+    answerFeedback.textContent = "\u4E0D\u5BF9\uFF0C\u518D\u8BD5\u4E00\u6B21";
+    fillInput.value = "";
+    fillInput.focus();
+    return;
+  }
+  state.answered[state.idx] = false;
+  updateTotalPill();
+  render();
+  showAnswerModal(item.idiom);
+}
+function showAnswerModal(answer) {
+  modalAnswerText.textContent = answer;
+  answerModal.classList.add("active");
+  continueBtn.focus();
+}
+function hideAnswerModal() {
+  answerModal.classList.remove("active");
+}
+function showGame() {
+  resetRound();
+  $("home").classList.add("hidden");
+  $("game").classList.add("active");
+  $("result").classList.remove("active");
+  render(true);
+}
+function showResult() {
+  $("game").classList.remove("active");
+  $("result").classList.add("active");
+  artVideo.pause();
+  const roundTotal = state.roundItems.length;
+  finalScore.textContent = `\u6B63\u786E ${state.score} \u9898`;
+  const level = state.score === roundTotal ? "\u6EE1\u5206\uFF01\u4F60\u5DF2\u7ECF\u5F88\u4F1A\u770B\u89C6\u9891\u6293\u7EBF\u7D22\u4E86\u3002" : state.score >= Math.ceil(roundTotal * 0.75) ? "\u5F88\u68D2\uFF0C\u57FA\u672C\u80FD\u8BFB\u61C2\u89C6\u9891\u7EBF\u7D22\u4E86\u3002" : "\u6CA1\u5173\u7CFB\uFF0C\u6211\u4EEC\u518D\u7EC3\u4E00\u8F6E\u5C31\u4F1A\u66F4\u7A33\u3002";
+  finalText.textContent = level;
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+function advance() {
+  if (state.idx < state.roundItems.length - 1) {
+    state.idx += 1;
+    render();
+  } else {
+    showResult();
+  }
+}
+function clearActiveTimer() {
+  if (state.timer) {
+    clearTimeout(state.timer);
+    state.timer = null;
+  }
+}
+function stopCurrentVideo() {
+  artVideo.pause();
+  artVideo.removeAttribute("src");
+  artVideo.removeAttribute("poster");
+  artVideo.load();
+}
+function returnHome() {
+  clearActiveTimer();
+  hideAnswerModal();
+  resetRound();
+  stopCurrentVideo();
+  updateTotalPill();
+  questionCount.textContent = `1 / ${state.roundItems.length}`;
+  $("home").classList.remove("hidden");
+  $("game").classList.remove("active");
+  $("result").classList.remove("active");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+document.querySelectorAll(".modeCard").forEach((card) => {
+  card.addEventListener("click", () => setMode(card.dataset.mode));
+});
+$("startBtn").addEventListener("click", showGame);
+submitFillBtn.addEventListener("click", submitFillAnswer);
+fillInput.addEventListener("keydown", (event) => {
+  if (event.key === "Enter") submitFillAnswer();
+});
+$("againBtn").addEventListener("click", () => {
+  clearActiveTimer();
+  hideAnswerModal();
+  resetRound();
+  $("home").classList.add("hidden");
+  $("game").classList.add("active");
+  $("result").classList.remove("active");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  render(true);
+});
+$("homeBtn").addEventListener("click", returnHome);
+continueBtn.addEventListener("click", () => {
+  hideAnswerModal();
+  advance();
+});
+resetRound();
+questionCount.textContent = `1 / ${state.roundItems.length}`;
+updateTotalPill();
+</script>
 <script src="../tv-remote.js"></script></body>
 </html>

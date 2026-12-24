@@ -315,216 +315,160 @@
         </div>
     </div>
 
-    <script>
-        // Game State
-        const state = {
-            level: 1,
-            sequence: [],
-            playerIndex: 0,
-            isShowingSequence: false,
-            isPlaying: false,
-            blocks: []
-        };
-
-        // Audio Resources (Base64)
-        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        
-        function playTone(freq, type, duration) {
-            if (audioCtx.state === 'suspended') audioCtx.resume();
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            osc.type = type;
-            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-            gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-            osc.connect(gain);
-            gain.connect(audioCtx.destination);
-            osc.start();
-            osc.stop(audioCtx.currentTime + duration);
-        }
-
-        function playSuccessSound() {
-            playTone(800, 'sine', 0.1);
-        }
-
-        function playFailSound() {
-            playTone(150, 'sawtooth', 0.3);
-        }
-
-        // DOM Elements
-        const gridContainer = document.getElementById('grid-container');
-        const blocks = Array.from(document.querySelectorAll('.block'));
-        const overlay = document.getElementById('overlay');
-        const startBtn = document.getElementById('start-btn');
-        const levelIndicator = document.getElementById('level-indicator');
-        const gameMsg = document.getElementById('game-msg');
-        const rankIcon = document.getElementById('rank-icon');
-        const helpIcon = document.getElementById('help-icon');
-        const modal = document.getElementById('modal');
-        const modalClose = document.getElementById('modal-close');
-
-        // Initialization
-        window.addEventListener('message', function(event) {
-            if (event.data.type === 'SEND_JSON_DATA') {
-                startApp(event.data.payload);
-            }
-        });
-        
-        // Initial Request
-        window.parent.postMessage({ type: 'GET_JSON_DATA' }, '*');
-
-        function startApp(payload) {
-            // Reset state
-            state.level = 1;
-            state.sequence = [];
-            state.playerIndex = 0;
-            state.isShowingSequence = false;
-            state.isPlaying = false;
-            
-            // Show overlay
-            overlay.style.display = 'flex';
-            updateLevelDisplay();
-        }
-
-        // Event Listeners
-        startBtn.addEventListener('click', () => {
-            overlay.style.display = 'none';
-            initGame();
-        });
-
-        rankIcon.addEventListener('click', () => {
-            window.parent.postMessage({type: 'GAME_RANK'}, '*');
-        });
-
-        helpIcon.addEventListener('click', () => {
-            modal.style.display = 'flex';
-        });
-
-        modalClose.addEventListener('click', () => {
-            modal.style.display = 'none';
-        });
-
-        blocks.forEach((block, index) => {
-            block.addEventListener('click', () => handleBlockClick(index));
-            // Mobile touch fix
-            block.addEventListener('touchstart', (e) => {
-                e.preventDefault(); 
-                handleBlockClick(index);
-            }, {passive: false});
-        });
-
-        // Game Logic
-        function initGame() {
-            state.level = 1;
-            state.sequence = [];
-            state.isPlaying = true;
-            nextLevel();
-        }
-
-        function updateLevelDisplay() {
-            levelIndicator.textContent = `第${state.level}关`;
-        }
-
-        function nextLevel() {
-            state.playerIndex = 0;
-            updateLevelDisplay();
-            gameMsg.textContent = "请观察顺序...";
-            
-            // Add new step
-            const randomBlock = Math.floor(Math.random() * 9);
-            state.sequence.push(randomBlock);
-            
-            // Play sequence
-            setTimeout(() => playSequence(), 1000);
-        }
-
-        function playSequence() {
-            state.isShowingSequence = true;
-            let i = 0;
-            
-            const interval = setInterval(() => {
-                if (i >= state.sequence.length) {
-                    clearInterval(interval);
-                    state.isShowingSequence = false;
-                    gameMsg.textContent = "轮到你了！";
-                    return;
-                }
-                
-                highlightBlock(state.sequence[i]);
-                i++;
-            }, 1000); // 1s interval
-        }
-
-        function highlightBlock(index) {
-            const block = blocks[index];
-            block.classList.add('active');
-            playSuccessSound(); // Use pleasant sound for demo
-            
-            setTimeout(() => {
-                block.classList.remove('active');
-            }, 500); // 0.5s duration as per requirement
-        }
-
-        function handleBlockClick(index) {
-            if (!state.isPlaying || state.isShowingSequence) return;
-
-            // Feedback
-            const block = blocks[index];
-            
-            // Check logic
-            if (index === state.sequence[state.playerIndex]) {
-                // Correct
-                block.classList.add('correct');
-                playSuccessSound();
-                setTimeout(() => block.classList.remove('correct'), 200);
-                
-                state.playerIndex++;
-
-                // Check if level complete
-                if (state.playerIndex === state.sequence.length) {
-                    state.level++;
-                    state.isShowingSequence = true; // Block input during wait
-                    gameMsg.textContent = "正确！准备下一关";
-                    setTimeout(nextLevel, 1000);
-                }
-            } else {
-                // Wrong
-                handleFailure();
-            }
-        }
-
-        function handleFailure() {
-            state.isPlaying = false;
-            playFailSound();
-            gameMsg.textContent = "挑战失败";
-            
-            // Shake effect
-            document.body.classList.add('shake');
-            setTimeout(() => {
-                document.body.classList.remove('shake');
-            }, 500);
-
-            const completedLevels = state.level - 1;
-            
-            // Logic based on requirements
-            // > 10 levels passed (reached level 11+) -> Success
-            if (completedLevels >= 10) {
-                window.parent.postMessage({
-                    type: 'GAME_OVER',
-                    payload: { score: completedLevels }
-                }, '*');
-            } else {
-                window.parent.postMessage({ type: 'GAME_FAIL' }, '*');
-            }
-
-            // Reset UI after delay
-            setTimeout(() => {
-                overlay.style.display = 'flex';
-                state.sequence = [];
-                state.level = 1;
-                updateLevelDisplay();
-            }, 1500);
-        }
-    </script>
+    <script>const state = {
+  level: 1,
+  sequence: [],
+  playerIndex: 0,
+  isShowingSequence: false,
+  isPlaying: false,
+  blocks: []
+};
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playTone(freq, type, duration) {
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+  gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(1e-3, audioCtx.currentTime + duration);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + duration);
+}
+function playSuccessSound() {
+  playTone(800, "sine", 0.1);
+}
+function playFailSound() {
+  playTone(150, "sawtooth", 0.3);
+}
+const gridContainer = document.getElementById("grid-container");
+const blocks = Array.from(document.querySelectorAll(".block"));
+const overlay = document.getElementById("overlay");
+const startBtn = document.getElementById("start-btn");
+const levelIndicator = document.getElementById("level-indicator");
+const gameMsg = document.getElementById("game-msg");
+const rankIcon = document.getElementById("rank-icon");
+const helpIcon = document.getElementById("help-icon");
+const modal = document.getElementById("modal");
+const modalClose = document.getElementById("modal-close");
+window.addEventListener("message", function(event) {
+  if (event.data.type === "SEND_JSON_DATA") {
+    startApp(event.data.payload);
+  }
+});
+window.parent.postMessage({ type: "GET_JSON_DATA" }, "*");
+function startApp(payload) {
+  state.level = 1;
+  state.sequence = [];
+  state.playerIndex = 0;
+  state.isShowingSequence = false;
+  state.isPlaying = false;
+  overlay.style.display = "flex";
+  updateLevelDisplay();
+}
+startBtn.addEventListener("click", () => {
+  overlay.style.display = "none";
+  initGame();
+});
+rankIcon.addEventListener("click", () => {
+  window.parent.postMessage({ type: "GAME_RANK" }, "*");
+});
+helpIcon.addEventListener("click", () => {
+  modal.style.display = "flex";
+});
+modalClose.addEventListener("click", () => {
+  modal.style.display = "none";
+});
+blocks.forEach((block, index) => {
+  block.addEventListener("click", () => handleBlockClick(index));
+  block.addEventListener("touchstart", (e) => {
+    e.preventDefault();
+    handleBlockClick(index);
+  }, { passive: false });
+});
+function initGame() {
+  state.level = 1;
+  state.sequence = [];
+  state.isPlaying = true;
+  nextLevel();
+}
+function updateLevelDisplay() {
+  levelIndicator.textContent = `\u7B2C${state.level}\u5173`;
+}
+function nextLevel() {
+  state.playerIndex = 0;
+  updateLevelDisplay();
+  gameMsg.textContent = "\u8BF7\u89C2\u5BDF\u987A\u5E8F...";
+  const randomBlock = Math.floor(Math.random() * 9);
+  state.sequence.push(randomBlock);
+  setTimeout(() => playSequence(), 1e3);
+}
+function playSequence() {
+  state.isShowingSequence = true;
+  let i = 0;
+  const interval = setInterval(() => {
+    if (i >= state.sequence.length) {
+      clearInterval(interval);
+      state.isShowingSequence = false;
+      gameMsg.textContent = "\u8F6E\u5230\u4F60\u4E86\uFF01";
+      return;
+    }
+    highlightBlock(state.sequence[i]);
+    i++;
+  }, 1e3);
+}
+function highlightBlock(index) {
+  const block = blocks[index];
+  block.classList.add("active");
+  playSuccessSound();
+  setTimeout(() => {
+    block.classList.remove("active");
+  }, 500);
+}
+function handleBlockClick(index) {
+  if (!state.isPlaying || state.isShowingSequence) return;
+  const block = blocks[index];
+  if (index === state.sequence[state.playerIndex]) {
+    block.classList.add("correct");
+    playSuccessSound();
+    setTimeout(() => block.classList.remove("correct"), 200);
+    state.playerIndex++;
+    if (state.playerIndex === state.sequence.length) {
+      state.level++;
+      state.isShowingSequence = true;
+      gameMsg.textContent = "\u6B63\u786E\uFF01\u51C6\u5907\u4E0B\u4E00\u5173";
+      setTimeout(nextLevel, 1e3);
+    }
+  } else {
+    handleFailure();
+  }
+}
+function handleFailure() {
+  state.isPlaying = false;
+  playFailSound();
+  gameMsg.textContent = "\u6311\u6218\u5931\u8D25";
+  document.body.classList.add("shake");
+  setTimeout(() => {
+    document.body.classList.remove("shake");
+  }, 500);
+  const completedLevels = state.level - 1;
+  if (completedLevels >= 10) {
+    window.parent.postMessage({
+      type: "GAME_OVER",
+      payload: { score: completedLevels }
+    }, "*");
+  } else {
+    window.parent.postMessage({ type: "GAME_FAIL" }, "*");
+  }
+  setTimeout(() => {
+    overlay.style.display = "flex";
+    state.sequence = [];
+    state.level = 1;
+    updateLevelDisplay();
+  }, 1500);
+}
+</script>
 <script src="../tv-remote.js"></script></body>
 </html>
