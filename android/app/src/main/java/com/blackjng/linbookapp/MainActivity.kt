@@ -24,6 +24,9 @@ class MainActivity : AppCompatActivity() {
             domStorageEnabled = true
             allowFileAccess = true
             allowContentAccess = true
+            try { allowFileAccessFromFileURLs = true } catch (e: Exception) {}
+            try { allowUniversalAccessFromFileURLs = true } catch (e: Exception) {}
+            mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
             cacheMode = WebSettings.LOAD_DEFAULT
             mediaPlaybackRequiresUserGesture = false
             loadWithOverviewMode = true

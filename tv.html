@@ -73,7 +73,7 @@ html,body{height:100%;background:var(--bg);color:var(--txt);font-family:"PingFan
   <div class="top">
     <div class="logo">布克AI TV</div>
     <div class="tabs" id="tabs"></div>
-    <div class="top-right"><span class="badge" id="verBadge">v1.0.0</span><span id="clock"></span></div>
+    <div class="top-right"><span class="badge" id="verBadge">v1.0.1</span><span id="clock"></span></div>
   </div>
   <div class="main">
     <div class="view active" id="view-books">
@@ -105,9 +105,8 @@ html,body{height:100%;background:var(--bg);color:var(--txt);font-family:"PingFan
 <div class="hint">遥控器：方向键移动 · 确认键打开 · 返回键退出</div>
 <div class="toast" id="toast"></div>
 <script src="tv-update.js"></script>
-<!-- 轻量工具/游戏数据先行，7MB 书库后台加载，首屏秒开 -->
+<!-- 轻量工具/游戏数据先行，7MB 书库由 tv.js 首屏渲染后异步加载，避免白屏 -->
 <script src="data/appdata-core.js"></script>
 <script src="tv.js"></script>
-<script src="data/appdata.js" defer></script>
 </body>
 </html>
