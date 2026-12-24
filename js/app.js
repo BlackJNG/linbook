@@ -321,11 +321,16 @@ function allBooks(){
       kind:b.kind, eps:b, builtin:false
     };
   });
-  // 内置书（宝葫芦微信合集 + 6 个专项训练）+ 用户自建
-  // 兼容旧数据：早期内置书用 tag 字段存分类（如"专项训练"），这里补回 cat
-  const manual=state.books.filter(b=>!b.niuId).map(b=>({...b,cat:b.cat||b.tag||'自建',key:'m_'+b.id,builtin:true}));
-  // 学习 / 微信 分类：原版链接和本地工具做成"书"嵌套进书架，点开即内嵌
-  const tools=(typeof TOOLS_BOOKS!=='undefined')?TOOLS_BOOKS.map(t=>({...t,key:'tool_'+t.id,author:t.wx?'需微信打开':'布克AI·学习',builtin:true})):[];
+  // 内置书（宝葫芦自我保护绘本 + 6 个专项训练）+ 用户自建
+  // 兼容旧数据：早期内置书用 tag 字段存分类（如"专项训练"/"微信合集"），这里补回 cat
+  // 兼容迁移：旧版 b1 在"微信合集"，现归入"学习"并加（微信）提醒；"微信"分类已取消
+  const manual=state.books.filter(b=>!b.niuId).map(b=>{
+    const c={...b,cat:b.cat||b.tag||'自建',key:'m_'+b.id,builtin:true};
+    if(c.id==='b1'){c.cat='学习';c.wx=true;if(!/（微信）$/.test(c.title))c.title=c.title+'（微信）'}
+    return c;
+  });
+  // 学习分类：原版链接和本地工具做成"书"嵌套进书架，点开即内嵌（"微信"分类已移除）
+  const tools=(typeof TOOLS_BOOKS!=='undefined')?TOOLS_BOOKS.filter(t=>t.cat!=='微信').map(t=>({...t,key:'tool_'+t.id,author:t.wx?'需微信打开':'布克AI·学习',builtin:true})):[];
   return [...tools,...manual,...v2];
 }
 function niuEmoji(cat){
@@ -338,7 +343,7 @@ function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt
 
 function renderShelf(){
   // 分类来源用 allBooks()（已兼容旧数据的 tag->cat），确保"专项训练"等分类可见
-  const cats=['全部',...new Set(allBooks().map(b=>b.cat).filter(Boolean))];
+  const cats=['全部',...new Set(allBooks().map(b=>b.cat).filter(c=>c&&c!=='微信'&&c!=='微信合集'))];
   $('#catChips').innerHTML=cats.map(c=>`<button class="chip ${state.cat===c?'active':''}" data-cat="${c}">${c}</button>`).join('');
   $('#catChips').querySelectorAll('.chip').forEach(el=>el.onclick=()=>{state.cat=el.dataset.cat;state.visible=24;renderShelf()});
   $('#btnToggleFav').classList.toggle('on',state.favOnly);
@@ -414,10 +419,10 @@ let currentAudio=null;
 function embedUrl(u){
   if(!u)return '';
   if(/hingsen\.com\/(yinpinFirst|xinshiyeYinPin)/.test(u))return u;       // 书牛播放器页：无遮罩，可直接嵌
-  // 专项训练：改用页面自带的 prevew 预览路由，跳过"请在微信客户端打开"遮罩
-  if(/book\.whbjswh\.com\/pages\/nbook\/spages/.test(u)){
+  // 专项训练：改用 https 的 prevew 预览路由，跳过"请在微信客户端打开"遮罩，且可在 https 页面直接内嵌显示内页
+  if(/book\.whbjswh\.com\/pages\/nbook\/(spages|prevew)/.test(u)){
     const id=(u.match(/[?&]id=([^&#]+)/)||[])[1]||'';
-    return 'http://book.whbjswh.com/pages/nbook/prevew?id='+encodeURIComponent(id);
+    return 'https://book.whbjswh.com/pages/nbook/prevew?id='+encodeURIComponent(id);
   }
   // 学习原版：zhizhuma / bookln / apph5 学习工具页，可内嵌
   if(/mp\.zhizhuma\.com\/webappv2\/(study|translation)/.test(u))return u;
@@ -427,6 +432,13 @@ function embedUrl(u){
   return '';
 }
 let currentVideo=null;
+// 集名超长阈值：任一集名超过 LONG_EP 字，整列改为单列（避免两列挤压/截断）
+const LONG_EP=10;
+function epListHTML(eps,attr){
+  const maxLen=eps.reduce((m,e)=>Math.max(m,String(e[0]||'').length),0);
+  const cls='ep-list'+(maxLen>LONG_EP?' single':'');
+  return `<div class="${cls}">${eps.map((e,i)=>`<button class="ep-item ${i===0?'on':''}" data-${attr}="${i}"><span class="ep-num">${i+1}</span><span class="ep-name">${esc(e[0]||('第'+(i+1)+'集'))}</span>${i===0?icon('play'):''}</button>`).join('')}</div>`;
+}
 function openReader(b,isNiu){
   if(!b)return;
   if(currentAudio){currentAudio.pause();currentAudio.src='';currentAudio=null}
@@ -451,16 +463,16 @@ function openReader(b,isNiu){
       <button class="btn-quiz speak" id="embedOpen" style="margin:12px auto">在微信中打开 ↗</button>`;
   } else if(kind==='video'&&eps.length){
     // ===== 视频书：一本书多集，切换观看 =====
-    const list=eps.map((e,i)=>`<button class="ep-item ${i===0?'on':''}" data-vi="${i}"><span class="ep-num">${i+1}</span><span class="ep-name">${esc(e[0]||('第'+(i+1)+'集'))}</span>${i===0?icon('play'):''}</button>`).join('');
+    const list=epListHTML(eps,'vi');
     const poster=cover?` poster="${esc(cover)}"`:'';
     body=`
-      <div class="video-stage"><video id="mainVideo" controls playsinline preload="metadata"${poster}><source src="${esc(eps[0][1])}" type="video/mp4">你的浏览器不支持视频播放</video></div>
+      <div class="video-stage"><video id="mainVideo" controls playsinline preload="none"${poster}>你的浏览器不支持视频播放</video><button class="v-cover-play" id="vCoverPlay">▶ 播放第1集</button></div>
       <div class="video-now" id="videoNow">${esc(eps[0][0]||'第1集')}</div>
-      <div class="ep-list">${list}</div>
+      ${list}
       <div class="player-tip">共 ${eps.length} 集，点选即可切换观看</div>`;
   } else if(kind==='audio'&&eps.length){
     // ===== 音频书：一本书多集，切换收听 =====
-    const list=eps.length>1?eps.map((e,i)=>`<button class="ep-item ${i===0?'on':''}" data-ai="${i}"><span class="ep-num">${i+1}</span><span class="ep-name">${esc(e[0]||('第'+(i+1)+'集'))}</span>${i===0?icon('play'):''}</button>`).join(''):'';
+    const list=eps.length>1?epListHTML(eps,'ai'):'';
     const covHtml=cover?`<img src="${esc(cover)}" alt="" onerror="this.style.display='none'">`:icon(b.emoji||niuEmoji(b.cat));
     body=`
       <div class="player-card">
@@ -477,8 +489,8 @@ function openReader(b,isNiu){
           <div class="pp-time"><span id="ppCur">0:00</span><span id="ppDur">0:00</span></div>
         </div>
       </div>
-      ${list?`<div class="ep-list">${list}</div><div class="player-tip">点播放按钮收听，点列表切换故事</div>`:'<div class="player-tip">点播放按钮即可收听</div>'}
-      <audio id="mainAudio" preload="none" src="${esc(eps[0][1])}"></audio>`;
+      ${list?`${list}<div class="player-tip">点播放按钮收听，点列表切换故事</div>`:'<div class="player-tip">点播放按钮即可收听</div>'}
+      <audio id="mainAudio" preload="none" data-first="${esc(eps[0][1])}"></audio>`;
   } else if(frame){
     // ===== 无内嵌资源：iframe 预览页 =====
     // https 页面无法内嵌 http（混合内容会被浏览器拦截导致空白），此时改用新窗口打开
@@ -486,8 +498,8 @@ function openReader(b,isNiu){
     if(mixed){
       body=`
         <div class="reader-placeholder">${icon(b.emoji||niuEmoji(b.cat))}</div>
-        <div class="reader-hint"><b>${esc(b.title)}</b><br>专项训练已去除微信打开限制，点下方按钮在新窗口即可开始。</div>
-        <button class="btn-quiz speak" id="embedOpen" style="margin:12px auto">新窗口打开训练 ↗</button>`;
+        <div class="reader-hint"><b>${esc(b.title)}</b><br>点下方按钮在新窗口即可开始。</div>
+        <button class="btn-quiz speak" id="embedOpen" style="margin:12px auto">新窗口打开 ↗</button>`;
     }else{
       body=`
         <div class="embed-tip">↓ 下方是原书页面，可直接点里面的题目/播放按钮 <span class="embed-open" id="embedOpen">全屏打开 ↗</span></div>
@@ -524,12 +536,15 @@ function bindAudioPlayer(list){
   const a=$('#mainAudio'),btn=$('#ppBtn'),fill=$('#ppFill'),cur=$('#ppCur'),dur=$('#ppDur');
   if(!a)return;
   currentAudio=a;
+  const first=a.dataset.first||'';
   const setBtn=playing=>{btn.innerHTML=icon(playing?'pause':'play');btn.classList.toggle('playing',playing)};
   a.addEventListener('loadedmetadata',()=>{dur.textContent=fmtTime(a.duration)});
   a.addEventListener('timeupdate',()=>{cur.textContent=fmtTime(a.currentTime);fill.style.width=(a.duration?a.currentTime/a.duration*100:0)+'%'});
   a.addEventListener('ended',()=>setBtn(false));
   a.addEventListener('error',()=>{toast('音频加载失败，可点「打开原书」收听');setBtn(false)});
+  // 懒加载：只有点播放/点选时才真正设置 src，打开外壳不预载音频
   btn.onclick=()=>{
+    if(!a.src&&first){a.src=first;a.load()}
     if(a.paused){a.play().then(()=>setBtn(true)).catch(()=>toast('播放失败，请点「打开原书」'))}
     else{a.pause();setBtn(false)}
   };
@@ -548,16 +563,22 @@ function bindAudioPlayer(list){
   }
 }
 function bindVideoPlayer(vid){
-  const v=$('#mainVideo');
+  const v=$('#mainVideo'),coverBtn=$('#vCoverPlay');
   if(!v)return;
   currentVideo=v;
+  const playIdx=i=>{
+    const e=vid[i];if(!e)return;
+    if(coverBtn)coverBtn.style.display='none';
+    $('#videoNow').textContent=(Array.isArray(e)?e[0]:e.name)||('第'+(i+1)+'集');
+    v.src=Array.isArray(e)?e[1]:e.src;v.load();v.play().catch(()=>{});
+  };
+  if(coverBtn)coverBtn.onclick=()=>playIdx(0);
   $$('.ep-item').forEach(btn=>{
     btn.onclick=()=>{
       const i=+btn.dataset.vi;
       $$('.ep-item').forEach(x=>x.classList.remove('on'));
       btn.classList.add('on');
-      $('#videoNow').textContent=(Array.isArray(vid[i])?vid[i][0]:vid[i].name)||('第'+(i+1)+'集');
-      v.src=Array.isArray(vid[i])?vid[i][1]:vid[i].src;v.load();v.play().catch(()=>{});
+      playIdx(i);
     };
   });
 }
