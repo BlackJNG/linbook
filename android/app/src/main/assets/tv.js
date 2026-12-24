@@ -15,6 +15,10 @@ var state={cat:'全部',view:'books'};
 var focusRows=[],fr=0,fc=0;
 var savedPos={books:[0,0],games:0,pinyin:0};
 var curAudio=null,toolMode=false,wxMode=false;
+var bookList=[],rendered=0,PAGE=36;
+// 触摸设备（手机）默认不显示遥控器黄框，首次按方向键才进入遥控焦点模式
+var touchMode=('ontouchstart' in window)||(navigator.maxTouchPoints>0);
+var remoteActive=!touchMode;
 
 function toast(m){
   var t=$('#toast');if(!t)return;
@@ -99,22 +103,42 @@ function renderCats(keepCatFocus){
   });
   renderBooks(keepCatFocus?{fr:1,fc:Math.max(0,ci)}:null);
 }
+function cardHtml(b,i){
+  var cov0=b.coverUrl||b.cover;
+  var cov=cov0?'<img src="'+esc(cov0)+'" alt="" loading="lazy" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'block\'"><span class="ph" style="display:none"></span>':'<span class="ph"></span>';
+  var tag=b.wx?'<span class="wxdot">微</span>':'';
+  return '<div class="card" data-i="'+i+'"><div class="cover">'+cov+tag+'</div><div class="card-name">'+esc(b.title)+'</div></div>';
+}
+function bindCards(){
+  $$('#bookGrid .card').forEach(function(el){
+    el.onclick=function(){openBook(bookList[+el.getAttribute('data-i')],el);};
+  });
+}
 function renderBooks(pos){
   var all=allBooks();
-  var list=(state.cat==='全部')?all:all.filter(function(b){return b.cat===state.cat;});
-  var show=list.slice(0,120),html='';
-  for(var i=0;i<show.length;i++){
-    var b=show[i];
-    var cov0=b.coverUrl||b.cover;
-    var cov=cov0?'<img src="'+esc(cov0)+'" alt="" loading="lazy" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\'"><span class="ph" style="display:none">📖</span>':'<span class="ph">📖</span>';
-    var tag=b.wx?'<span class="wxdot">微</span>':'';
-    html+='<div class="card" data-i="'+i+'"><div class="cover">'+cov+tag+'</div><div class="card-name">'+esc(b.title)+'</div></div>';
-  }
-  $('#bookGrid').innerHTML=html||'<div style="color:var(--sub);font-size:22px">暂无内容</div>';
-  $$('#bookGrid .card').forEach(function(el){
-    el.onclick=function(){openBook(list[+el.getAttribute('data-i')],el);};
-  });
+  bookList=(state.cat==='全部')?all:all.filter(function(b){return b.cat===state.cat;});
+  rendered=0;
+  var box=$('#bookGrid');
+  box.innerHTML='';
+  box.onscroll=function(){
+    // 懒加载：滚到底部再追加下一批，避免一次性生成上千张卡片卡顿
+    if(box.scrollTop+box.clientHeight>=box.scrollHeight-260)appendBooks();
+  };
+  appendBooks();
   buildFocus(pos);
+}
+function appendBooks(){
+  if(rendered>=bookList.length)return;
+  var end=Math.min(rendered+PAGE,bookList.length),html='';
+  for(var i=rendered;i<end;i++)html+=cardHtml(bookList[i],i);
+  var tmp=document.createElement('div');
+  tmp.innerHTML=html;
+  var box=$('#bookGrid');
+  while(tmp.firstChild)box.appendChild(tmp.firstChild);
+  rendered=end;
+  bindCards();
+  // 追加后保持焦点与高亮序列同步
+  if(remoteActive)buildFocus({fr:fr,fc:fc});
 }
 
 // ---------- 播放器 / 内容打开 ----------
@@ -196,16 +220,26 @@ function openWx(b){
   $('#pPlay').textContent='↗ 打开链接';
   buildFocus({fr:0,fc:0});
 }
+// 全局唯一音频：播放新音频前先停掉上一个，避免多个重叠
+function playAudio(src){
+  stopAudio();
+  if(!src)return null;
+  var a=new Audio(src);
+  curAudio=a;
+  try{
+    var p=a.play();
+    if(p&&p.catch)p.catch(function(){toast('播放失败');});
+  }catch(e){toast('播放失败');}
+  return a;
+}
+function stopAudio(){
+  if(curAudio){try{curAudio.pause();curAudio.currentTime=0;}catch(e){}curAudio=null;}
+  var v=$('#tvVideo');if(v){try{v.pause();}catch(e){}}
+}
 function playEp(e,i,silent){
   if(!e)return;
   $$('#pEps .ep').forEach(function(x,k){x.classList.toggle('active',k===i);});
-  if(curAudio)curAudio.pause();
-  curAudio=new Audio(e[1]);
-  curAudio.play();
-  if(curAudio.play&&typeof curAudio.play==='function'){
-    var p=curAudio.play();
-    if(p&&p.catch)p.catch(function(){toast('播放失败');});
-  }
+  playAudio(e[1]);
   $('#pStatus').textContent='正在播放：'+e[0];
   $('#pPlay').textContent='⏸ 暂停';
   if(!silent)toast('播放：'+e[0]);
@@ -214,8 +248,7 @@ function closePlayer(){
   $('#player').classList.remove('show');toolMode=false;wxMode=false;
   var vf=$('#tvToolFrame');if(vf)vf.src='about:blank';
   $('#pMedia').innerHTML='';
-  if(curAudio){curAudio.pause();curAudio=null;}
-  var v=$('#tvVideo');if(v)v.pause();
+  stopAudio();
   var prev=savedPos.lastEl;
   buildFocus(prev&&prev.isConnected?{el:prev}:null);
 }
@@ -260,7 +293,7 @@ function renderPinyin(){
   $$('#pinyinGrid .gcard').forEach(function(el){
     el.onclick=function(){
       var p=el.getAttribute('data-p'),src=PINYIN.shengmu[p]||PINYIN.zhengti[p];
-      if(src){var a=new Audio(src);a.play();toast('发音：'+p);}
+      if(src){playAudio(src);toast('发音：'+p);}
       else toast('暂无发音');
     };
   });
@@ -317,6 +350,8 @@ function buildFocus(pos){
 }
 function applyFocus(){
   $$('.focus').forEach(function(el){el.classList.remove('focus');});
+  // 手机触摸模式且未启用遥控器时，不显示黄色焦点框
+  if(!remoteActive)return;
   for(var ri=0;ri<focusRows.length;ri++){
     for(var ci=0;ci<focusRows[ri].length;ci++){
       if(ri===fr&&ci===fc)focusRows[ri][ci].classList.add('focus');
@@ -360,11 +395,30 @@ function forwardToFrame(e){
 var NAV_KEYS=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter',' '];
 function onKey(e){
   var k=e.key;
+  // 更新弹窗显示时，方向键/确认键只操作弹窗按钮
+  var mask=$('#updMask');
+  if(mask&&mask.classList.contains('show')){
+    var btns=$$('#updBtns .upd-btn');
+    if(btns.length){
+      var ci=0;
+      for(var i=0;i<btns.length;i++){if(btns[i].classList.contains('focus'))ci=i;}
+      if(k==='ArrowLeft'||k==='ArrowUp'){btns[ci].classList.remove('focus');btns[(ci-1+btns.length)%btns.length].classList.add('focus');e.preventDefault();return;}
+      if(k==='ArrowRight'||k==='ArrowDown'){btns[ci].classList.remove('focus');btns[(ci+1)%btns.length].classList.add('focus');e.preventDefault();return;}
+      if(k==='Enter'||k===' '){btns[ci].click();e.preventDefault();return;}
+    }
+    return;
+  }
   if(k==='Backspace'||k==='Escape'){
     if($('#player').classList.contains('show')){closePlayer();e.preventDefault();}
     return;
   }
-  if(inArr(NAV_KEYS,k))e.preventDefault();
+  if(inArr(NAV_KEYS,k)){
+    e.preventDefault();
+    // 触摸设备一旦用方向键/确认键，立即进入遥控焦点模式
+    if(!remoteActive&&inArr(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'],k)){
+      remoteActive=true;buildFocus({fr:fr,fc:fc});
+    }
+  }
   if(toolMode&&inArr(NAV_KEYS,k)){
     if(forwardToFrame(e))return;
   }
@@ -397,7 +451,10 @@ function init(){
   var d0=new Date();
   $('#clock').textContent=(d0.getHours()<10?'0':'')+d0.getHours()+':'+(d0.getMinutes()<10?'0':'')+d0.getMinutes();
   renderTabs();renderCats();buildFocus();
-  if(window.TVUpdate)window.TVUpdate.check();
+  // 点击版本号可手动检查更新（有新版弹窗提示下载）
+  var badge=$('#verBadge');
+  if(badge)badge.onclick=function(){if(window.TVUpdate)window.TVUpdate.check(true);};
+  if(window.TVUpdate)window.TVUpdate.check(false);
   // 首屏渲染完成后再异步加载 7MB 书库，避免白屏等待
   setTimeout(loadBigData,600);
 }

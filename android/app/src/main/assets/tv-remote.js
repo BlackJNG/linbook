@@ -4,6 +4,18 @@
 (function(){
 'use strict';
 if(window.__tvRemote)return;window.__tvRemote=true;
+// 全局单音频：任何 new Audio() 都先停掉上一个，防止多个发音重叠
+try{
+  var OrigAudio=window.Audio,lastAudio=null;
+  function SingleAudio(src){
+    if(lastAudio){try{lastAudio.pause();}catch(e){}}
+    var a=new OrigAudio(src);
+    lastAudio=a;
+    return a;
+  }
+  SingleAudio.prototype=OrigAudio.prototype;
+  window.Audio=SingleAudio;
+}catch(e){}
 var STYLE_ID='__tv_remote_style';
 function injectStyle(){
   if(document.getElementById(STYLE_ID))return;
