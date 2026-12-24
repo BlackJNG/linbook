@@ -9,26 +9,28 @@
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{height:100%;background:var(--bg);color:var(--txt);font-family:"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden}
 .app{height:100%;display:flex;flex-direction:column}
-/* 顶部 */
+/* 顶部一级 Tab */
 .top{height:88px;flex:0 0 88px;display:flex;align-items:center;gap:28px;padding:0 44px;background:linear-gradient(90deg,#151a35,#0d1020)}
 .logo{font-size:32px;font-weight:800;background:linear-gradient(90deg,#ffd54a,#ff8a5b);-webkit-background-clip:text;background-clip:text;color:transparent}
 .tabs{display:flex;gap:14px;flex:1}
-.tab{padding:14px 30px;border-radius:14px;font-size:24px;color:var(--sub);background:transparent;border:3px solid transparent;cursor:pointer;transition:.15s}
-/* 焦点 = 整块深色高亮（遥控器移动即整体切换，无残留光圈） */
-.tab.focus,.tab.active{color:#1a1f3a;background:var(--focus);border-color:var(--focus);font-weight:800}
+.tab{padding:14px 30px;border-radius:14px;font-size:24px;color:var(--sub);background:transparent;border:3px solid transparent;cursor:pointer;transition:.12s}
+/* 焦点=唯一黄色高亮；所在页仅用细下划线区分，避免两处同时亮 */
+.tab.active{color:#fff;border-bottom:3px solid var(--focus)}
+.tab.focus{color:#1a1f3a;background:var(--focus);border-color:var(--focus);font-weight:800}
 .top-right{font-size:20px;color:var(--sub);display:flex;align-items:center;gap:16px}
 .badge{padding:8px 16px;background:#262d55;border-radius:20px}
 /* 主体 */
 .main{flex:1;overflow:hidden;position:relative}
-.view{display:none;height:100%;padding:24px 44px;overflow:hidden}
+.view{display:none;height:100%;padding:20px 44px;overflow:hidden}
 .view.active{display:block}
-.view-title{font-size:26px;color:var(--sub);margin-bottom:20px}
-/* 分类行 */
-.cats{display:flex;gap:14px;margin-bottom:22px;flex-wrap:wrap}
-.cat{padding:10px 24px;border:3px solid transparent;border-radius:30px;background:var(--card);color:var(--sub);font-size:22px;cursor:pointer}
-.cat.focus,.cat.active{background:var(--focus);color:#1a1f3a;font-weight:800;border-color:var(--focus)}
+.view-title{font-size:24px;color:var(--sub);margin-bottom:14px}
+/* 二级分类 Tab（底下一排小 Tab） */
+.cats{display:flex;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+.cat{padding:10px 24px;border:3px solid transparent;border-radius:30px;background:var(--card);color:var(--sub);font-size:21px;cursor:pointer;transition:.12s}
+.cat.active{color:#fff;border-color:rgba(255,213,74,.55)}
+.cat.focus{background:var(--focus);color:#1a1f3a;font-weight:800;border-color:var(--focus)}
 /* 网格 */
-.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:22px;overflow-y:auto;height:calc(100% - 90px);padding-right:8px}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:20px;overflow-y:auto;height:calc(100% - 86px);padding-right:8px}
 .card{background:var(--card);border-radius:18px;overflow:hidden;border:4px solid transparent;cursor:pointer;transition:transform .12s;aspect-ratio:3/4;display:flex;flex-direction:column}
 .card.focus{border-color:var(--focus);transform:scale(1.06);box-shadow:0 0 0 4px var(--focus),0 12px 32px rgba(255,213,74,.4)}
 .wxdot{position:absolute;top:8px;right:8px;background:#07c160;color:#fff;font-size:14px;padding:2px 9px;border-radius:8px;z-index:2}
@@ -44,15 +46,17 @@ html,body{height:100%;background:var(--bg);color:var(--txt);font-family:"PingFan
 .pbtn.focus{background:var(--focus);color:#1a1f3a;border-color:var(--focus);font-weight:800}
 .player-title{font-size:30px;flex:1}
 .player-body{flex:1;display:flex;gap:30px;min-height:0}
-.player-media{flex:1;display:grid;place-items:center;background:#0d1020;border-radius:18px;overflow:hidden}
+.player-media{flex:1;display:grid;place-items:center;background:#0d1020;border-radius:18px;overflow:hidden;position:relative}
 .player-media img,.player-media video{max-width:100%;max-height:100%;object-fit:contain}
-.player-ep{width:420px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
-.ep{padding:16px 20px;font-size:21px;background:var(--card);border:3px solid transparent;border-radius:12px;cursor:pointer;color:var(--sub)}
-.ep.focus,.ep.active{background:var(--focus);color:#1a1f3a;font-weight:800;border-color:var(--focus)}
+.player-media iframe{width:100%;height:100%;border:0;background:#fff}
+.player-ep{width:440px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.ep{padding:16px 20px;font-size:21px;background:var(--card);border:3px solid transparent;border-radius:12px;cursor:pointer;color:var(--sub);word-break:break-all}
+.ep.active{color:#fff;border-color:rgba(255,213,74,.5)}
+.ep.focus{background:var(--focus);color:#1a1f3a;font-weight:800;border-color:var(--focus)}
 .audio-bar{padding:20px;background:var(--card);border-radius:14px;margin-top:16px;display:flex;align-items:center;gap:20px;font-size:22px}
 /* 游戏 */
-.games{display:grid;grid-template-columns:repeat(6,1fr);gap:22px}
-.gcard{position:relative;aspect-ratio:1;background:var(--card);border-radius:18px;border:4px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;cursor:pointer;font-size:22px}
+.games{display:grid;grid-template-columns:repeat(6,1fr);gap:20px;overflow-y:auto;height:calc(100% - 46px);padding-right:8px}
+.gcard{position:relative;aspect-ratio:1;background:var(--card);border-radius:18px;border:4px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;cursor:pointer;font-size:22px;transition:transform .12s}
 .gcard.focus{border-color:var(--focus);transform:scale(1.06);box-shadow:0 0 0 4px var(--focus)}
 .gcard img{width:80px;height:80px;object-fit:contain;background:#fff;border-radius:14px}
 .gcard .gemoji{width:80px;height:80px;border-radius:16px;display:grid;place-items:center;font-size:34px;font-weight:800;color:#fff;background:linear-gradient(135deg,#FFD86F,#FC6262)}
@@ -77,7 +81,7 @@ html,body{height:100%;background:var(--bg);color:var(--txt);font-family:"PingFan
       <div class="grid" id="bookGrid"></div>
     </div>
     <div class="view" id="view-games">
-      <div class="view-title">学习工具 · 拼音字母与思维训练</div>
+      <div class="view-title">游戏 · 拼音字母与思维训练</div>
       <div class="games" id="gamesGrid"></div>
     </div>
     <div class="view" id="view-pinyin">
@@ -101,8 +105,9 @@ html,body{height:100%;background:var(--bg);color:var(--txt);font-family:"PingFan
 <div class="hint">遥控器：方向键移动 · 确认键打开 · 返回键退出</div>
 <div class="toast" id="toast"></div>
 <script src="tv-update.js"></script>
-<!-- 7MB 数据用 JS 变量版加载：file:// 下 fetch 会被 WebView 拦截，script 标签可读 -->
-<script src="data/appdata.js"></script>
+<!-- 轻量工具/游戏数据先行，7MB 书库后台加载，首屏秒开 -->
+<script src="data/appdata-core.js"></script>
 <script src="tv.js"></script>
+<script src="data/appdata.js" defer></script>
 </body>
 </html>
