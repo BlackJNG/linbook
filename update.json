@@ -1,10 +1,10 @@
 {
   "schema": 1,
   "packageName": "com.blackjng.linbookapp",
-  "versionName": "1.0.5",
-  "versionCode": 6,
-  "tag": "tv-v1.0.5",
-  "notes": "修复点击「立即下载」只弹提示不实际下载：接入原生 DownloadManager 下载、页面实时进度条、系统通知栏进度、下载完成自动安装，以及下载失败换代理重试",
-  "apk": { "name": "linbookapp-v1.0.5.apk", "size": 37523942, "sha256": "427dcb5983eaaadd29536666175612eb9ce76b7460023161a8135a996e181f04" },
+  "versionName": "1.0.6",
+  "versionCode": 7,
+  "tag": "tv-v1.0.6",
+  "notes": "修复游戏页文字变白看不清（重建 CSS 变量降级，恢复正常配色）；修复数独选数字填不进盘格及页面下飘；虚拟光标缩小、步长细化，五子棋/围棋交叉点网格吸附精确落子",
+  "apk": { "name": "linbookapp-v1.0.6.apk", "size": 37523942, "sha256": "d1ef3dc4055f8b7ce76cb31fc7afccda5a9222e064095d694c348ca9b1d17104" },
   "updateUrl": "https://github.com/BlackJNG/linbook/releases/latest/download/update.json"
 }

@@ -43,7 +43,7 @@
     html {
       min-height: 100%;
       width: 100%;
-      background-color: #fff;
+      background-color: #f6efdf;
       -webkit-text-size-adjust: 100%;
       text-size-adjust: 100%;
     }
@@ -55,11 +55,11 @@
       width: 100%;
       overflow-x: hidden;
       font-family: "Avenir Next", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif;
-      color: #fff;
+      color: #2c2822;
       background:
         radial-gradient(circle at top left, rgba(255, 238, 190, 0.9), transparent 34%),
         radial-gradient(circle at bottom right, rgba(121, 198, 227, 0.3), transparent 24%),
-        linear-gradient(180deg, #fff, #efe5cf 44%, #e2d7be 100%);
+        linear-gradient(180deg, #f6efdf, #efe5cf 44%, #e2d7be 100%);
     }
 
     body {
@@ -103,12 +103,12 @@
     .hero,
     .panel,
     .board-shell {
-      background: #fff;
+      background: rgba(255, 248, 232, 0.9);
       -webkit-backdrop-filter: blur(12px);
       backdrop-filter: blur(12px);
       border: 1px solid rgba(113, 90, 63, 0.12);
-      box-shadow: #fff;
-      border-radius: #fff;
+      box-shadow: 0 18px 40px rgba(76, 55, 31, 0.16);
+      border-radius: 28px;
     }
 
     .hero {
@@ -157,7 +157,7 @@
       justify-content: center;
       cursor: pointer;
       box-shadow: 0 10px 20px rgba(121, 102, 71, 0.12);
-      transition: transform #fff, box-shadow #fff, background #fff;
+      transition: transform 180ms ease, box-shadow 180ms ease, background 180ms ease;
       touch-action: manipulation;
     }
 
@@ -179,15 +179,15 @@
       border-radius: 999px;
       width: fit-content;
       background: rgba(255, 245, 218, 0.88);
-      color: #fff;
+      color: #4f3628;
       box-shadow: inset 0 0 0 1px rgba(123, 90, 47, 0.1);
       font-weight: 700;
-      transition: background #fff, color #fff, box-shadow #fff;
+      transition: background 180ms ease, color 180ms ease, box-shadow 180ms ease;
     }
 
     .turn-chip.user-turn {
       background: linear-gradient(180deg, #fff2d9, #ffe2b8);
-      color: #fff;
+      color: #7e3626;
       box-shadow:
         inset 0 0 0 1px rgba(186, 91, 64, 0.18),
         0 8px 18px rgba(184, 91, 64, 0.14);
@@ -195,7 +195,7 @@
 
     .turn-chip.ai-turn {
       background: linear-gradient(180deg, #eef7fb, #d8ebf5);
-      color: #fff;
+      color: #193f5b;
       box-shadow:
         inset 0 0 0 1px rgba(47, 100, 138, 0.12),
         0 8px 18px rgba(47, 100, 138, 0.12);
@@ -203,14 +203,14 @@
 
     .turn-chip.end-turn {
       background: linear-gradient(180deg, #f4eee3, #eadfcb);
-      color: #fff;
+      color: #4f3628;
     }
 
     .turn-dot {
       width: 10px;
       height: 10px;
       border-radius: 999px;
-      background: #fff;
+      background: #ffd768;
       box-shadow: 0 0 0 6px rgba(255, 215, 104, 0.18);
     }
 
@@ -222,7 +222,7 @@
 
     .side-card {
       padding: 12px;
-      border-radius: #fff;
+      border-radius: 20px;
       background: linear-gradient(180deg, rgba(255, 251, 241, 0.94), rgba(247, 238, 219, 0.9));
       border: 1px solid rgba(106, 79, 53, 0.08);
       min-height: 112px;
@@ -241,11 +241,11 @@
     }
 
     .side-name.blue {
-      color: #fff;
+      color: #2f648a;
     }
 
     .side-name.red {
-      color: #fff;
+      color: #b85b40;
     }
 
     .captured-row {
@@ -268,17 +268,17 @@
     }
 
     .captured-chip.blue {
-      background: linear-gradient(180deg, #fff, #fff);
+      background: linear-gradient(180deg, #2f648a, #193f5b);
     }
 
     .captured-chip.red {
-      background: linear-gradient(180deg, #fff, #fff);
+      background: linear-gradient(180deg, #b85b40, #7e3626);
     }
 
     .stat-line {
       margin: 0;
       font-size: 13px;
-      color: #fff;
+      color: #6e6557;
     }
 
     .empty-captured {
@@ -320,7 +320,7 @@
     .board-subtitle {
       margin: 2px 0 0;
       font-size: 12px;
-      color: #fff;
+      color: #6e6557;
     }
 
     .legend {
@@ -343,7 +343,7 @@
       border-radius: 999px;
       background: rgba(255, 251, 239, 0.84);
       font-size: 11px;
-      color: #fff;
+      color: #6e6557;
       box-shadow: inset 0 0 0 1px rgba(111, 87, 62, 0.1);
     }
 
@@ -354,7 +354,7 @@
     }
 
     .legend-dot.water {
-      background: linear-gradient(180deg, #fff, #fff);
+      background: linear-gradient(180deg, #79c6e3, #4289aa);
     }
 
     .legend-dot.trap {
@@ -390,7 +390,7 @@
       backdrop-filter: blur(3px);
       opacity: 0;
       pointer-events: none;
-      transition: opacity #fff;
+      transition: opacity 180ms ease;
       z-index: 8;
     }
 
@@ -414,7 +414,7 @@
       margin: 0;
       font-size: 13px;
       line-height: 1.5;
-      color: #fff;
+      color: #4f3628;
     }
 
     .start-game-btn {
@@ -425,9 +425,9 @@
       color: #fffdf7;
       font: inherit;
       font-weight: 700;
-      background: linear-gradient(180deg, #fff, #fff);
+      background: linear-gradient(180deg, #b85b40, #7e3626);
       box-shadow: 0 10px 22px rgba(159, 74, 47, 0.26);
-      transition: transform #fff, box-shadow #fff;
+      transition: transform 180ms ease, box-shadow 180ms ease;
       touch-action: manipulation;
     }
 
@@ -489,8 +489,8 @@
       display: block;
       cursor: pointer;
       background: #b9cf88;
-      background: #fff;
-      transition: transform #fff, filter #fff, box-shadow #fff;
+      background: #b9cf88;
+      transition: transform 180ms ease, filter 180ms ease, box-shadow 180ms ease;
       touch-action: manipulation;
       position: absolute;
       overflow: hidden;
@@ -521,14 +521,14 @@
     .cell.land {
       background: #b9cf88;
       background:
-        linear-gradient(180deg, #fff, #fff);
+        linear-gradient(180deg, #b9cf88, #99b162);
     }
 
     .cell.water {
       background: #79c6e3;
       background:
         radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.18), transparent 32%),
-        linear-gradient(180deg, #fff, #fff);
+        linear-gradient(180deg, #79c6e3, #4289aa);
     }
 
     .cell.water::before {
@@ -560,7 +560,7 @@
           rgba(50, 91, 125, 0.15) 0 8px,
           rgba(126, 171, 197, 0.18) 8px 16px
         ),
-        linear-gradient(180deg, #fff, #79a8c1);
+        linear-gradient(180deg, #9ec3d8, #79a8c1);
     }
 
     .cell.trap-red {
@@ -572,21 +572,21 @@
           rgba(151, 91, 61, 0.15) 0 8px,
           rgba(226, 177, 140, 0.18) 8px 16px
         ),
-        linear-gradient(180deg, #fff, #d99965);
+        linear-gradient(180deg, #e6b18c, #d99965);
     }
 
     .cell.den-blue {
       background: #345f7c;
       background:
         radial-gradient(circle at center, rgba(255, 220, 160, 0.2), transparent 34%),
-        linear-gradient(180deg, #4f7f9f, #fff);
+        linear-gradient(180deg, #4f7f9f, #345f7c);
     }
 
     .cell.den-red {
       background: #8a4d37;
       background:
         radial-gradient(circle at center, rgba(255, 220, 160, 0.2), transparent 34%),
-        linear-gradient(180deg, #ad6a51, #fff);
+        linear-gradient(180deg, #ad6a51, #8a4d37);
     }
 
     .cell-label {
@@ -666,13 +666,13 @@
 
     .piece.blue {
       background: #2f648a;
-      background: linear-gradient(180deg, #fff, #fff);
+      background: linear-gradient(180deg, #2f648a, #193f5b);
       color: #f4fbff;
     }
 
     .piece.red {
       background: #b85b40;
-      background: linear-gradient(180deg, #fff, #fff);
+      background: linear-gradient(180deg, #b85b40, #7e3626);
       color: #fff8f2;
     }
 
@@ -731,7 +731,7 @@
 
     .panel-copy {
       margin: 0;
-      color: #fff;
+      color: #6e6557;
       font-size: 14px;
       line-height: 1.6;
     }
@@ -743,7 +743,7 @@
     .meta-label {
       margin: 0 0 4px;
       font-size: 12px;
-      color: #fff;
+      color: #6e6557;
     }
 
     .meta-value {
@@ -755,7 +755,7 @@
 
     .rule-item {
       padding: 12px 14px;
-      border-radius: #fff;
+      border-radius: 14px;
       background: rgba(255, 251, 241, 0.92);
       border: 1px solid rgba(114, 91, 66, 0.08);
     }
@@ -770,7 +770,7 @@
       margin: 0;
       font-size: 13px;
       line-height: 1.6;
-      color: #fff;
+      color: #6e6557;
     }
 
     .toast {
@@ -786,7 +786,7 @@
       border-radius: 999px;
       font-size: 13px;
       line-height: 1.45;
-      transition: opacity #fff, transform #fff;
+      transition: opacity 180ms ease, transform 180ms ease;
       z-index: 20;
       box-shadow: 0 18px 34px rgba(32, 18, 11, 0.24);
       max-width: calc(100vw - 28px);
@@ -846,7 +846,7 @@
       backdrop-filter: blur(10px);
       opacity: 0;
       pointer-events: none;
-      transition: opacity #fff;
+      transition: opacity 180ms ease;
       z-index: 30;
       overscroll-behavior: contain;
     }
@@ -881,14 +881,14 @@
       margin: 0;
       font-size: 18px;
       font-weight: 800;
-      color: #fff;
+      color: #4f3628;
     }
 
     .rules-modal-subtitle {
       margin: 4px 0 0;
       font-size: 12px;
       line-height: 1.45;
-      color: #fff;
+      color: #6e6557;
     }
 
     .rules-modal-close {
@@ -898,14 +898,14 @@
       border: none;
       border-radius: 999px;
       background: rgba(111, 87, 62, 0.12);
-      color: #fff;
+      color: #4f3628;
       font-size: 18px;
       line-height: 1;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      transition: transform #fff, background #fff;
+      transition: transform 180ms ease, background 180ms ease;
       touch-action: manipulation;
     }
 
@@ -929,14 +929,14 @@
       margin: 0 0 4px;
       font-size: 14px;
       font-weight: 700;
-      color: #fff;
+      color: #4f3628;
     }
 
     .rules-card-copy {
       margin: 0;
       font-size: 13px;
       line-height: 1.6;
-      color: #fff;
+      color: #6e6557;
     }
 
     .result-modal-overlay {
@@ -958,7 +958,7 @@
       backdrop-filter: blur(12px);
       opacity: 0;
       pointer-events: none;
-      transition: opacity #fff;
+      transition: opacity 180ms ease;
       z-index: 40;
     }
 
@@ -1002,14 +1002,14 @@
       font-size: 24px;
       line-height: 1.15;
       font-weight: 800;
-      color: #fff;
+      color: #4f3628;
     }
 
     .result-copy {
       margin: 0;
       font-size: 14px;
       line-height: 1.6;
-      color: #fff;
+      color: #6e6557;
     }
 
     .result-modal-btn {
@@ -1019,9 +1019,9 @@
       border-radius: 999px;
       cursor: pointer;
       color: #fffdf7;
-      background: linear-gradient(180deg, #fff, #fff);
+      background: linear-gradient(180deg, #b85b40, #7e3626);
       box-shadow: 0 10px 22px rgba(159, 74, 47, 0.26);
-      transition: transform #fff, box-shadow #fff;
+      transition: transform 180ms ease, box-shadow 180ms ease;
       touch-action: manipulation;
     }
 

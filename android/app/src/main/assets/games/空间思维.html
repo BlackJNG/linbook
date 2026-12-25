@@ -31,13 +31,13 @@
             padding: 0;
             width: 100vw;
             height: 100vh;
-            background: #fff;
-            font-family: #fff;
+            background: linear-gradient(135deg, #2c1e14 0%, #4a332a 100%);
+            font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             overflow: hidden;
             display: flex;
             flex-direction: column;
             align-items: center;
-            color: #fff;
+            color: #ffffff;
         }
 
         /* 浮雕背景文字 */
@@ -133,7 +133,7 @@
         .round-display {
             font-size: 1.2rem;
             font-weight: bold;
-            color: #fff;
+            color: #ffd700;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -150,7 +150,7 @@
         
         .score-val {
             font-size: 1.3rem;
-            color: #fff;
+            color: #ffd700;
             font-weight: bold;
             display: flex;
             align-items: center;
@@ -236,7 +236,7 @@
 
         .play-grid {
             display: grid;
-            gap: #fff;
+            gap: 8px;
             width: 100%;
             height: 100%;
             background: rgba(0,0,0,0.2);
@@ -248,7 +248,7 @@
 
         /* 方块样式 */
         .cell {
-            background-color: #fff;
+            background-color: #333;
             border-radius: 4px;
             cursor: pointer;
             position: relative;
@@ -269,12 +269,12 @@
         /* 锚点样式：左上角对角线分割 */
         .cell.anchor {
             cursor: not-allowed;
-            background: linear-gradient(135deg, #fff 50%, #fff 50%) !important;
+            background: linear-gradient(135deg, #3498db 50%, #7f8c8d 50%) !important;
             box-shadow: none !important;
         }
         /* 锚点在目标视图中 */
         .target-grid .cell.anchor {
-            background: linear-gradient(135deg, #fff 50%, #fff 50%);
+            background: linear-gradient(135deg, #3498db 50%, #7f8c8d 50%);
         }
         
         /* 目标视图中的普通选中块 */
@@ -370,12 +370,12 @@
             background: #2c1e14;
             padding: 30px;
             border-radius: 15px;
-            border: 2px solid #fff;
+            border: 2px solid #ffd700;
             text-align: center;
             width: 80%;
             max-width: 400px;
         }
-        .modal h2 { color: #fff; margin-top: 0; }
+        .modal h2 { color: #ffd700; margin-top: 0; }
         .btn {
             background: linear-gradient(to bottom, #f1c40f, #f39c12);
             border: none;
