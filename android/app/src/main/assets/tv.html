@@ -77,9 +77,14 @@ html,body{margin:0;padding:0;height:100%;background:#0d1020;color:#fff;font-fami
 /* 更新弹窗（页面内自绘，兼容 WebView 与遥控器） */
 .upd-mask{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.78);display:none;align-items:center;justify-content:center;z-index:300;padding:20px}
 .upd-mask.show{display:flex}
-.upd-box{background:#1a1f3a;border:3px solid #ffd54a;border-radius:18px;padding:28px;max-width:620px;width:100%;color:#fff}
+.upd-box{background:#1a1f3a;border:3px solid #ffd54a;border-radius:18px;padding:28px;max-width:680px;width:100%;color:#fff}
 .upd-box h3{font-size:26px;margin-bottom:14px;color:#ffd54a}
 .upd-box p{font-size:18px;line-height:1.7;color:#e2e7ff;margin-bottom:16px;word-break:break-all;white-space:pre-wrap}
+.upd-prog{display:none;margin:6px 0 14px}
+.upd-prog.show{display:block}
+.upd-prog-track{height:20px;background:#0d1226;border:2px solid #3a4680;border-radius:10px;overflow:hidden}
+.upd-prog-fill{height:100%;width:0;background:#ffd54a;transition:width .3s}
+.upd-prog-txt{font-size:16px;color:#cfd5ef;margin-top:8px}
 .upd-btns{display:flex;margin-top:20px;flex-wrap:wrap}
 .upd-btn{padding:12px 24px;margin:0 14px 10px 0;font-size:19px;border:3px solid transparent;border-radius:12px;background:#262d55;color:#fff;cursor:pointer}
 .upd-btn.primary{background:#3a4680}
@@ -137,7 +142,7 @@ html,body{margin:0;padding:0;height:100%;background:#0d1020;color:#fff;font-fami
   <div class="top">
     <div class="logo" id="logo">布克AI</div>
     <div class="tabs" id="tabs"></div>
-    <div class="top-right"><span class="badge" id="verBadge" title="点击检查更新">v1.0.4</span><span id="clock"></span></div>
+    <div class="top-right"><span class="badge" id="verBadge" title="点击检查更新">v1.0.5</span><span id="clock"></span></div>
   </div>
   <div class="main">
     <div class="view active" id="view-books">
@@ -169,6 +174,7 @@ html,body{margin:0;padding:0;height:100%;background:#0d1020;color:#fff;font-fami
 <div class="upd-mask" id="updMask"><div class="upd-box">
   <h3 id="updTitle">检查更新</h3>
   <p id="updBody"></p>
+  <div class="upd-prog" id="updProg"><div class="upd-prog-track"><div class="upd-prog-fill" id="updProgFill"></div></div><div class="upd-prog-txt" id="updProgTxt">0%</div></div>
   <div class="upd-btns" id="updBtns"></div>
 </div></div>
 <script src="tv-update.js"></script>
