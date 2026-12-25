@@ -8,7 +8,7 @@
 /* ES5 老 WebView 兼容：不使用 CSS 变量 / inset / aspect-ratio / flex gap */
 html,body{margin:0;padding:0;height:100%;background:#0d1020;color:#fff;font-family:"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden}
 *{margin:0;padding:0;box-sizing:border-box}
-.app{height:calc(100% - 46px);display:flex;flex-direction:column}
+.app{height:100%;display:flex;flex-direction:column}
 /* 顶部一级 Tab */
 .top{height:76px;flex:0 0 76px;display:flex;align-items:center;padding:0 36px;background:#151a35}
 .logo{font-size:28px;font-weight:800;color:#ffd54a;white-space:nowrap;margin-right:24px}
@@ -42,8 +42,8 @@ html,body{margin:0;padding:0;height:100%;background:#0d1020;color:#fff;font-fami
 .cover .ph:after{content:"";position:absolute;left:18px;top:16px;width:18px;height:2px;background:#8a94c0;box-shadow:0 8px 0 #8a94c0}
 .card-name{padding:8px 10px;font-size:18px;line-height:1.3;text-align:center;height:66px;display:flex;align-items:center;justify-content:center;word-break:break-word;overflow:hidden;color:#fff}
 .card.focus .card-name{color:#ffd54a;font-weight:800}
-/* 全屏播放器：整页覆盖列表，fixed 四边定位（不用 inset），底部留操作条 */
-.player{position:fixed;top:0;left:0;right:0;bottom:46px;background:#05070f;display:none;flex-direction:column;z-index:100;padding:20px 32px}
+/* 全屏播放器：整页覆盖列表，fixed 四边定位（不用 inset） */
+.player{position:fixed;top:0;left:0;right:0;bottom:0;background:#05070f;display:none;flex-direction:column;z-index:100;padding:20px 32px}
 .player.show{display:flex}
 .player-head{display:flex;align-items:center;margin-bottom:14px}
 .pbtn{padding:10px 22px;margin-right:12px;font-size:21px;background:#262d55;color:#fff;border:3px solid transparent;border-radius:12px;cursor:pointer;white-space:nowrap}
@@ -72,12 +72,7 @@ html,body{margin:0;padding:0;height:100%;background:#0d1020;color:#fff;font-fami
 .gcard img{width:76px;height:76px;object-fit:contain;background:#fff;border-radius:14px}
 .gcard .gemoji{width:76px;height:76px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:800;color:#fff;background:#ff8a5b}
 .gcard .gwx{position:absolute;top:6px;right:6px;background:#07c160;color:#fff;font-size:12px;padding:2px 8px;border-radius:8px}
-/* 底部固定遥控器操作说明条（取代右下角提示，始终可见） */
-.bottom-bar{position:fixed;left:0;right:0;bottom:0;height:46px;background:#151a35;border-top:1px solid #303a68;display:flex;align-items:center;justify-content:center;z-index:250;font-size:17px;color:#cfd5ef}
-.bottom-bar .k{display:inline-block;padding:2px 10px;margin:0 6px 0 18px;background:#262d55;border:1px solid #4a5694;border-radius:6px;color:#ffd54a;font-weight:700}
-.bottom-bar .k:first-child{margin-left:0}
-.bottom-bar .sep{margin:0 18px;color:#4a5694}
-.toast{position:fixed;top:88px;left:50%;transform:translateX(-50%);background:#ffd54a;color:#1a1f3a;padding:12px 26px;border-radius:14px;font-size:20px;font-weight:700;opacity:0;transition:.25s;z-index:200;max-width:90%;text-align:center}
+.toast{position:fixed;top:88px;left:50%;transform:translateX(-50%);background:#ffd54a;color:#1a1f3a;padding:12px 26px;border-radius:14px;font-size:20px;font-weight:700;opacity:0;transition:.25s;z-index:200;max-width:90%;text-align:center;pointer-events:none}
 .toast.show{opacity:1}
 /* 更新弹窗（页面内自绘，兼容 WebView 与遥控器） */
 .upd-mask{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.78);display:none;align-items:center;justify-content:center;z-index:300;padding:20px}
@@ -101,11 +96,9 @@ html,body{margin:0;padding:0;height:100%;background:#0d1020;color:#fff;font-fami
   .card{height:250px}
   .gcard{height:160px}
   .player-ep{width:340px}
-  .bottom-bar{font-size:15px}
 }
 /* 手机自适应：2 列，紧凑布局，书名横排可读 */
 @media (max-width:699px){
-  .app{height:calc(100% - 36px)}
   .top{height:54px;flex:0 0 54px;padding:0 10px}
   .logo{font-size:16px;margin-right:8px}
   .tab{padding:6px 10px;margin-right:4px;font-size:15px;border-width:2px;border-radius:10px}
@@ -123,7 +116,7 @@ html,body{margin:0;padding:0;height:100%;background:#0d1020;color:#fff;font-fami
   .wxdot{font-size:11px;padding:1px 6px}
   .gcard{height:130px;margin:0 8px 12px 0;border-width:2px;font-size:15px}
   .gcard img,.gcard .gemoji{width:52px;height:52px;font-size:24px}
-  .player{padding:12px;bottom:36px}
+  .player{padding:12px}
   .player-head{margin-bottom:10px}
   .pbtn{padding:7px 12px;margin-right:8px;font-size:15px;border-width:2px}
   .player-title{font-size:17px}
@@ -131,9 +124,6 @@ html,body{margin:0;padding:0;height:100%;background:#0d1020;color:#fff;font-fami
   .player-media{margin-right:0;margin-bottom:10px;min-height:0}
   .player-ep{width:100%;flex:1}
   .ep{padding:10px 12px;font-size:16px;margin-bottom:8px;border-width:2px}
-  .bottom-bar{height:36px;font-size:11px}
-  .bottom-bar .k{padding:1px 5px;margin:0 3px}
-  .bottom-bar .sep{margin:0 5px}
   .toast{top:64px;font-size:15px;padding:8px 16px}
 }
 /* 手机横屏 3 列 */
@@ -147,7 +137,7 @@ html,body{margin:0;padding:0;height:100%;background:#0d1020;color:#fff;font-fami
   <div class="top">
     <div class="logo" id="logo">布克AI</div>
     <div class="tabs" id="tabs"></div>
-    <div class="top-right"><span class="badge" id="verBadge" title="点击检查更新">v1.0.3</span><span id="clock"></span></div>
+    <div class="top-right"><span class="badge" id="verBadge" title="点击检查更新">v1.0.4</span><span id="clock"></span></div>
   </div>
   <div class="main">
     <div class="view active" id="view-books">
@@ -174,13 +164,6 @@ html,body{margin:0;padding:0;height:100%;background:#0d1020;color:#fff;font-fami
     <div class="player-media" id="pMedia"></div>
     <div class="player-ep" id="pEps"></div>
   </div>
-</div>
-<div class="bottom-bar">
-  <span class="k">方向键</span><span>移动光标 / 操作页面内容</span>
-  <span class="sep">|</span>
-  <span class="k">确认键</span><span>打开 / 选择 / 确认</span>
-  <span class="sep">|</span>
-  <span class="k">返回键</span><span>返回 / 退出</span>
 </div>
 <div class="toast" id="toast"></div>
 <div class="upd-mask" id="updMask"><div class="upd-box">

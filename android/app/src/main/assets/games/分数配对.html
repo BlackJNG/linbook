@@ -44,18 +44,18 @@
       place-items: center;
       padding: 18px 14px 24px;
       font-family: "Avenir Next", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-      color: var(--text);
+      color: #fff;
       background:
         radial-gradient(circle at 14% 10%, rgba(255, 255, 255, 0.28), transparent 18%),
         radial-gradient(circle at 82% 18%, rgba(255, 255, 255, 0.18), transparent 22%),
-        linear-gradient(180deg, #83e3e8 0%, var(--sky-1) 24%, var(--sky-2) 62%, var(--sky-3) 100%);
+        linear-gradient(180deg, #83e3e8 0%, #fff 24%, #fff 62%, #fff 100%);
       overflow-x: hidden;
     }
 
     body::before {
       content: "";
       position: fixed;
-      inset: 0;
+      top:0;right:0;bottom:0;left:0;
       pointer-events: none;
       background-image:
         radial-gradient(circle at 25% 30%, rgba(255, 255, 255, 0.18) 0 1px, transparent 1px),
@@ -83,10 +83,10 @@
       display: grid;
       gap: 12px;
       padding: 16px 16px 14px;
-      border-radius: var(--radius-xl);
+      border-radius: #fff;
       background: linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.72));
       border: 1px solid rgba(255, 255, 255, 0.42);
-      box-shadow: var(--panel-shadow);
+      box-shadow: #fff;
       backdrop-filter: blur(10px);
     }
 
@@ -126,7 +126,7 @@
       font-size: 14px;
       line-height: 1.55;
       font-weight: 800;
-      color: var(--muted);
+      color: #fff;
     }
 
     .status-line.rich {
@@ -144,7 +144,7 @@
       justify-items: center;
       gap: 2px;
       min-width: 22px;
-      color: var(--navy);
+      color: #fff;
       font-family: "Baskerville", "Times New Roman", "Songti SC", serif;
       line-height: 1;
       vertical-align: middle;
@@ -204,7 +204,7 @@
       font-size: 18px;
       line-height: 1.05;
       font-weight: 900;
-      color: var(--text);
+      color: #fff;
     }
 
     .stat-pill.danger strong {
@@ -275,7 +275,7 @@
     .growth-animal-target,
     .growth-animal-current {
       position: absolute;
-      inset: 0;
+      top:0;right:0;bottom:0;left:0;
       display: grid;
       place-items: center;
     }
@@ -294,7 +294,7 @@
     }
 
     .growth-animal-current img {
-      transform: scale(var(--animal-scale, 0.56));
+      transform: scale(0.56);
       transform-origin: center;
       transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
     }
@@ -352,11 +352,11 @@
       font-size: 14px;
       line-height: 1.65;
       font-weight: 800;
-      color: var(--muted);
+      color: #fff;
     }
 
     .growth-rule-copy strong {
-      color: var(--text);
+      color: #fff;
     }
 
     .board-inner {
@@ -365,7 +365,7 @@
 
     .board-overlay {
       position: absolute;
-      inset: 0;
+      top:0;right:0;bottom:0;left:0;
       border-radius: 16px;
       background: rgba(229, 235, 238, 0.62);
       opacity: 0;
@@ -387,7 +387,7 @@
     .fraction-card,
     .empty-slot {
       aspect-ratio: 1 / 1;
-      border-radius: var(--radius-md);
+      border-radius: #fff;
     }
 
     .fraction-card {
@@ -435,7 +435,7 @@
     }
 
     .empty-slot {
-      background: var(--empty);
+      background: #fff;
       box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
     }
 
@@ -448,7 +448,7 @@
       justify-items: center;
       gap: 5px;
       min-width: 44px;
-      color: var(--navy);
+      color: #fff;
       font-family: "Baskerville", "Times New Roman", "Songti SC", serif;
       line-height: 1;
       user-select: none;
@@ -478,7 +478,7 @@
 
     .merge-layer {
       position: absolute;
-      inset: 0;
+      top:0;right:0;bottom:0;left:0;
       pointer-events: none;
       overflow: visible;
       z-index: 2;
@@ -518,7 +518,7 @@
     }
 
     .merge-one {
-      color: var(--warning);
+      color: #fff;
       font-family: "Baskerville", "Times New Roman", "Songti SC", serif;
       font-size: clamp(44px, 10vw, 58px);
       line-height: 1;
@@ -541,7 +541,7 @@
 
     .modal {
       position: fixed;
-      inset: 0;
+      top:0;right:0;bottom:0;left:0;
       display: none;
       align-items: center;
       justify-content: center;
@@ -567,7 +567,7 @@
 
     .modal-title {
       margin: 0 0 8px;
-      color: var(--text);
+      color: #fff;
       font-family: "Baskerville", "Songti SC", serif;
       font-size: 34px;
       line-height: 1.02;
@@ -591,7 +591,7 @@
       display: block;
       font-size: 22px;
       line-height: 1.04;
-      color: var(--text);
+      color: #fff;
     }
 
     .modal-stat span {
@@ -657,13 +657,13 @@
 
     @keyframes animal-pop {
       0% {
-        transform: scale(var(--animal-scale, 0.56));
+        transform: scale(0.56);
       }
       38% {
-        transform: scale(calc(var(--animal-scale, 0.56) + 0.08));
+        transform: scale(calc(0.56 + 0.08));
       }
       100% {
-        transform: scale(var(--animal-scale, 0.56));
+        transform: scale(0.56);
       }
     }
 

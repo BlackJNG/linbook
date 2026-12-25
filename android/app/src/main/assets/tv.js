@@ -464,6 +464,15 @@ function onKey(e){
     return;
   }
   if(k==='Back'){
+    // 工具页内若有详情弹窗/数字选择，先由子页关闭，再退出播放器
+    if(toolMode){
+      try{
+        var td=$('#tvToolFrame')&&$('#tvToolFrame').contentDocument;
+        if(td&&td.defaultView&&td.defaultView.__tvRemoteBack&&td.defaultView.__tvRemoteBack()){
+          e.preventDefault();return;
+        }
+      }catch(err){}
+    }
     if($('#player').classList.contains('show')){closePlayer();e.preventDefault();}
     return;
   }

@@ -28,7 +28,7 @@
     html { scroll-behavior: smooth; }
     body {
       margin: 0;
-      color: var(--ink);
+      color: #fff;
       background:
         radial-gradient(circle at 12% 8%, rgba(169, 63, 52, .08), transparent 26%),
         radial-gradient(circle at 86% 14%, rgba(65, 111, 97, .09), transparent 24%),
@@ -38,7 +38,7 @@
     body::before {
       content: "";
       position: fixed;
-      inset: 0;
+      top:0;right:0;bottom:0;left:0;
       pointer-events: none;
       opacity: .23;
       background-image:
@@ -60,8 +60,8 @@
       gap: 6px;
       min-height: 34px;
       padding: 6px 10px;
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
+      border: 1px solid #fff;
+      border-radius: #fff;
       background: rgba(255, 255, 255, .68);
       color: #4c585a;
       font-size: 14px;
@@ -81,8 +81,8 @@
       gap: 12px;
     }
     .panel {
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
+      border: 1px solid #fff;
+      border-radius: #fff;
       background: rgba(255, 253, 246, .9);
       box-shadow: 0 8px 18px rgba(43, 35, 24, .06);
       overflow: hidden;
@@ -93,7 +93,7 @@
       justify-content: space-between;
       gap: 10px;
       padding: 13px 14px;
-      border-bottom: 1px solid var(--line);
+      border-bottom: 1px solid #fff;
       background: rgba(247, 240, 226, .72);
       font-weight: 950;
     }
@@ -106,9 +106,9 @@
       min-height: 44px;
       padding: 10px 12px 10px 38px;
       border: 1px solid rgba(36, 48, 51, .18);
-      border-radius: var(--radius);
+      border-radius: #fff;
       background: #fffdf8;
-      color: var(--ink);
+      color: #fff;
       outline: none;
       font-size: 15px;
     }
@@ -136,7 +136,7 @@
       gap: 10px;
       padding: 9px 10px;
       border: 1px solid rgba(36, 48, 51, .12);
-      border-radius: var(--radius);
+      border-radius: #fff;
       background: rgba(255, 255, 255, .55);
       cursor: pointer;
       text-align: left;
@@ -144,8 +144,8 @@
     }
     .filter-btn:hover { transform: translateY(-1px); }
     .filter-btn.active {
-      border-color: var(--accent, rgba(169, 63, 52, .35));
-      background: color-mix(in srgb, var(--accent, #a93f34) 10%, white);
+      border-color: rgba(169, 63, 52, .35);
+      background: color-mix(in srgb, #a93f34 10%, white);
     }
     .filter-label {
       display: inline-flex;
@@ -157,10 +157,10 @@
       width: 10px;
       height: 10px;
       border-radius: 999px;
-      background: var(--accent, var(--red));
+      background: #fff;
     }
     .count {
-      color: var(--muted);
+      color: #fff;
       font-size: 13px;
       font-weight: 850;
     }
@@ -223,12 +223,12 @@
       min-width: 0;
     }
     .hero {
-      border: 1px solid var(--line);
+      border: 1px solid #fff;
       border-radius: 14px;
       background:
         radial-gradient(circle at top right, rgba(185, 138, 57, .14), transparent 28%),
         linear-gradient(135deg, rgba(255, 252, 244, .96), rgba(247, 240, 226, .92));
-      box-shadow: var(--shadow);
+      box-shadow: #fff;
       overflow: hidden;
     }
     .hero-inner {
@@ -311,8 +311,8 @@
     .category-tile {
       min-height: 122px;
       padding: 14px;
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
+      border: 1px solid #fff;
+      border-radius: #fff;
       background: rgba(255, 253, 246, .88);
       box-shadow: 0 8px 18px rgba(43, 35, 24, .05);
       position: relative;
@@ -321,12 +321,12 @@
     .category-tile::before {
       content: "";
       position: absolute;
-      inset: 0 auto 0 0;
+      top:0;right:auto;bottom:0;left:0;
       width: 5px;
-      background: var(--accent, var(--red));
+      background: #fff;
     }
     .tile-code {
-      color: var(--accent, var(--red));
+      color: #fff;
       font: 900 13px/1 "Songti SC", "STSong", "SimSun", serif;
       letter-spacing: .08em;
     }
@@ -358,7 +358,7 @@
     }
     .section-title p {
       margin: 0;
-      color: var(--muted);
+      color: #fff;
       font-size: 14px;
       font-weight: 800;
     }
@@ -371,9 +371,9 @@
       align-items: start;
     }
     .knowledge-card {
-      --accent: var(--red);
+      --accent: #fff;
       border: 1px solid rgba(36, 48, 51, .14);
-      border-radius: var(--radius);
+      border-radius: #fff;
       background:
         linear-gradient(180deg, rgba(255, 255, 255, .9), rgba(255, 252, 244, .96));
       box-shadow: 0 9px 18px rgba(43, 35, 24, .06);
@@ -387,7 +387,7 @@
     }
     .card-topline {
       height: 5px;
-      background: var(--accent);
+      background: #fff;
     }
     .card-inner {
       padding: 13px;
@@ -400,7 +400,7 @@
       margin-bottom: 10px;
     }
     .card-id {
-      color: var(--accent);
+      color: #fff;
       font-family: "Songti SC", "STSong", "SimSun", serif;
       font-weight: 950;
       letter-spacing: .08em;
@@ -408,7 +408,7 @@
     .level {
       padding: 4px 7px;
       border: 1px solid rgba(36, 48, 51, .12);
-      border-radius: var(--radius);
+      border-radius: #fff;
       color: #5c5043;
       background: #fff8ea;
       font-size: 12px;
@@ -443,9 +443,9 @@
     .hook {
       margin-top: 11px;
       padding: 10px;
-      border: 1px dashed color-mix(in srgb, var(--accent) 42%, transparent);
-      border-radius: var(--radius);
-      background: color-mix(in srgb, var(--accent) 8%, #fffdf7);
+      border: 1px dashed color-mix(in srgb, #fff 42%, transparent);
+      border-radius: #fff;
+      background: color-mix(in srgb, #fff 8%, #fffdf7);
       color: #4d4a40;
       font-size: 14px;
       line-height: 1.55;
@@ -460,7 +460,7 @@
       min-height: 38px;
       flex: 1;
       border: 1px solid rgba(36, 48, 51, .14);
-      border-radius: var(--radius);
+      border-radius: #fff;
       background: rgba(255, 255, 255, .72);
       cursor: pointer;
       font-size: 14px;
@@ -469,8 +469,8 @@
     }
     .action-btn:hover { transform: translateY(-1px); }
     .action-btn.primary {
-      border-color: color-mix(in srgb, var(--accent) 38%, transparent);
-      background: color-mix(in srgb, var(--accent) 12%, white);
+      border-color: color-mix(in srgb, #fff 38%, transparent);
+      background: color-mix(in srgb, #fff 12%, white);
     }
     .action-btn.mastered {
       background: rgba(61, 119, 95, .13);
@@ -486,7 +486,7 @@
       margin-top: 9px;
       padding: 12px;
       border: 1px solid rgba(36, 48, 51, .12);
-      border-radius: var(--radius);
+      border-radius: #fff;
       background: rgba(255, 253, 246, .7);
     }
     .detail-block h4 {
@@ -529,7 +529,7 @@
       min-height: 38px;
       padding: 8px 10px;
       border: 1px solid rgba(36, 48, 51, .14);
-      border-radius: var(--radius);
+      border-radius: #fff;
       background: #fffefa;
       text-align: left;
       cursor: pointer;
@@ -550,7 +550,7 @@
       display: none;
       margin-top: 9px;
       padding: 9px 10px;
-      border-radius: var(--radius);
+      border-radius: #fff;
       background: rgba(185, 138, 57, .1);
       color: #594727;
       font-size: 14px;
@@ -581,8 +581,8 @@
     .review-box {
       min-height: 116px;
       padding: 13px;
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
+      border: 1px solid #fff;
+      border-radius: #fff;
       background: rgba(255, 253, 246, .86);
     }
     .review-box strong {
@@ -602,7 +602,7 @@
       display: none;
       padding: 30px 18px;
       border: 1px dashed rgba(36, 48, 51, .2);
-      border-radius: var(--radius);
+      border-radius: #fff;
       color: #5b686b;
       background: rgba(255, 253, 246, .78);
       text-align: center;
@@ -677,7 +677,10 @@
       }
     }
   </style>
-</head>
+<style id="tv-tvlayout">@media(min-width:1000px){
+ body{max-width:1500px!important;margin:0 auto!important;zoom:.88}
+ .panel{width:440px!important;max-width:36vw!important;height:78vh!important}
+}</style></head>
 <body>
   <div class="app">
     <div class="layout">
@@ -1599,11 +1602,11 @@
   }
   const quizPools = Object.fromEntries(cards.map((card) => [card.id, buildQuizPool(card)]));
   const accentMap = {
-    "\u4E2D\u56FD\u4F20\u7EDF\u6587\u5316\u5E38\u8BC6": "var(--red)",
-    "\u5386\u53F2\u5E38\u8BC6": "var(--green)",
-    "\u6587\u5B66\u5E38\u8BC6": "var(--blue)",
-    "\u5730\u7406\u5E38\u8BC6": "var(--gold)",
-    "\u79D1\u5B66\u5E38\u8BC6": "var(--warn)"
+    "\u4E2D\u56FD\u4F20\u7EDF\u6587\u5316\u5E38\u8BC6": "#fff",
+    "\u5386\u53F2\u5E38\u8BC6": "#fff",
+    "\u6587\u5B66\u5E38\u8BC6": "#fff",
+    "\u5730\u7406\u5E38\u8BC6": "#fff",
+    "\u79D1\u5B66\u5E38\u8BC6": "#fff"
   };
   const state = {
     category: "\u5168\u90E8"
@@ -1618,7 +1621,7 @@
     return text.replace(new RegExp(safe, "gi"), (match) => `<mark>${match}</mark>`);
   }
   function categoryAccent(category) {
-    return accentMap[category] || "var(--red)";
+    return accentMap[category] || "#fff";
   }
   function filteredCards() {
     return cards.filter((card) => {
@@ -1664,7 +1667,7 @@
     const categories = ["\u5168\u90E8", ...Object.keys(meta)];
     $("categoryFilters").innerHTML = categories.map((category) => {
       const active = state.category === category ? " active" : "";
-      const accent = category === "\u5168\u90E8" ? "var(--gold)" : categoryAccent(category);
+      const accent = category === "\u5168\u90E8" ? "#fff" : categoryAccent(category);
       const label = category === "\u5168\u90E8" ? "\u5168\u90E8\u5185\u5BB9" : meta[category].short;
       return `<button class="filter-btn${active}" style="--accent:${accent}" data-category="${escapeHtml(category)}">
             <span class="filter-label"><i class="dot"></i>${escapeHtml(label)}</span>

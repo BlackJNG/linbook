@@ -28,7 +28,7 @@
             margin: 0;
             padding: 0;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            background: linear-gradient(to bottom, var(--bg-start), var(--bg-end));
+            background: linear-gradient(to bottom, #fff, #fff);
             height: 100vh;
             display: flex;
             flex-direction: column;
@@ -81,7 +81,7 @@
         .game-title {
             font-size: 24px;
             font-weight: 800;
-            color: var(--text-main);
+            color: #fff;
             margin: 0 0 8px 0;
             text-align: center;
         }
@@ -90,7 +90,7 @@
             display: flex;
             align-items: center;
             gap: 5px;
-            color: var(--timer-color);
+            color: #fff;
             font-family: monospace;
             font-size: 20px;
             font-weight: bold;
@@ -105,7 +105,7 @@
 
         .mode-btn {
             background: #fff;
-            border: 1px solid var(--border-color);
+            border: 1px solid #fff;
             border-radius: 12px;
             padding: 6px 12px;
             font-size: 14px;
@@ -125,7 +125,7 @@
             position: absolute;
             top: 45px;
             right: 0;
-            background: var(--modal-bg);
+            background: #fff;
             border-radius: 12px;
             box-shadow: 0 4px 12px rgba(0,0,0,0.15);
             padding: 8px 0;
@@ -187,13 +187,13 @@
         }
 
         .grid-cell {
-            background-color: var(--cell-bg);
+            background-color: #fff;
             border-radius: 8px;
             display: flex;
             align-items: center;
             justify-content: center;
             font-weight: bold;
-            color: var(--text-main);
+            color: #fff;
             cursor: pointer;
             box-shadow: 0 2px 5px rgba(0,0,0,0.05);
             transition: transform 0.1s, background-color 0.2s, box-shadow 0.2s;
@@ -203,22 +203,22 @@
 
         /* 状态样式 */
         .grid-cell.active {
-            background-color: var(--cell-active);
+            background-color: #fff;
             color: #2E7D32; /* 深绿字 */
             transform: scale(1);
         }
 
         .grid-cell.target-hint {
-            box-shadow: 0 0 10px var(--highlight-shadow);
+            box-shadow: 0 0 10px #fff;
             animation: breathe 2s infinite;
             z-index: 1;
         }
 
         /* 动画 */
         @keyframes breathe {
-            0% { box-shadow: 0 0 4px var(--highlight-shadow); }
-            50% { box-shadow: 0 0 12px var(--highlight-shadow); }
-            100% { box-shadow: 0 0 4px var(--highlight-shadow); }
+            0% { box-shadow: 0 0 4px #fff; }
+            50% { box-shadow: 0 0 12px #fff; }
+            100% { box-shadow: 0 0 4px #fff; }
         }
 
         @keyframes fadeIn {
@@ -321,10 +321,13 @@
         .icon-clock svg {
             width: 20px;
             height: 20px;
-            fill: var(--timer-color);
+            fill: #fff;
         }
     </style>
-</head>
+<style id="tv-tvlayout">@media(min-width:1000px){
+ .grid-board{max-width:600px!important;margin:0 auto!important}
+ .grid-cell{font-size:48px!important}
+}</style></head>
 <body>
 
     <header>

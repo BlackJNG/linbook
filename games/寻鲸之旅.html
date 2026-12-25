@@ -21,8 +21,8 @@
 body {
   margin: 0;
   font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
-  background: linear-gradient(160deg, var(--bg-1), var(--bg-2));
-  color: var(--text-1);
+  background: linear-gradient(160deg, #fff, #fff);
+  color: #fff;
 }
 
 .page {
@@ -36,7 +36,7 @@ body {
 .rule-row,
 .board-shell,
 .toolbar {
-  background: var(--card);
+  background: #fff;
   border-radius: 20px;
   box-shadow: 0 10px 24px rgba(101, 132, 173, 0.14);
 }
@@ -59,7 +59,7 @@ body {
 
 .title-wrap { text-align: center; }
 .title-wrap h1 { margin: 0; font-size: 22px; }
-.title-wrap p { margin: 2px 0 0; color: var(--text-2); font-size: 14px; }
+.title-wrap p { margin: 2px 0 0; color: #fff; font-size: 14px; }
 
 .status-row {
   display: grid;
@@ -75,7 +75,7 @@ body {
   padding: 8px;
   text-align: center;
 }
-.pill span { display: block; font-size: 12px; color: var(--text-2); }
+.pill span { display: block; font-size: 12px; color: #fff; }
 .pill strong { font-size: 18px; }
 
 .rule-row {
@@ -161,7 +161,7 @@ body {
 
 .modal {
   position: fixed;
-  inset: 0;
+  top:0;right:0;bottom:0;left:0;
   background: rgba(0, 0, 0, .35);
   display: grid;
   place-items: center;
@@ -181,7 +181,12 @@ body {
   .rule-item { font-size: 12px; }
 }
   </style>
-</head>
+<style id="tv-tvlayout">@media(min-width:1000px){
+ .page{max-width:960px!important;padding:10px 16px!important}
+ .rule-row{gap:8px!important;padding:8px!important;margin-bottom:8px!important}
+ .rule-item{font-size:13px!important;padding:5px 4px!important}
+ .board-shell{max-width:660px!important;margin:0 auto!important}
+}</style></head>
 <body>
   <main class="page">
     <header class="top-card">

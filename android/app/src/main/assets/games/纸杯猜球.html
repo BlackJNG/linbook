@@ -20,7 +20,7 @@
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
         body {
             margin: 0; padding: 0;
-            background-color: var(--bg-color);
+            background-color: #fff;
             font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
             height: 100vh;
             display: flex;
@@ -28,7 +28,7 @@
             align-items: center;
             justify-content: center;
             overflow: hidden;
-            color: var(--text-color);
+            color: #fff;
         }
 
         /* UI Containers */
@@ -59,8 +59,8 @@
         .btn-group { display: flex; gap: 15px; margin-bottom: 30px; }
         button {
             background: white;
-            border: 2px solid var(--primary-color);
-            color: var(--primary-color);
+            border: 2px solid #fff;
+            color: #fff;
             padding: 12px 24px;
             font-size: 18px;
             border-radius: 50px;
@@ -71,12 +71,12 @@
         }
         button:active { transform: scale(0.95); }
         button.selected {
-            background: var(--primary-color);
+            background: #fff;
             color: white;
             box-shadow: 0 4px 12px rgba(92, 124, 250, 0.4);
         }
         .btn-main {
-            background: var(--primary-color);
+            background: #fff;
             color: white;
             border: none;
             font-size: 20px;
@@ -97,7 +97,7 @@
             justify-content: center;
             font-weight: bold;
             font-size: 20px;
-            color: var(--primary-color);
+            color: #fff;
             box-shadow: 0 2px 8px rgba(0,0,0,0.1);
             cursor: pointer;
             z-index: 100;
@@ -114,7 +114,7 @@
         .status-text {
             margin-top: 10px;
             font-size: 18px;
-            color: var(--primary-color);
+            color: #fff;
             height: 24px;
         }
 
@@ -144,7 +144,7 @@
         .cup {
             width: 80px;
             height: 100px;
-            background: linear-gradient(135deg, var(--cup-color), #a04660);
+            background: linear-gradient(135deg, #fff, #a04660);
             border-radius: 10px 10px 4px 4px; /* Slightly tapered */
             position: relative;
             z-index: 2;
@@ -170,7 +170,7 @@
         .ball {
             width: 30px;
             height: 30px;
-            background: radial-gradient(circle at 30% 30%, var(--ball-color), #f08c00);
+            background: radial-gradient(circle at 30% 30%, #fff, #f08c00);
             border-radius: 50%;
             position: absolute;
             bottom: 5px;
@@ -197,8 +197,8 @@
             opacity: 0;
             transition: opacity 0.3s;
         }
-        .cup-wrapper.correct .feedback { color: var(--success); opacity: 1; content: '✔'; }
-        .cup-wrapper.wrong .feedback { color: var(--fail); opacity: 1; content: '✘'; }
+        .cup-wrapper.correct .feedback { color: #fff; opacity: 1; content: '✔'; }
+        .cup-wrapper.wrong .feedback { color: #fff; opacity: 1; content: '✘'; }
 
         /* Modal */
         .modal-overlay {
@@ -222,7 +222,7 @@
             max-width: 400px;
             box-shadow: 0 10px 30px rgba(0,0,0,0.2);
         }
-        .modal h3 { margin-top: 0; color: var(--primary-color); }
+        .modal h3 { margin-top: 0; color: #fff; }
         .modal ul { padding-left: 20px; line-height: 1.6; }
         .close-modal {
             margin-top: 20px;
@@ -236,7 +236,7 @@
         .score-display {
             font-size: 4rem;
             font-weight: bold;
-            color: var(--primary-color);
+            color: #fff;
             margin: 20px 0;
         }
 

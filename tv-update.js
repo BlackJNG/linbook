@@ -3,10 +3,10 @@
 'use strict';
 var REPO='BlackJNG/linbook';
 var RELEASES='https://github.com/'+REPO+'/releases';
-var APP_VERSION='1.0.3';
-// 代理线路：默认 GH-PROXY，可选直连 / ghfast
+var APP_VERSION='1.0.4';
+// 代理线路：默认 gh-proxy.org，可选直连 / ghfast
 var PROXIES=[
-  {name:'GH-PROXY',prefix:'https://gh-proxy.com/'},
+  {name:'gh-proxy.org',prefix:'https://gh-proxy.org/'},
   {name:'直连 GitHub',prefix:''},
   {name:'ghfast',prefix:'https://ghfast.top/'}
 ];

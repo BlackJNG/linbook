@@ -32,8 +32,8 @@
       overflow-x: hidden;
     }
     body {
-      font-family: var(--font-body);
-      color: var(--ink);
+      font-family: #fff;
+      color: #fff;
       background:
         radial-gradient(circle at top left, rgba(217, 170, 71, 0.18), transparent 34%),
         radial-gradient(circle at bottom right, rgba(31, 103, 91, 0.18), transparent 32%),
@@ -44,7 +44,7 @@
     body::before {
       content: "";
       position: fixed;
-      inset: 0;
+      top:0;right:0;bottom:0;left:0;
       pointer-events: none;
       background-image:
         linear-gradient(rgba(255,255,255,0.14) 1px, transparent 1px),
@@ -71,16 +71,16 @@
       height: 100vh;
       overflow: auto;
       padding: 24px 18px 24px 24px;
-      border-right: 1px solid var(--line);
+      border-right: 1px solid #fff;
       background: linear-gradient(180deg, rgba(255, 250, 240, 0.86), rgba(245, 239, 227, 0.94));
       backdrop-filter: blur(18px);
     }
 
     .brand-block, .side-card {
       border: 1px solid rgba(33, 49, 48, 0.08);
-      border-radius: var(--radius-lg);
+      border-radius: #fff;
       background: rgba(255, 252, 245, 0.86);
-      box-shadow: var(--shadow);
+      box-shadow: #fff;
     }
 
     .brand-block {
@@ -99,7 +99,7 @@
     .brand-block::after {
       content: "";
       position: absolute;
-      inset: auto -32px -42px auto;
+      top:auto;right:-32px;bottom:-42px;left:auto;
       width: 132px;
       height: 132px;
       border-radius: 50%;
@@ -112,12 +112,12 @@
       font-weight: 700;
       letter-spacing: 0.12em;
       text-transform: uppercase;
-      color: var(--jade);
+      color: #fff;
     }
 
     .brand-title {
       margin: 0;
-      font-family: var(--font-display);
+      font-family: #fff;
       font-size: 34px;
       line-height: 1.1;
     }
@@ -126,7 +126,7 @@
       margin: 12px 0 0;
       font-size: 14px;
       line-height: 1.75;
-      color: var(--muted);
+      color: #fff;
     }
 
     .sidebar-section {
@@ -145,9 +145,9 @@
     .theme-button {
       width: 100%;
       border: 1px solid rgba(33, 49, 48, 0.08);
-      border-radius: var(--radius-md);
+      border-radius: #fff;
       background: rgba(255, 255, 255, 0.82);
-      color: var(--ink);
+      color: #fff;
       padding: 12px 14px;
       text-align: left;
       cursor: pointer;
@@ -169,7 +169,7 @@
     .theme-button span {
       display: block;
       font-size: 12px;
-      color: var(--muted);
+      color: #fff;
     }
 
     .main-stage {
@@ -186,7 +186,7 @@
       background:
         linear-gradient(135deg, rgba(255, 249, 239, 0.95), rgba(239, 246, 243, 0.88)),
         linear-gradient(180deg, rgba(255,255,255,0.5), rgba(255,255,255,0.05));
-      box-shadow: var(--shadow);
+      box-shadow: #fff;
       animation: riseIn 520ms ease;
       min-width: 0;
     }
@@ -225,7 +225,7 @@
 
     .hero-title {
       margin: 0;
-      font-family: var(--font-display);
+      font-family: #fff;
       font-size: clamp(34px, 4vw, 56px);
       line-height: 1.05;
     }
@@ -235,7 +235,7 @@
       margin: 12px 0 0;
       font-size: 16px;
       line-height: 1.8;
-      color: var(--muted);
+      color: #fff;
     }
 
     .search-shell {
@@ -253,7 +253,7 @@
       outline: none;
       background: transparent;
       padding: 14px 18px;
-      color: var(--ink);
+      color: #fff;
     }
 
     .stats-row, .chip-row, .tab-strip {
@@ -267,7 +267,7 @@
       border-radius: 999px;
       border: 1px solid rgba(33, 49, 48, 0.1);
       background: rgba(255, 255, 255, 0.84);
-      color: var(--ink);
+      color: #fff;
       white-space: nowrap;
     }
 
@@ -284,7 +284,7 @@
     .stat-pill span {
       display: block;
       font-size: 12px;
-      color: var(--muted);
+      color: #fff;
     }
 
     .tab-strip {
@@ -318,7 +318,7 @@
       margin: 0 0 10px;
       font-size: 12px;
       font-weight: 700;
-      color: var(--muted);
+      color: #fff;
       letter-spacing: 0.08em;
       text-transform: uppercase;
     }
@@ -340,7 +340,7 @@
       border: 1px solid rgba(33, 49, 48, 0.08);
       border-radius: 22px;
       background: rgba(255, 251, 244, 0.88);
-      box-shadow: var(--shadow);
+      box-shadow: #fff;
       gap: 8px;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       min-width: 0;
@@ -365,9 +365,9 @@
 
     .resource-pane, .detail-pane, .path-band, .quiz-shell, .empty-state {
       border: 1px solid rgba(33, 49, 48, 0.08);
-      border-radius: var(--radius-lg);
+      border-radius: #fff;
       background: rgba(255, 251, 244, 0.88);
-      box-shadow: var(--shadow);
+      box-shadow: #fff;
     }
 
     .resource-pane {
@@ -385,7 +385,7 @@
 
     .pane-head h2 {
       margin: 4px 0 0;
-      font-family: var(--font-display);
+      font-family: #fff;
       font-size: 28px;
       line-height: 1.15;
     }
@@ -430,8 +430,8 @@
       align-items: center;
       padding: 5px 10px;
       border-radius: 999px;
-      background: var(--jade-soft);
-      color: var(--jade);
+      background: #fff;
+      color: #fff;
       font-size: 12px;
       font-weight: 700;
     }
@@ -450,7 +450,7 @@
     .resource-card p, .path-item p,
     .detail-copy, .detail-list li, .detail-note, .quiz-copy {
       margin: 0;
-      color: var(--muted);
+      color: #fff;
       line-height: 1.7;
       font-size: 14px;
     }
@@ -462,7 +462,7 @@
       gap: 12px;
       margin-top: 14px;
       font-size: 12px;
-      color: var(--muted);
+      color: #fff;
     }
 
     .detail-pane {
@@ -524,7 +524,7 @@
 
     .detail-title {
       margin: 8px 0 0;
-      font-family: var(--font-display);
+      font-family: #fff;
       font-size: 34px;
       line-height: 1.12;
     }
@@ -548,7 +548,7 @@
       margin-top: 6px;
       font-size: 22px;
       line-height: 1.3;
-      color: var(--ink);
+      color: #fff;
     }
 
     .audio-grid, .bullet-grid, .exercise-grid {
@@ -605,7 +605,7 @@
       padding: 7px 10px;
       border-radius: 999px;
       background: rgba(31, 103, 91, 0.08);
-      color: var(--jade);
+      color: #fff;
       font-size: 12px;
       font-weight: 700;
     }
@@ -616,7 +616,7 @@
 
     .exercise-card summary {
       cursor: pointer;
-      color: var(--jade);
+      color: #fff;
       font-weight: 700;
     }
 
@@ -634,7 +634,7 @@
     }
 
     .path-band h3 {
-      font-family: var(--font-display);
+      font-family: #fff;
       font-size: 30px;
       margin-bottom: 6px;
     }
@@ -668,7 +668,7 @@
       border-radius: 16px;
       border: 1px solid rgba(33, 49, 48, 0.08);
       background: rgba(255,255,255,0.84);
-      color: var(--ink);
+      color: #fff;
       cursor: pointer;
       text-align: left;
       transition: transform 160ms ease, border-color 160ms ease, background 160ms ease;
@@ -709,14 +709,14 @@
 
     .empty-state h3 {
       margin: 0 0 8px;
-      font-family: var(--font-display);
+      font-family: #fff;
       font-size: 28px;
     }
 
     .footer-note {
       margin-top: 18px;
       font-size: 13px;
-      color: var(--muted);
+      color: #fff;
     }
 
     @keyframes riseIn {
@@ -738,7 +738,7 @@
         position: relative;
         height: auto;
         border-right: 0;
-        border-bottom: 1px solid var(--line);
+        border-bottom: 1px solid #fff;
       }
 
       .workspace {
@@ -871,7 +871,10 @@
       }
     }
   </style>
-</head>
+<style id="tv-tvlayout">@media(min-width:1000px){
+ body{max-width:1400px!important;margin:0 auto!important;zoom:.88}
+ .detail-panel{width:640px!important;max-width:60vw!important;height:78vh!important}
+}</style></head>
 <body>
   <div class="app-shell">
     <main class="main-stage">

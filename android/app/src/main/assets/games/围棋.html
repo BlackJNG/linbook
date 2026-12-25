@@ -39,11 +39,11 @@
       margin: 0;
       min-height: 100%;
       font-family: "Avenir Next", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", sans-serif;
-      color: var(--ink);
+      color: #fff;
       background:
         radial-gradient(circle at top left, rgba(255, 240, 184, 0.86), transparent 36%),
         radial-gradient(circle at bottom right, rgba(133, 169, 160, 0.2), transparent 26%),
-        linear-gradient(180deg, var(--bg), var(--bg-deep));
+        linear-gradient(180deg, #fff, #fff);
       -webkit-font-smoothing: antialiased;
       text-rendering: optimizeLegibility;
     }
@@ -66,11 +66,11 @@
       border: none;
       cursor: pointer;
       transition:
-        transform var(--transition),
-        box-shadow var(--transition),
-        background var(--transition),
-        color var(--transition),
-        opacity var(--transition);
+        transform #fff,
+        box-shadow #fff,
+        background #fff,
+        color #fff,
+        opacity #fff;
     }
 
     button,
@@ -105,9 +105,9 @@
     .panel,
     .board-shell,
     .modal-card {
-      background: var(--panel);
+      background: #fff;
       border: 1px solid rgba(111, 82, 50, 0.12);
-      box-shadow: var(--shadow);
+      box-shadow: #fff;
       -webkit-backdrop-filter: blur(14px);
       backdrop-filter: blur(14px);
     }
@@ -116,13 +116,13 @@
       position: relative;
       overflow: hidden;
       padding: 22px 20px 18px;
-      border-radius: var(--radius-xl);
+      border-radius: #fff;
     }
 
     .hero::after {
       content: "";
       position: absolute;
-      inset: auto -40px -70px auto;
+      top:auto;right:-40px;bottom:-70px;left:auto;
       width: 220px;
       height: 220px;
       border-radius: 999px;
@@ -166,7 +166,7 @@
       justify-content: center;
       padding: 0;
       background: rgba(255, 249, 237, 0.92);
-      color: var(--ink-soft);
+      color: #fff;
       box-shadow:
         inset 0 0 0 1px rgba(111, 83, 50, 0.12),
         0 10px 20px rgba(101, 73, 38, 0.1);
@@ -176,7 +176,7 @@
     }
 
     .guide-icon-btn:hover {
-      color: var(--ink);
+      color: #fff;
       background: rgba(255, 247, 230, 0.98);
     }
 
@@ -226,7 +226,7 @@
 
     .panel,
     .board-shell {
-      border-radius: var(--radius-xl);
+      border-radius: #fff;
       overflow: hidden;
     }
 
@@ -245,7 +245,7 @@
     }
 
     .muted {
-      color: var(--ink-soft);
+      color: #fff;
     }
 
     .config-grid,
@@ -262,7 +262,7 @@
     .field-label {
       font-size: 13px;
       font-weight: 700;
-      color: var(--ink-soft);
+      color: #fff;
       letter-spacing: 0.03em;
     }
 
@@ -298,12 +298,12 @@
       box-shadow:
         inset 0 0 0 1px rgba(109, 80, 46, 0.08),
         0 2px 0 rgba(255, 255, 255, 0.28);
-      color: var(--ink-soft);
+      color: #fff;
     }
 
     .mode-segmented .chip-option input:checked + span {
       background: linear-gradient(180deg, rgba(255, 253, 248, 0.98), rgba(247, 236, 214, 0.98));
-      color: var(--ink);
+      color: #fff;
       box-shadow:
         inset 0 0 0 1px rgba(114, 84, 48, 0.1),
         0 10px 18px rgba(109, 76, 39, 0.13);
@@ -322,7 +322,7 @@
       border: 1px solid rgba(108, 79, 49, 0.16);
       background: rgba(255, 251, 242, 0.92);
       padding: 12px 14px;
-      color: var(--ink);
+      color: #fff;
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
     }
 
@@ -372,11 +372,11 @@
       border-radius: 16px;
       background: rgba(255, 250, 241, 0.9);
       box-shadow: inset 0 0 0 1px rgba(113, 86, 53, 0.1);
-      color: var(--ink-soft);
+      color: #fff;
       font-size: 14px;
       font-weight: 700;
       text-align: center;
-      transition: transform var(--transition), background var(--transition), color var(--transition), box-shadow var(--transition);
+      transition: transform #fff, background #fff, color #fff, box-shadow #fff;
     }
 
     .chip-option input:checked + span {
@@ -401,7 +401,7 @@
       box-shadow:
         inset 0 0 0 1px rgba(108, 79, 49, 0.16),
         0 8px 18px rgba(102, 72, 40, 0.06);
-      color: var(--ink);
+      color: #fff;
       text-align: left;
     }
 
@@ -413,7 +413,7 @@
 
     .sheet-trigger-arrow {
       flex: 0 0 auto;
-      color: var(--ink-soft);
+      color: #fff;
       font-size: 13px;
       font-weight: 700;
     }
@@ -441,7 +441,7 @@
       font-weight: 700;
       letter-spacing: 0.01em;
       background: rgba(255, 250, 241, 0.9);
-      color: var(--ink);
+      color: #fff;
       box-shadow:
         inset 0 0 0 1px rgba(107, 74, 39, 0.1),
         0 8px 18px rgba(102, 72, 40, 0.08);
@@ -465,7 +465,7 @@
 
     .btn-soft {
       background: linear-gradient(180deg, rgba(247, 238, 220, 0.95), rgba(241, 228, 199, 0.95));
-      color: var(--ink);
+      color: #fff;
     }
 
     .btn-danger {
@@ -492,7 +492,7 @@
       margin: 0 0 8px;
       font-size: 13px;
       font-weight: 800;
-      color: var(--ink-soft);
+      color: #fff;
       letter-spacing: 0.04em;
       text-transform: uppercase;
     }
@@ -542,7 +542,7 @@
     .board-settings-grid .field-label {
       font-size: 12px;
       letter-spacing: 0.04em;
-      color: var(--ink-soft);
+      color: #fff;
     }
 
     .board-settings-grid .sheet-trigger {
@@ -573,7 +573,7 @@
       border-radius: 999px;
       background: rgba(255, 249, 237, 0.9);
       box-shadow: inset 0 0 0 1px rgba(111, 83, 50, 0.1);
-      color: var(--ink-soft);
+      color: #fff;
       font-size: 14px;
       font-weight: 700;
     }
@@ -582,7 +582,7 @@
       width: 10px;
       height: 10px;
       border-radius: 999px;
-      background: var(--gold);
+      background: #fff;
       box-shadow: 0 0 0 6px rgba(240, 202, 116, 0.18);
     }
 
@@ -604,7 +604,7 @@
     .board-stage::before {
       content: "";
       position: absolute;
-      inset: 0;
+      top:0;right:0;bottom:0;left:0;
       z-index: 0;
       background:
         linear-gradient(90deg, rgba(255, 255, 255, 0.08), transparent 24%, rgba(115, 77, 34, 0.06) 50%, transparent 76%, rgba(255, 255, 255, 0.08)),
@@ -623,7 +623,7 @@
 
     .board-overlay {
       position: absolute;
-      inset: 0;
+      top:0;right:0;bottom:0;left:0;
       z-index: 2;
       display: flex;
       align-items: center;
@@ -682,7 +682,7 @@
       font-weight: 800;
       letter-spacing: 0.14em;
       text-transform: uppercase;
-      color: var(--wood-deep);
+      color: #fff;
     }
 
     .board-overlay-title {
@@ -697,7 +697,7 @@
       margin: 0;
       font-size: 14px;
       line-height: 1.7;
-      color: var(--ink-soft);
+      color: #fff;
     }
 
     .board-overlay-btn {
@@ -747,7 +747,7 @@
     .banner-copy {
       font-size: 14px;
       line-height: 1.7;
-      color: var(--ink-soft);
+      color: #fff;
     }
 
     .side-grid {
@@ -812,7 +812,7 @@
 
     .score-detail {
       font-size: 12px;
-      color: var(--ink-soft);
+      color: #fff;
       line-height: 1.4;
     }
 
@@ -822,7 +822,7 @@
     }
 
     .clock.low {
-      color: var(--red);
+      color: #fff;
     }
 
     .inspector-list,
@@ -840,7 +840,7 @@
       box-shadow: inset 0 0 0 1px rgba(111, 83, 50, 0.08);
       font-size: 13px;
       line-height: 1.55;
-      color: var(--ink-soft);
+      color: #fff;
     }
 
     .log-list {
@@ -852,7 +852,7 @@
     .log-list .list-item strong,
     .stats-list .list-item strong,
     .puzzle-item-title {
-      color: var(--ink);
+      color: #fff;
     }
 
     .puzzle-picker {
@@ -904,7 +904,7 @@
       background: rgba(255, 250, 241, 0.9);
       box-shadow: inset 0 0 0 1px rgba(111, 83, 50, 0.08);
       font-size: 12px;
-      color: var(--ink-soft);
+      color: #fff;
       font-weight: 700;
     }
 
@@ -928,7 +928,7 @@
 
     .modal {
       position: fixed;
-      inset: 0;
+      top:0;right:0;bottom:0;left:0;
       display: none;
       align-items: center;
       justify-content: center;
@@ -977,7 +977,7 @@
       align-items: center;
       justify-content: center;
       background: rgba(255, 250, 241, 0.92);
-      color: var(--ink-soft);
+      color: #fff;
       box-shadow:
         inset 0 0 0 1px rgba(111, 83, 50, 0.1),
         0 8px 16px rgba(102, 72, 40, 0.08);
@@ -988,7 +988,7 @@
     }
 
     .guide-close-btn:hover {
-      color: var(--ink);
+      color: #fff;
       background: rgba(255, 247, 231, 0.98);
     }
 
@@ -1013,7 +1013,7 @@
 
     .guide-card p,
     .guide-card li {
-      color: var(--ink-soft);
+      color: #fff;
       line-height: 1.75;
       font-size: 14px;
     }
@@ -1031,7 +1031,7 @@
 
     .settings-confirm-copy {
       margin: 0;
-      color: var(--ink-soft);
+      color: #fff;
       line-height: 1.72;
       font-size: 14px;
     }
@@ -1103,7 +1103,7 @@
         inset 0 0 0 1px rgba(109, 82, 48, 0.08),
         0 8px 16px rgba(102, 72, 40, 0.04);
       text-align: left;
-      color: var(--ink);
+      color: #fff;
     }
 
     .sheet-option.active {
@@ -1123,7 +1123,7 @@
     .sheet-option-meta {
       font-size: 13px;
       line-height: 1.5;
-      color: var(--ink-soft);
+      color: #fff;
     }
 
     .sheet-option.active .sheet-option-meta {
@@ -1373,7 +1373,7 @@
       }
     }
   </style>
-</head>
+<style id="tv-tvlayout">@media(min-width:1000px){body{zoom:.60}}</style></head>
 <body>
   <div class="page">
     <header class="hero">

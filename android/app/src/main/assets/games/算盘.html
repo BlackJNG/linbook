@@ -26,8 +26,8 @@
             margin: 0;
             padding: 0;
             font-family: "KaiTi", "楷体", "STKaiti", serif;
-            background-color: var(--bg-color);
-            color: var(--text-main);
+            background-color: #fff;
+            color: #fff;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -38,7 +38,7 @@
         header {
             width: 100%;
             padding: 10px 20px;
-            background: var(--wood-dark);
+            background: #fff;
             color: #fff;
             text-align: center;
             box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
@@ -64,7 +64,7 @@
             justify-content: space-between;
             /* flex-direction: column; */
             gap: 5px;
-            border-left: 5px solid var(--accent);
+            border-left: 5px solid #fff;
             transition: all 0.3s ease;
         }
 
@@ -83,13 +83,13 @@
 
         .rw-value {
             font-size: 22px;
-            color: var(--text-main);
+            color: #fff;
             font-family: Arial, sans-serif;
         }
 
         .rw-value.chinese {
             font-family: "KaiTi", "楷体", serif;
-            color: var(--wood-dark);
+            color: #fff;
         }
 
         /* Canvas Area */
@@ -110,8 +110,8 @@
         .label-overlay {
             position: absolute;
             background: rgba(255, 255, 255, 0.95);
-            border: 2px solid var(--highlight);
-            color: var(--highlight);
+            border: 2px solid #fff;
+            color: #fff;
             padding: 2px 8px;
             border-radius: 10px;
             font-size: 14px;
@@ -159,7 +159,7 @@
         }
 
         .tab-btn.active {
-            background: var(--wood-primary);
+            background: #fff;
             color: white;
             box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
         }
@@ -184,7 +184,7 @@
         }
 
         .btn {
-            background: var(--wood-primary);
+            background: #fff;
             color: white;
             border: none;
             padding: 10px 20px;
@@ -195,12 +195,12 @@
         }
 
         .btn-secondary {
-            background: var(--wood-light);
+            background: #fff;
             color: #fff;
         }
 
         .btn-action {
-            background: var(--accent);
+            background: #fff;
         }
 
         input[type="number"] {
@@ -208,7 +208,7 @@
             font-size: 18px;
             width: 140px;
             text-align: center;
-            border: 2px solid var(--wood-light);
+            border: 2px solid #fff;
             border-radius: 5px;
         }
 
@@ -325,7 +325,7 @@
                 <div id="input-area-b" style="display:none;">
                     <div style="font-size: 18px; color: #666;">请在算盘上拨出：</div>
                     <div id="target-number"
-                        style="font-weight:bold; font-size: 32px; color:var(--wood-primary); margin:5px 0;"></div>
+                        style="font-weight:bold; font-size: 32px; color:#fff; margin:5px 0;"></div>
                     <button class="btn btn-action" onclick="app.checkAnswerB()">我拨好了</button>
                 </div>
 

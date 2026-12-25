@@ -23,7 +23,7 @@
 
         body {
             font-family: 'PingFang SC', 'Helvetica Neue', Helvetica, Arial, sans-serif;
-            background-color: var(--bg-light);
+            background-color: #fff;
             -webkit-tap-highlight-color: transparent;
             overflow-x: hidden;
         }
@@ -39,7 +39,7 @@
 
         .category-tab.active {
             background-color: white;
-            color: var(--primary-blue);
+            color: #fff;
             box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
         }
 
@@ -114,7 +114,7 @@
         .money-btn::before {
             content: '';
             position: absolute;
-            inset: 0;
+            top:0;right:0;bottom:0;left:0;
             background: linear-gradient(180deg, rgba(0,0,0,0.12), rgba(0,0,0,0.25));
             pointer-events: none;
         }
@@ -158,7 +158,20 @@
 .hover\:bg-blue-600:hover{background:#2563eb}.hover\:border-blue-400:hover{border-color:#60a5fa}.hover\:text-red-500:hover{color:#ef4444}.active\:bg-gray-300:active{background:#d1d5db}.active\:scale-95:active{transform:scale(.95)}.disabled\:opacity-50:disabled{opacity:.5}
 .-top-1{top:-.25rem}.-top-2{top:-.5rem}.-right-1{right:-.25rem}.z-10{z-index:10}.z-20{z-index:20}.z-40{z-index:40}.z-50{z-index:50}.pointer-events-auto{pointer-events:auto}
 .kids-font{font-family:"ZCOOL XiaoWei","PingFang SC","Microsoft YaHei",sans-serif}
-</style></head>
+</style><style id="tv-tvlayout">@media(min-width:1000px){
+ #app{max-width:1560px!important}
+ header{padding:12px 26px!important}
+ h1{font-size:30px!important}
+ nav{padding:10px 20px!important}
+ .category-tab{font-size:23px!important;padding:10px 26px!important}
+ #product-grid{grid-template-columns:repeat(5,minmax(0,1fr))!important;padding:16px 22px!important;gap:14px!important}
+ .product-card{min-height:168px!important;padding:12px!important}
+ .product-card .text-3xl,.product-card .text-2xl{font-size:26px!important}
+ .product-card .text-sm,.product-card .text-xs{font-size:17px!important}
+ .money-btn{font-size:21px!important;min-height:54px!important}
+ .text-3xl{font-size:30px!important}.text-sm{font-size:17px!important}
+ .grid-cols-4{grid-template-columns:repeat(8,minmax(0,1fr))!important}
+}</style></head>
 
 <body class="safe-area-inset-bottom">
     <div id="app" class="flex flex-col h-[100dvh] max-w-md mx-auto relative overflow-hidden">
