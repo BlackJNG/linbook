@@ -30,6 +30,12 @@ if(!state.books){
   state.books=[...DEFAULT_BOOKS];
   DB.set('books',state.books);
 }
+// 迁移清理：移除早期「点读绘本」「有声绘本」占位分类及其内置书
+{
+  const DROP={'点读绘本':1,'有声绘本':1};
+  const clean=state.books.filter(b=>!DROP[b.cat]&&!DROP[b.tag]);
+  if(clean.length!==state.books.length){state.books=clean;DB.set('books',clean);}
+}
 
 // ---------- V2 书源工具（按真实层级重建：一本书=多集）----------
 // 延迟加载：内联 BOOKS_V2 存在则直接用（单文件版/file://），否则后台 fetch JSON（线上）
@@ -334,7 +340,7 @@ function allBooks(){
   return [...tools,...manual,...v2];
 }
 function niuEmoji(cat){
-  return ({'故事':'book','情商性格':'heart','成长启蒙':'star','百科认知':'eye','绘本':'brush','拼音识字':'abc','国学经典':'shield','专项训练':'trophy'})[cat]||'book';
+  return ({'故事':'book','情商性格':'heart','识字':'abc','成长启蒙':'star','百科认知':'eye','绘本':'brush','拼音识字':'abc','国学经典':'shield','专项训练':'trophy'})[cat]||'book';
 }
 // 把存的图标名/emoji 渲染成 SVG；兼容旧数据里的 emoji 字符
 function bookIcon(v){return icon(v||'book')}
