@@ -340,7 +340,7 @@ function allBooks(){
   return [...tools,...manual,...v2];
 }
 function niuEmoji(cat){
-  return ({'故事':'book','情商性格':'heart','识字':'abc','成长启蒙':'star','百科认知':'eye','绘本':'brush','拼音识字':'abc','国学经典':'shield','专项训练':'trophy'})[cat]||'book';
+  return ({'故事':'book','情商性格':'heart','识字':'abc','识字大王':'abc','成长启蒙':'star','百科认知':'eye','学习视频':'play','专项训练':'trophy'})[cat]||'book';
 }
 // 把存的图标名/emoji 渲染成 SVG；兼容旧数据里的 emoji 字符
 function bookIcon(v){return icon(v||'book')}
@@ -440,10 +440,16 @@ function embedUrl(u){
 let currentVideo=null;
 // 集名超长阈值：任一集名超过 LONG_EP 字，整列改为单列（避免两列挤压/截断）
 const LONG_EP=10;
+const EP_PAGE=60;
+function epItemHTML(e,i,attr){
+  return `<button class="ep-item ${i===0?'on':''}" data-${attr}="${i}"><span class="ep-num">${i+1}</span><span class="ep-name">${esc(e[0]||('第'+(i+1)+'集'))}</span>${i===0?icon('play'):''}</button>`;
+}
 function epListHTML(eps,attr){
   const maxLen=eps.reduce((m,e)=>Math.max(m,String(e[0]||'').length),0);
   const cls='ep-list'+(maxLen>LONG_EP?' single':'');
-  return `<div class="${cls}">${eps.map((e,i)=>`<button class="ep-item ${i===0?'on':''}" data-${attr}="${i}"><span class="ep-num">${i+1}</span><span class="ep-name">${esc(e[0]||('第'+(i+1)+'集'))}</span>${i===0?icon('play'):''}</button>`).join('')}</div>`;
+  const n=Math.min(EP_PAGE,eps.length);
+  const more=eps.length>n?`<button class="ep-more" data-attr="${attr}" data-offset="${n}" data-total="${eps.length}">显示更多（共 ${eps.length} 集）↓</button>`:'';
+  return `<div class="${cls}" data-attr="${attr}">${eps.slice(0,n).map((e,i)=>epItemHTML(e,i,attr)).join('')}</div>${more}`;
 }
 function openReader(b,isNiu){
   if(!b)return;
@@ -472,7 +478,7 @@ function openReader(b,isNiu){
     const list=epListHTML(eps,'vi');
     const poster=cover?` poster="${esc(cover)}"`:'';
     body=`
-      <div class="video-stage"><video id="mainVideo" controls playsinline preload="none"${poster}>你的浏览器不支持视频播放</video><button class="v-cover-play" id="vCoverPlay">▶ 播放第1集</button></div>
+      <div class="video-stage"><video id="mainVideo" controls playsinline preload="none"${poster}>你的浏览器不支持视频播放</video><button class="v-cover-play" id="vCoverPlay">▶ 播放第1集</button><button class="v-full" id="vFull" title="全屏播放">⛶ 全屏</button></div>
       <div class="video-now" id="videoNow">${esc(eps[0][0]||'第1集')}</div>
       ${list}
       <div class="player-tip">共 ${eps.length} 集，点选即可切换观看</div>`;
@@ -566,10 +572,25 @@ function bindAudioPlayer(list){
         a.play().then(()=>setBtn(true)).catch(()=>{});
       };
     });
+    bindEpMore(list,'ai',()=>bindAudioPlayer(list));
   }
 }
+function bindEpMore(list,attr,rebind){
+  const more=$('.ep-more');
+  if(!more||!list)return;
+  more.onclick=()=>{
+    const off=+more.dataset.offset||0,n=Math.min(EP_PAGE,list.length-off);
+    const box=$('.ep-list');
+    if(!box||n<=0)return;
+    box.insertAdjacentHTML('beforeend',list.slice(off,off+n).map((e,k)=>epItemHTML(e,off+k,attr)).join(''));
+    const noff=off+n;
+    if(noff<list.length){more.dataset.offset=noff;more.textContent='显示更多（共 '+list.length+' 集）↓';}
+    else more.remove();
+    rebind();
+  };
+}
 function bindVideoPlayer(vid){
-  const v=$('#mainVideo'),coverBtn=$('#vCoverPlay');
+  const v=$('#mainVideo'),coverBtn=$('#vCoverPlay'),fullBtn=$('#vFull');
   if(!v)return;
   currentVideo=v;
   const playIdx=i=>{
@@ -579,6 +600,14 @@ function bindVideoPlayer(vid){
     v.src=Array.isArray(e)?e[1]:e.src;v.load();v.play().catch(()=>{});
   };
   if(coverBtn)coverBtn.onclick=()=>playIdx(0);
+  if(fullBtn)fullBtn.onclick=()=>{
+    const stage=v.closest('.video-stage')||v;
+    const useStage=!!(stage.requestFullscreen||stage.webkitRequestFullscreen);
+    const el=useStage?stage:v;
+    const fn=el.requestFullscreen||el.webkitRequestFullscreen;
+    if(fn){try{fn.call(el)}catch(e){toast('当前浏览器不支持全屏')}}
+    else toast('当前浏览器不支持全屏');
+  };
   $$('.ep-item').forEach(btn=>{
     btn.onclick=()=>{
       const i=+btn.dataset.vi;
@@ -587,6 +616,7 @@ function bindVideoPlayer(vid){
       playIdx(i);
     };
   });
+  bindEpMore(vid,'vi',()=>bindVideoPlayer(vid));
 }
 function closeReader(){
   if(currentAudio){currentAudio.pause();currentAudio.src='';currentAudio=null}

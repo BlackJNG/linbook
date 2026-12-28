@@ -318,6 +318,8 @@ button{cursor:pointer}
 .v-cover-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:14px 28px;border:0;border-radius:40px;background:rgba(91,124,250,.92);color:#fff;font-size:17px;font-weight:700;cursor:pointer;box-shadow:0 6px 24px rgba(0,0,0,.3)}
 .video-now{font-size:14px;font-weight:700;color:var(--ink);margin:2px auto 10px}
 .ep-list{width:100%;max-width:440px;margin:0 auto;display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.v-full{position:absolute;right:12px;top:12px;border:0;border-radius:20px;padding:8px 14px;background:rgba(20,24,40,.68);color:#fff;font-size:13px;font-weight:700;cursor:pointer;z-index:3}
+.ep-more{display:block;width:100%;max-width:440px;margin:10px auto 0;padding:10px;border:1px dashed var(--line);border-radius:12px;background:#fff;color:var(--blue);font-size:13px;font-weight:700;cursor:pointer}
 .ep-list.single{grid-template-columns:1fr}
 .ep-list.single .ep-name{white-space:normal;line-height:1.4}
 .ep-item{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:#fff;border:1px solid var(--line);
