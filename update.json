@@ -1,14 +1,14 @@
 {
   "schema": 1,
   "packageName": "com.blackjng.linbookapp",
-  "versionName": "1.0.16",
-  "versionCode": 17,
-  "tag": "tv-v1.0.16",
-  "notes": "数据源与APK默认Cloudflare同源直连；4分片并发下载防中断；新增下载线路下拉框与失败重试",
+  "versionName": "1.0.17",
+  "versionCode": 18,
+  "tag": "tv-v1.0.17",
+  "notes": "修复更新弹窗焦点：上下键直接移动光标到按钮，OK 才进入线路选择；修复开机版本号闪动",
   "apk": {
-    "name": "linbookapp-v1.0.16.apk",
-    "size": 5248356,
-    "sha256": "3e41e32f881a89f41c58d5b2ec29880c156de78b5d96cbd47c6d3e7aecc763f4"
+    "name": "linbookapp-v1.0.17.apk",
+    "size": 5248744,
+    "sha256": "c605872da2d638e54dcaed008d5bf3699ada752c6df3166c698f5f7a1314ec03"
   },
   "updateUrl": "https://linbook.pages.dev/update.json"
 }

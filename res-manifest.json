@@ -1,29 +1,29 @@
 {
   "version": "2026.12.29.3",
   "file": "res-bundle.zip",
-  "size": 32251990,
-  "sha256": "2a45e70cc177b02a39179a62cdded7a83a7b0f57fa9a610ca1dd4fa22eec56c6",
+  "size": 32252372,
+  "sha256": "1a679f254fbda41e86440da7e39abf64d2921ea8e209be820111fe6f427afb2f",
   "parts": [
     {
       "name": "res-bundle.1.zip",
-      "size": 8062998,
-      "sha256": "e64475d361ae6cadd24789571129e5d01f8178da4d210b18571cc02141751b20"
+      "size": 8063093,
+      "sha256": "98469268717fb6ffe2a608b9f8bd51f8685961ee9f61600b1777215bbe43700f"
     },
     {
       "name": "res-bundle.2.zip",
-      "size": 8062998,
-      "sha256": "8916cacc1a20eab9f713753b323964c47788bb7b5e27c6f682398cdbe4c221b2"
+      "size": 8063093,
+      "sha256": "e19a0524cbde36d2fcd9651b0b341fb50cf26098aac05b402b11fca403024a3e"
     },
     {
       "name": "res-bundle.3.zip",
-      "size": 8062998,
-      "sha256": "eacad631408a485ceccab64aa0ce844b945d978fee361bb75874b51555fa27f8"
+      "size": 8063093,
+      "sha256": "456dc16271e77f3a435fc86e5a8b66f5964a4acb139608bbe15cd4967ab1645b"
     },
     {
       "name": "res-bundle.4.zip",
-      "size": 8062996,
-      "sha256": "8c9b8bd7a5c08395dae643a3344a2e7867f703f82c0d8719741d603892a87f4c"
+      "size": 8063093,
+      "sha256": "996d2781a4ea7c63665f3ce88a7867a292d1d72b4766865bd8fa4568b0780029"
     }
   ],
-  "notes": "数据源改为4分片并发下载（Cloudflare 同源直连）；新增线路下拉框与失败自动重试"
+  "notes": "数据源与网页端同源；4分片并发下载（Cloudflare 直连）"
 }
