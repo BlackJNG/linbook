@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "packageName": "com.blackjng.linbookapp",
+  "versionName": "1.0.15",
+  "versionCode": 16,
+  "tag": "tv-v1.0.15",
+  "notes": "数据源与 APK 下载全面改为 Cloudflare Pages 同源直连；原生分片下载加速，不再依赖 GitHub 代理；覆盖安装一次即可",
+  "apk": {
+    "name": "linbookapp-v1.0.15.apk",
+    "size": 5247002,
+    "sha256": "2a180c507d664579d4de88574a70c0e76730bf422572562ed59ff09b840f8b71"
+  },
+  "updateUrl": "https://linbook.pages.dev/update.json"
+}

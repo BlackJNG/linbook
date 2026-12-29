@@ -1,0 +1,19 @@
+{
+  "version": "2026.12.29.2",
+  "file": "res-bundle.zip",
+  "size": 32251477,
+  "sha256": "4a6ebd47a187042b4058007923b46b14f0b0b7cb8e95bf63550747c7dbbab34a",
+  "parts": [
+    {
+      "name": "res-bundle.1.zip",
+      "size": 20971520,
+      "sha256": "9d60ed7fbd8ee2b230e4685d167727d4ad9e18c9c97678e10b22b5970a23e023"
+    },
+    {
+      "name": "res-bundle.2.zip",
+      "size": 11279957,
+      "sha256": "9f7b1e7e5b4ec431945cfd901743cb76e8fd6fac3bca4839f13d5a275a5cb38f"
+    }
+  ],
+  "notes": "数据源迁移到 Cloudflare Pages 同源直连；分片下载 + 原生多线程加速；书库/分类与网页版一致"
+}
