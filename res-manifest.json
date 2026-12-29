@@ -1,19 +1,29 @@
 {
-  "version": "2026.12.29.2",
+  "version": "2026.12.29.3",
   "file": "res-bundle.zip",
-  "size": 32251477,
-  "sha256": "4a6ebd47a187042b4058007923b46b14f0b0b7cb8e95bf63550747c7dbbab34a",
+  "size": 32251990,
+  "sha256": "2a45e70cc177b02a39179a62cdded7a83a7b0f57fa9a610ca1dd4fa22eec56c6",
   "parts": [
     {
       "name": "res-bundle.1.zip",
-      "size": 20971520,
-      "sha256": "9d60ed7fbd8ee2b230e4685d167727d4ad9e18c9c97678e10b22b5970a23e023"
+      "size": 8062998,
+      "sha256": "e64475d361ae6cadd24789571129e5d01f8178da4d210b18571cc02141751b20"
     },
     {
       "name": "res-bundle.2.zip",
-      "size": 11279957,
-      "sha256": "9f7b1e7e5b4ec431945cfd901743cb76e8fd6fac3bca4839f13d5a275a5cb38f"
+      "size": 8062998,
+      "sha256": "8916cacc1a20eab9f713753b323964c47788bb7b5e27c6f682398cdbe4c221b2"
+    },
+    {
+      "name": "res-bundle.3.zip",
+      "size": 8062998,
+      "sha256": "eacad631408a485ceccab64aa0ce844b945d978fee361bb75874b51555fa27f8"
+    },
+    {
+      "name": "res-bundle.4.zip",
+      "size": 8062996,
+      "sha256": "8c9b8bd7a5c08395dae643a3344a2e7867f703f82c0d8719741d603892a87f4c"
     }
   ],
-  "notes": "数据源迁移到 Cloudflare Pages 同源直连；分片下载 + 原生多线程加速；书库/分类与网页版一致"
+  "notes": "数据源改为4分片并发下载（Cloudflare 同源直连）；新增线路下拉框与失败自动重试"
 }
