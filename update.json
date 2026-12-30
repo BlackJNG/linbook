@@ -4,11 +4,11 @@
   "versionName": "1.0.18",
   "versionCode": 19,
   "tag": "tv-v1.0.18",
-  "notes": "视频书两级内页+仿FongMi/TV ExoPlayer控制栏；清理51条重复书，182条自动定位对应集",
+  "notes": "视频书两级内页+仿FongMi/TV ExoPlayer控制栏；清理51条重复书，182条自动定位对应集；补签v2/v3签名，手机可正常安装",
   "apk": {
     "name": "linbookapp-v1.0.18.apk",
-    "size": 5250624,
-    "sha256": "86351db161fe8b317e212bf84cd9d84019ce27a95343e05e387aa28a5f3afb83"
+    "size": 5230320,
+    "sha256": "bd1511a8f4ca9c22e458a99b1f6ffb256701a0288ede14f980263ab6a2144d07"
   },
   "updateUrl": "https://linbook.pages.dev/update.json"
 }
