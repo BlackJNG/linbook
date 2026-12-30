@@ -441,15 +441,16 @@ let currentVideo=null;
 // 集名超长阈值：任一集名超过 LONG_EP 字，整列改为单列（避免两列挤压/截断）
 const LONG_EP=10;
 const EP_PAGE=60;
-function epItemHTML(e,i,attr){
-  return `<button class="ep-item ${i===0?'on':''}" data-${attr}="${i}"><span class="ep-num">${i+1}</span><span class="ep-name">${esc(e[0]||('第'+(i+1)+'集'))}</span>${i===0?icon('play'):''}</button>`;
+function epItemHTML(e,i,attr,active){
+  const on=i===(active||0);
+  return `<button class="ep-item ${on?'on':''}" data-${attr}="${i}"><span class="ep-num">${i+1}</span><span class="ep-name">${esc(e[0]||('第'+(i+1)+'集'))}</span>${on?icon('play'):''}</button>`;
 }
-function epListHTML(eps,attr){
+function epListHTML(eps,attr,active){
   const maxLen=eps.reduce((m,e)=>Math.max(m,String(e[0]||'').length),0);
   const cls='ep-list'+(maxLen>LONG_EP?' single':'');
   const n=Math.min(EP_PAGE,eps.length);
   const more=eps.length>n?`<button class="ep-more" data-attr="${attr}" data-offset="${n}" data-total="${eps.length}">显示更多（共 ${eps.length} 集）↓</button>`:'';
-  return `<div class="${cls}" data-attr="${attr}">${eps.slice(0,n).map((e,i)=>epItemHTML(e,i,attr)).join('')}</div>${more}`;
+  return `<div class="${cls}" data-attr="${attr}">${eps.slice(0,n).map((e,i)=>epItemHTML(e,i,attr,active)).join('')}</div>${more}`;
 }
 function openReader(b,isNiu){
   if(!b)return;
@@ -462,6 +463,7 @@ function openReader(b,isNiu){
 
   const kind=b.kind||'embed';
   const eps=(kind==='audio'||kind==='video')?expandEps(b.eps):[];
+  const st=Math.max(0,Math.min(b.start||0,eps.length-1));
   const cover=b.coverUrl||'';
   // 本地工具：直接内嵌 games/*.html；微信书不内嵌（微信环境限制），走提示页
   const frame=(b.wx?'':(kind==='local'?(b.file||''):embedUrl(b.url)));
@@ -475,16 +477,17 @@ function openReader(b,isNiu){
       <button class="btn-quiz speak" id="embedOpen" style="margin:12px auto">在微信中打开 ↗</button>`;
   } else if(kind==='video'&&eps.length){
     // ===== 视频书：一本书多集，切换观看 =====
-    const list=epListHTML(eps,'vi');
+    const list=epListHTML(eps,'vi',st);
     const poster=cover?` poster="${esc(cover)}"`:'';
+    const src0=Array.isArray(eps[st])?eps[st][1]:(eps[st].src||'');
     body=`
-      <div class="video-stage"><video id="mainVideo" controls playsinline preload="none"${poster}>你的浏览器不支持视频播放</video><button class="v-cover-play" id="vCoverPlay">▶ 播放第1集</button><button class="v-full" id="vFull" title="全屏播放">⛶ 全屏</button></div>
-      <div class="video-now" id="videoNow">${esc(eps[0][0]||'第1集')}</div>
+      <div class="video-stage"><video id="mainVideo" controls playsinline preload="none"${poster} src="${esc(src0)}">你的浏览器不支持视频播放</video><button class="v-cover-play" id="vCoverPlay">▶ 播放第${st+1}集</button><button class="v-full" id="vFull" title="全屏播放">⛶ 全屏</button></div>
+      <div class="video-now" id="videoNow">${esc(eps[st][0]||('第'+(st+1)+'集'))}</div>
       ${list}
       <div class="player-tip">共 ${eps.length} 集，点选即可切换观看</div>`;
   } else if(kind==='audio'&&eps.length){
     // ===== 音频书：一本书多集，切换收听 =====
-    const list=eps.length>1?epListHTML(eps,'ai'):'';
+    const list=eps.length>1?epListHTML(eps,'ai',st):'';
     const covHtml=cover?`<img src="${esc(cover)}" alt="" onerror="this.style.display='none'">`:icon(b.emoji||niuEmoji(b.cat));
     body=`
       <div class="player-card">
@@ -502,7 +505,7 @@ function openReader(b,isNiu){
         </div>
       </div>
       ${list?`${list}<div class="player-tip">点播放按钮收听，点列表切换故事</div>`:'<div class="player-tip">点播放按钮即可收听</div>'}
-      <audio id="mainAudio" preload="none" data-first="${esc(eps[0][1])}"></audio>`;
+      <audio id="mainAudio" preload="none" data-first="${esc(Array.isArray(eps[st])?eps[st][1]:(eps[st].src||''))}"></audio>`;
   } else if(frame){
     // ===== 无内嵌资源：iframe 预览页 =====
     // https 页面无法内嵌 http（混合内容会被浏览器拦截导致空白），此时改用新窗口打开
@@ -529,8 +532,8 @@ function openReader(b,isNiu){
   $('#readerBody').innerHTML=body;
   $('#reader').classList.add('show');
 
-  if(kind==='video'&&eps.length)bindVideoPlayer(eps);
-  else if(kind==='audio'&&eps.length)bindAudioPlayer(eps);
+  if(kind==='video'&&eps.length)bindVideoPlayer(eps,st);
+  else if(kind==='audio'&&eps.length)bindAudioPlayer(eps,st);
   if(frame){
     // 新窗口优先打开已去遮罩的 prevew 链接（http 源站无 https，混合内容场景下唯一可用路径）；
     // 打开失败或用户拦截时再退回原始链接
@@ -589,7 +592,8 @@ function bindEpMore(list,attr,rebind){
     rebind();
   };
 }
-function bindVideoPlayer(vid){
+function bindVideoPlayer(vid,start){
+  const st=Math.max(0,Math.min(start||0,vid.length-1));
   const v=$('#mainVideo'),coverBtn=$('#vCoverPlay'),fullBtn=$('#vFull');
   if(!v)return;
   currentVideo=v;
@@ -599,7 +603,7 @@ function bindVideoPlayer(vid){
     $('#videoNow').textContent=(Array.isArray(e)?e[0]:e.name)||('第'+(i+1)+'集');
     v.src=Array.isArray(e)?e[1]:e.src;v.load();v.play().catch(()=>{});
   };
-  if(coverBtn)coverBtn.onclick=()=>playIdx(0);
+  if(coverBtn)coverBtn.onclick=()=>playIdx(st);
   if(fullBtn)fullBtn.onclick=()=>{
     const stage=v.closest('.video-stage')||v;
     const useStage=!!(stage.requestFullscreen||stage.webkitRequestFullscreen);
@@ -616,7 +620,7 @@ function bindVideoPlayer(vid){
       playIdx(i);
     };
   });
-  bindEpMore(vid,'vi',()=>bindVideoPlayer(vid));
+  bindEpMore(vid,'vi',()=>bindVideoPlayer(vid,st));
 }
 function closeReader(){
   if(currentAudio){currentAudio.pause();currentAudio.src='';currentAudio=null}

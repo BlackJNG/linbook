@@ -1,29 +1,29 @@
 {
-  "version": "2026.12.29.3",
+  "version": "2026.12.30.1",
   "file": "res-bundle.zip",
-  "size": 32252372,
-  "sha256": "1a679f254fbda41e86440da7e39abf64d2921ea8e209be820111fe6f427afb2f",
+  "size": 32248686,
+  "sha256": "9359f90a9bfb80ba8706dda8c51e42f42b9f510163c2446547b96204a0dd744e",
   "parts": [
     {
       "name": "res-bundle.1.zip",
-      "size": 8063093,
-      "sha256": "98469268717fb6ffe2a608b9f8bd51f8685961ee9f61600b1777215bbe43700f"
+      "size": 8062172,
+      "sha256": "c114afded4f1ee213c81d5208768d47107e76f0374a54f133faf5d71caa0c50d"
     },
     {
       "name": "res-bundle.2.zip",
-      "size": 8063093,
-      "sha256": "e19a0524cbde36d2fcd9651b0b341fb50cf26098aac05b402b11fca403024a3e"
+      "size": 8062172,
+      "sha256": "f73f69e65e7fb76044bf96d06420abb4234ac4197fa48f3cd5fb97c38beec652"
     },
     {
       "name": "res-bundle.3.zip",
-      "size": 8063093,
-      "sha256": "456dc16271e77f3a435fc86e5a8b66f5964a4acb139608bbe15cd4967ab1645b"
+      "size": 8062172,
+      "sha256": "05d41b2bdd648e11d31ae348a0a78a4662b102ac4c49533cbc2dfc63cf1d8204"
     },
     {
       "name": "res-bundle.4.zip",
-      "size": 8063093,
-      "sha256": "996d2781a4ea7c63665f3ce88a7867a292d1d72b4766865bd8fa4568b0780029"
+      "size": 8062170,
+      "sha256": "82415c5a91a17e79c73063c84a307a941eb0bd4b1b598ea119341a82ebcad5ae"
     }
   ],
-  "notes": "数据源与网页端同源；4分片并发下载（Cloudflare 直连）"
+  "notes": "视频书两级内页+FongMi风格ExoPlayer控制栏；清理51条重复书，182条自动定位对应集"
 }

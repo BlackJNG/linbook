@@ -1,14 +1,14 @@
 {
   "schema": 1,
   "packageName": "com.blackjng.linbookapp",
-  "versionName": "1.0.17",
-  "versionCode": 18,
-  "tag": "tv-v1.0.17",
-  "notes": "修复更新弹窗焦点：上下键直接移动光标到按钮，OK 才进入线路选择；修复开机版本号闪动",
+  "versionName": "1.0.18",
+  "versionCode": 19,
+  "tag": "tv-v1.0.18",
+  "notes": "视频书两级内页+仿FongMi/TV ExoPlayer控制栏；清理51条重复书，182条自动定位对应集",
   "apk": {
-    "name": "linbookapp-v1.0.17.apk",
-    "size": 5248744,
-    "sha256": "c605872da2d638e54dcaed008d5bf3699ada752c6df3166c698f5f7a1314ec03"
+    "name": "linbookapp-v1.0.18.apk",
+    "size": 5250624,
+    "sha256": "86351db161fe8b317e212bf84cd9d84019ce27a95343e05e387aa28a5f3afb83"
   },
   "updateUrl": "https://linbook.pages.dev/update.json"
 }
