@@ -1,14 +1,14 @@
 {
   "schema": 1,
   "packageName": "com.blackjng.linbookapp",
-  "versionName": "1.0.18",
-  "versionCode": 19,
-  "tag": "tv-v1.0.18",
-  "notes": "视频书两级内页+仿FongMi/TV ExoPlayer控制栏；清理51条重复书，182条自动定位对应集；补签v2/v3签名，手机可正常安装",
+  "versionName": "1.0.19",
+  "versionCode": 20,
+  "tag": "tv-v1.0.19",
+  "notes": "全屏ExoPlayer新增选集抽屉与手机触摸唤醒菜单；修复v2/v3签名与书库副本同步",
   "apk": {
-    "name": "linbookapp-v1.0.18.apk",
+    "name": "linbookapp-v1.0.19.apk",
     "size": 5230320,
-    "sha256": "bd1511a8f4ca9c22e458a99b1f6ffb256701a0288ede14f980263ab6a2144d07"
+    "sha256": "20416a770f7308f3e38b2c30e3006582c9091cd42276d0d737dc230e4235cfbf"
   },
   "updateUrl": "https://linbook.pages.dev/update.json"
 }

@@ -1,29 +1,29 @@
 {
-  "version": "2026.12.30.1",
+  "version": "2026.12.31.1",
   "file": "res-bundle.zip",
-  "size": 32248686,
-  "sha256": "9359f90a9bfb80ba8706dda8c51e42f42b9f510163c2446547b96204a0dd744e",
+  "size": 32244513,
+  "sha256": "b95a6a9eb3ac5153c9e1d7444d446d011fbf2bf67177319568c8314c6fc347e9",
   "parts": [
     {
       "name": "res-bundle.1.zip",
-      "size": 8062172,
-      "sha256": "c114afded4f1ee213c81d5208768d47107e76f0374a54f133faf5d71caa0c50d"
+      "size": 8061129,
+      "sha256": "a8f9ff6524b3e405f525da1108a8383412cf4261fcd50832b18020b7afe013d0"
     },
     {
       "name": "res-bundle.2.zip",
-      "size": 8062172,
-      "sha256": "f73f69e65e7fb76044bf96d06420abb4234ac4197fa48f3cd5fb97c38beec652"
+      "size": 8061129,
+      "sha256": "78f06b4f3a43427eaa4b797cb9ac910ae98ba3872627b49200b47daeffdd56f2"
     },
     {
       "name": "res-bundle.3.zip",
-      "size": 8062172,
-      "sha256": "05d41b2bdd648e11d31ae348a0a78a4662b102ac4c49533cbc2dfc63cf1d8204"
+      "size": 8061129,
+      "sha256": "244f5be12f19cc2b8319e25b921a80203f7f2a9dd2ddc23acd784aabcf48278c"
     },
     {
       "name": "res-bundle.4.zip",
-      "size": 8062170,
-      "sha256": "82415c5a91a17e79c73063c84a307a941eb0bd4b1b598ea119341a82ebcad5ae"
+      "size": 8061126,
+      "sha256": "858f11dba93a6b5bf28a1847fd3f2434a308d91df8b82030e80cefd220dbd36d"
     }
   ],
-  "notes": "视频书两级内页+FongMi风格ExoPlayer控制栏；清理51条重复书，182条自动定位对应集"
+  "notes": "视频书两级内页+FongMi风格ExoPlayer控制栏；遥控器选集抽屉与手机触摸唤醒；书库去重与自动定位"
 }
