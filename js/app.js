@@ -906,10 +906,24 @@ function init(){
     // 让首屏先绘制，再开始拉取大数据
     (window.requestIdleCallback?requestIdleCallback(loadBigData):setTimeout(loadBigData,50));
   }
+  // 下载 APP 按钮：读取线上 update.json，发版自动跟随最新版本
+  checkAppDownload();
   // 注册 PWA
   if('serviceWorker' in navigator){
     navigator.serviceWorker.register('./sw.js').catch(()=>{});
   }
+}
+
+function checkAppDownload(){
+  const a=$('#btnDownloadApp');if(!a)return;
+  fetch('https://linbook.pages.dev/update.json?t='+Date.now())
+    .then(r=>{if(!r.ok)throw 0;return r.json()})
+    .then(u=>{
+      const name=(u.apk&&u.apk.name)||'linbookapp-v1.0.19.apk';
+      a.href='https://linbook.pages.dev/'+name;
+      a.setAttribute('download',name);
+      const t=$('#appVerTag');if(t&&u.versionName)t.textContent='v'+u.versionName;
+    }).catch(()=>{});
 }
 document.addEventListener('DOMContentLoaded',init);
 })();

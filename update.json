@@ -4,11 +4,11 @@
   "versionName": "1.0.19",
   "versionCode": 20,
   "tag": "tv-v1.0.19",
-  "notes": "全屏ExoPlayer新增选集抽屉与手机触摸唤醒菜单；修复v2/v3签名与书库副本同步",
+  "notes": "全屏ExoPlayer新增选集抽屉与手机触摸唤醒菜单；采用Gradle标准签名与v1.0.14完全一致；修复书库副本同步",
   "apk": {
     "name": "linbookapp-v1.0.19.apk",
-    "size": 5230320,
-    "sha256": "20416a770f7308f3e38b2c30e3006582c9091cd42276d0d737dc230e4235cfbf"
+    "size": 5235780,
+    "sha256": "f427ab634fec9edb0545a40a276b9dc25698bb58f24592e9b82414b675c9736c"
   },
   "updateUrl": "https://linbook.pages.dev/update.json"
 }
