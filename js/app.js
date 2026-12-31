@@ -919,7 +919,7 @@ function checkAppDownload(){
   fetch('https://linbook.pages.dev/update.json?t='+Date.now())
     .then(r=>{if(!r.ok)throw 0;return r.json()})
     .then(u=>{
-      const name=(u.apk&&u.apk.name)||'linbookapp-v1.0.19.apk';
+      const name=(u.apk&&u.apk.name)||'linbookapp-v1.0.20.apk';
       a.href='https://linbook.pages.dev/'+name;
       a.setAttribute('download',name);
       const t=$('#appVerTag');if(t&&u.versionName)t.textContent='v'+u.versionName;
