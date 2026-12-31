@@ -1,14 +1,14 @@
 {
   "schema": 1,
   "packageName": "com.blackjng.linbookapp",
-  "versionName": "1.0.20",
-  "versionCode": 21,
-  "tag": "tv-v1.0.20",
-  "notes": "修复Cloudflare不支持Range导致应用内更新把APK写坏的问题；新增SHA-256与ZIP结构校验，下载失败自动单线程重下",
+  "versionName": "1.0.21",
+  "versionCode": 22,
+  "tag": "tv-v1.0.21",
+  "notes": "视频书进入默认第1集、预览有声；FongMi风格播放器：进入无菜单、OK暂停留时间条、下键呼出菜单、返回收起、无菜单左右快进退、音轨视轨弹窗可选",
   "apk": {
-    "name": "linbookapp-v1.0.20.apk",
-    "size": 5237392,
-    "sha256": "37196c5c017ce5007ae77b58a195fdeb964bd73008137d5ed01bc076a35ffbb9"
+    "name": "linbookapp-v1.0.21.apk",
+    "size": 5239005,
+    "sha256": "7d8c6e7f8f623374fa279e4c049361dca1ddb5d41b0e42551bcc341ceca45da2"
   },
   "updateUrl": "https://linbook.pages.dev/update.json"
 }
